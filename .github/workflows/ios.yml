@@ -9,10 +9,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A newer push makes an older build pointless, so stop it and save Mac minutes.
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   core-tests:
+    # The engine is plain Swift, so it runs on Linux (much cheaper than a Mac runner).
     name: Memory engine tests
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Run HebrewCore tests
