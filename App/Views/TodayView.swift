@@ -8,11 +8,17 @@ struct TodayView: View {
 
     var body: some View {
         let stats = model.stats
+        let g = model.mastery
+        // A brand-new learner sorts first, so lessons skip the words they already know.
+        let sortFirst = g.unsorted > 0 && g.knew == 0 && g.toLearn == 0 && model.library.logs.isEmpty
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header(stats)
+                    if sortFirst { SortCard(stats: g, first: true) }
                     HeroCard(stats: stats)
+                    if g.unsorted > 0, !sortFirst { SortCard(stats: g, first: false) }
+                    UseItCard(ids: model.wordsNeedingUse)
                     SpotlightCard()
                     missions
                     situations
@@ -162,6 +168,15 @@ private struct HeroCard: View {
                     Label("Start · \(model.settings.sessionSeconds) seconds", systemImage: "play.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(tint: Theme.led))
+                if waiting > 8 {
+                    Button {
+                        Haptics.tap()
+                        model.startSession(.all)
+                    } label: {
+                        Text("Do all \(waiting), no timer")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(tint: .white.opacity(0.18)))
+                }
             } else {
                 Button {
                     Haptics.tap()
@@ -172,6 +187,8 @@ private struct HeroCard: View {
                 .buttonStyle(PrimaryButtonStyle(tint: .white.opacity(0.22)))
                 .disabled(model.library.words.allSatisfy { $0.card.phase == .new })
             }
+
+            GoalBar(stats: model.mastery)
         }
         .padding(20)
         .foregroundStyle(.white)
@@ -307,7 +324,8 @@ private struct SpotlightCard: View {
         knew ? Haptics.right() : Haptics.wrong()
         let sched = model.scheduler
         let outcome = model.mutate {
-            $0.review(word.id, grade: knew ? .good : .again, correct: knew, kind: .trueFalse, surface: .widget, seconds: nil, at: Date(), scheduler: sched)
+            // A self-report: reschedules the word but isn't a mastery check.
+            $0.review(word.id, grade: knew ? .good : .again, correct: knew, kind: nil, surface: .widget, seconds: nil, at: Date(), scheduler: sched)
         }
         withAnimation(.snappy) {
             revealed = false
@@ -472,6 +490,101 @@ private struct ForecastCard: View {
             Text("Words come back just before you'd forget them, so most days stay light.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - The goal
+
+/// Mastered words out of the 4,000, split into learned and already known.
+struct GoalBar: View {
+    var stats: MasteryStats
+
+    var body: some View {
+        let top = max(stats.top, 1)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Mastered")
+                Spacer()
+                Text("\(stats.done.formatted()) of \(stats.top.formatted())")
+                    .font(Theme.number(15))
+            }
+            .font(.subheadline.weight(.semibold))
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    Capsule().fill(.white.opacity(0.6))
+                        .frame(width: geo.size.width * CGFloat(stats.knew) / CGFloat(top))
+                    Capsule().fill(Theme.sun)
+                        .frame(width: geo.size.width * CGFloat(stats.mastered) / CGFloat(top))
+                    Capsule().fill(.white.opacity(0.18))
+                }
+            }
+            .frame(height: 8)
+            if stats.done > 0 {
+                Text("\(stats.mastered.formatted()) learned here · \(stats.knew.formatted()) you already knew")
+                    .font(.caption)
+                    .opacity(0.8)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Sort the 4,000": mark the words you already know, one tap each.
+private struct SortCard: View {
+    @Environment(AppModel.self) private var model
+    var stats: MasteryStats
+    var first: Bool
+
+    var body: some View {
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Sort the 4,000").font(.title3.bold())
+                Spacer()
+                Text("\(stats.unsorted.formatted()) left").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Text("Mark the words you already know, one tap each: they count as mastered right away, and your lessons only teach what's new.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button {
+                Haptics.tap()
+                model.showSort = true
+            } label: {
+                Text(stats.knew + stats.toLearn > 0 ? "Keep sorting" : "Start sorting")
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            if first {
+                Text("Start here: a few minutes of sorting means your lessons skip the words you already know.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Words that are right on earlier days and only need to be used in a sentence.
+private struct UseItCard: View {
+    @Environment(AppModel.self) private var model
+    var ids: [String]
+
+    var body: some View {
+        if ids.count >= 3 {
+            Card {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Use them in a sentence").font(.title3.bold())
+                    Spacer()
+                    Text("\(ids.count)").font(Theme.number(17)).foregroundStyle(.secondary)
+                }
+                Text("These words are right on earlier days. Fill a gap in a real sentence, or write your own, to move them towards mastered.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button {
+                    model.startSession(.words(Array(ids.prefix(20))))
+                } label: {
+                    Label("Use \(min(ids.count, 20)) words", systemImage: "text.bubble")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
         }
     }
 }

@@ -17,6 +17,8 @@ struct HebrewTrainerApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.becameActive() }
+            // Make sure the last answers are on disk before iOS suspends the app.
+            if phase != .active { model.flush() }
         }
     }
 }

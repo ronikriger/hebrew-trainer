@@ -9,6 +9,7 @@ struct QuestionContainer: View {
     var onMeetDone: () -> Void
     var onAlreadyKnown: () -> Void
     var onNext: () -> Void
+    var onSkip: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +50,8 @@ struct QuestionContainer: View {
             TypeWordView(question: question, answered: answered, onAnswer: onAnswer)
         case .speak:
             SpeakQuestionView(question: question, answered: answered, onAnswer: onAnswer)
+        case .sentence:
+            SentenceQuestionView(question: question, answered: answered, onAnswer: onAnswer, onSkip: onSkip)
         }
     }
 }
@@ -202,9 +205,15 @@ struct ChoiceQuestionView: View {
                         .font(Theme.hebrew(26, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .hebrewText()
-                    if let english = question.word.examples.first(where: { HebrewText.stripNiqqud($0.hebrew) == cloze.full })?.english, !english.isEmpty {
-                        Text(english)
+                    if !cloze.translation.isEmpty {
+                        Text(cloze.translation)
                             .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    if cloze.isOtherForm, !answered {
+                        Text("The word may be in another form here. Pick its base form.")
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
@@ -599,5 +608,97 @@ struct HebrewKeyboard: View {
             .buttonStyle(.plain)
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+// MARK: - Use it in a sentence
+
+/// Write your own sentence with the word, compare it with an example, and say whether it's right.
+/// "Not sure" asks again another day; "Check with Claude" copies it for a quick correction.
+struct SentenceQuestionView: View {
+    let question: Question
+    let answered: Bool
+    var onAnswer: (Answer, Bool) -> Void
+    var onSkip: () -> Void
+    @State private var text = ""
+    @State private var written = false
+    @State private var copied = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let word = question.word
+        VStack(spacing: 18) {
+            VStack(spacing: 8) {
+                HebrewWordView(word: word, size: 44, forceNiqqud: true)
+                Text(word.meaning).font(.title3.bold()).multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 10)
+
+            if !written {
+                Text("Write a short sentence of your own with this word. Any form of it is fine.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                TextField("כִּתְבוּ מִשְׁפָּט קָצָר…", text: $text, axis: .vertical)
+                    .font(Theme.hebrew(22))
+                    .lineLimit(2...5)
+                    .multilineTextAlignment(.trailing)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .padding(14)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                    .focused($focused)
+                    .submitLabel(.done)
+                    .accessibilityLabel("Your sentence")
+                Button("Check my sentence") { written = true; focused = false }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!isSentence)
+                Button("Skip for now", action: onSkip)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text("Your sentence").font(.caption).foregroundStyle(.secondary)
+                    Text(text).font(Theme.hebrew(22, weight: .medium)).multilineTextAlignment(.trailing).hebrewText()
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(16)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+
+                if let ex = word.examples.first(where: { HebrewText.stripNiqqud($0.hebrew) != HebrewText.stripNiqqud(text) }) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("An example to compare").font(.caption).foregroundStyle(.secondary)
+                        ExampleView(example: ex)
+                    }
+                }
+
+                if !answered {
+                    Text("Is your sentence right?").font(.headline)
+                    HStack(spacing: 12) {
+                        Button("Not sure", action: onSkip)
+                            .buttonStyle(SecondaryButtonStyle())
+                        Button {
+                            onAnswer(.sentence(text, true), false)
+                        } label: {
+                            Label("Yes", systemImage: "checkmark")
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                    }
+                    Button(copied ? "Copied. Paste it to Claude" : "Copy it to check with Claude first") {
+                        UIPasteboard.general.string = "Check my Hebrew sentence with the word \(word.unvocalized) (\(word.meaning)). Correct it if needed and explain briefly:\n\n\(text)"
+                        copied = true
+                    }
+                    .font(.subheadline)
+                    Button("Edit") { written = false }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .onAppear { focused = true }
+    }
+
+    /// At least two words, with Hebrew in it.
+    private var isSentence: Bool {
+        HebrewText.containsHebrew(text) && text.split(whereSeparator: { $0.isWhitespace }).count >= 2
     }
 }

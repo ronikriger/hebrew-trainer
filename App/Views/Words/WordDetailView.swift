@@ -30,7 +30,13 @@ struct WordDetailView: View {
         return List {
             Section {
                 VStack(spacing: 12) {
-                    MaturityBadge(maturity: maturity)
+                    HStack(spacing: 8) {
+                        Pill(text: word.masteryState.label, symbol: word.masteryState == .new ? "circle" : "checkmark.seal.fill", tint: word.masteryState.color)
+                        if let rank = word.rank {
+                            Pill(text: "#\(rank) most common", symbol: "chart.bar.fill", tint: Theme.dusk)
+                        }
+                    }
+                    if word.card.phase != .new { MaturityBadge(maturity: maturity) }
                     HebrewWordView(word: word, size: 52, forceNiqqud: true)
                     if word.unvocalized != word.hebrew {
                         Text("Written without niqqud: \(word.unvocalized)")
@@ -60,6 +66,8 @@ struct WordDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             }
+
+            MasterySection(word: word)
 
             if word.card.phase != .new {
                 Section("Memory") {
@@ -277,5 +285,90 @@ private struct StrengthChart: View {
             }
         }
         return out
+    }
+}
+
+// MARK: - Mastery
+
+/// The rule, step by step: right on 3 days in 3 kinds of question, and used in a sentence.
+private struct MasterySection: View {
+    @Environment(AppModel.self) private var model
+    var word: Word
+
+    var body: some View {
+        let m = word.mastery
+        let checks = m.bestChecks
+        Section {
+            if word.masteryState == .knew {
+                Label("You said you already knew it. It counts as mastered, and comes back in a few months to check.", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(Theme.sea)
+                Button("I didn't really know it: teach it to me") {
+                    model.mutate { $0.unmarkKnew(word.id) }
+                }
+            } else {
+                ForEach(0..<3, id: \.self) { i in
+                    step(done: i < checks.count || word.isMastered,
+                         title: i < checks.count ? "Right on \(MasteryDay.date(of: checks[i].day).formatted(.dateTime.weekday(.abbreviated).day().month()))" : "Right on a \(["first", "second", "third"][i]) day",
+                         detail: i < checks.count ? Self.kindName(checks[i].kind) : (i == checks.count ? nextKindHint : "A different kind of question"))
+                }
+                step(done: m.usedOn != nil || word.isMastered,
+                     title: "Used in a sentence",
+                     detail: m.usedOn.map { "On \(MasteryDay.date(of: $0).formatted(.dateTime.weekday(.abbreviated).day().month()))" }
+                        ?? "Fill a gap in a real sentence, write your own, or use it in a mission")
+                if m.slippedOn != nil {
+                    Label("Missed after it was mastered. Get it right on another day to master it again.", systemImage: "arrow.uturn.backward")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.led)
+                }
+                if !word.isMastered {
+                    Button("I already know this word") {
+                        model.mutate { $0.markKnew(word.id) }
+                        model.flash("Mastered: you already knew it.")
+                    }
+                }
+            }
+        } header: {
+            Text("Mastery")
+        } footer: {
+            if word.isMastered, let at = m.masteredAt, !m.knew {
+                Text("Mastered on \(at.formatted(date: .abbreviated, time: .omitted)). It still comes back now and then so it stays mastered.")
+            }
+        }
+    }
+
+    private var nextKindHint: String {
+        let have = Set(word.mastery.checks.map(\.kind))
+        let n = word.mastery.checkCount
+        let next = Mastery.checkKinds.filter { !have.contains($0) }.min { abs(Mastery.tier($0) - n) < abs(Mastery.tier($1) - n) }
+        return next.map { "Next: \(Self.kindName($0).lowercased())" } ?? "A different kind of question"
+    }
+
+    private func step(done: Bool, title: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(done ? Theme.sea : Color.secondary.opacity(0.4))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? "done" : "not yet")
+    }
+
+    static func kindName(_ kind: QuestionKind) -> String {
+        switch kind {
+        case .recognize: return "Meaning"
+        case .trueFalse: return "True or false"
+        case .listen: return "Listening"
+        case .pickHebrew: return "Pick the Hebrew"
+        case .build: return "Build it"
+        case .type: return "Type it"
+        case .speak: return "Say it"
+        case .context: return "Fill the gap"
+        case .sentence: return "Your sentence"
+        case .meet: return "First meeting"
+        }
     }
 }

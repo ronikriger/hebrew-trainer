@@ -36,6 +36,10 @@ struct FeedbackPanel: View {
                 SpeakButton(text: word.unvocalized)
             }
 
+            if let now = model.library.word(word.id), now.masteryState == .learning {
+                MasteryLine(word: now)
+            }
+
             if !result.correct {
                 if !word.memoryHook.isEmpty {
                     HookView(text: word.memoryHook)
@@ -71,6 +75,8 @@ struct FeedbackPanel: View {
     }
 
     private var headline: String {
+        if result.becameMastered { return "Mastered! 3 kinds, 3 days, used it 🎉" }
+        if result.slipped != nil { return "Slipped. Get it right on another day to master it again" }
         if result.becameKnown { return "You know this word now 🎉" }
         if !result.correct { return result.wasNew ? "Not yet. That's normal for a new word" : "Not quite. It comes back soon" }
         switch result.grade {
@@ -94,7 +100,7 @@ struct SessionSummaryView: View {
         let results = runner.results
         let stats = model.stats
         let missed = runner.missedWordIDs
-        let known = results.filter(\.becameKnown).count
+        let mastered = results.filter(\.becameMastered).count
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 6) {
@@ -112,7 +118,7 @@ struct SessionSummaryView: View {
                 HStack(spacing: 12) {
                     SummaryTile(value: "\(stats.streak)", label: "day streak", symbol: "flame.fill", tint: Theme.led)
                     SummaryTile(value: "\(runner.newWordsLearned)", label: "new words", symbol: "sparkle", tint: Theme.sun)
-                    SummaryTile(value: "\(known)", label: "now known", symbol: "checkmark.seal.fill", tint: Theme.sea)
+                    SummaryTile(value: "\(mastered)", label: "mastered", symbol: "checkmark.seal.fill", tint: Theme.sea)
                 }
 
                 if !results.isEmpty {

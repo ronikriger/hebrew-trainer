@@ -9,6 +9,8 @@ public enum SessionMode: Hashable, Sendable {
     case extra
     /// A fixed list (for example "practise today's missed words").
     case words([String])
+    /// Everything due and all of today's new words, untimed.
+    case all
 }
 
 /// What to study in a session, in order.
@@ -25,6 +27,9 @@ public struct SessionPlanner: Sendable {
             for w in words where !ids.contains(w.id) && ids.count < maxQuestions { ids.append(w.id) }
         }
         switch mode {
+        case .all:
+            push(library.dueWords(at: now, scheduler: scheduler))
+            push(Array(library.newWordsInOrder().prefix(library.newWordsLeftToday(at: now, calendar: calendar))))
         case .standard:
             push(library.dueWords(at: now, scheduler: scheduler))
             let room = min(library.newWordsLeftToday(at: now, calendar: calendar), max(3, maxQuestions / 3))
@@ -61,6 +66,10 @@ public struct AnswerResult: Sendable {
     public var nextDue: Date
     public var becameKnown: Bool
     public var wasNew: Bool
+    /// This answer met the mastery rule.
+    public var becameMastered: Bool = false
+    /// A mastered or "knew it" word was missed.
+    public var slipped: Slip? = nil
 }
 
 /// Runs one session: hands out questions, takes answers, schedules missed words to come back.
@@ -77,6 +86,8 @@ public struct SessionRunner: Sendable {
     private var met: Set<String> = []
     private var lastKind: [String: QuestionKind] = [:]
     private var asked = 0
+    /// Words already given a "use it in a sentence" follow-up this session.
+    private var followedUp: Set<String> = []
 
     public init(library: Library, mode: SessionMode, at now: Date, scheduler: Scheduler, planner: SessionPlanner = SessionPlanner(), calendar: Calendar = .current) {
         self.mode = mode
@@ -85,7 +96,8 @@ public struct SessionRunner: Sendable {
         case .extra: surface = .extra
         default: surface = .session
         }
-        queue = planner.plan(library, mode: mode, at: now, scheduler: scheduler, calendar: calendar)
+        let p = mode == .all ? SessionPlanner(maxQuestions: 400) : planner
+        queue = p.plan(library, mode: mode, at: now, scheduler: scheduler, calendar: calendar)
     }
 
     public var isEmpty: Bool { queue.isEmpty && comeback.isEmpty && current == nil }
@@ -94,7 +106,8 @@ public struct SessionRunner: Sendable {
 
     /// The next question, or nil when the session has nothing left.
     public mutating func next(library: Library, engine: QuizEngine, using rng: inout some RandomNumberGenerator) -> Question? {
-        let pool = library.activeWords
+        // All words; suspended ones are skipped when wrong options are picked. Copying 4,000 words per question would cost more than the question.
+        let pool = library.words
         // A missed word comes back once enough other questions have passed.
         if let i = comeback.firstIndex(where: { $0.after <= asked }) {
             let id = comeback.remove(at: i).id
@@ -149,21 +162,45 @@ public struct SessionRunner: Sendable {
         let correct = engine.isCorrect(q, answer)
         let grade = engine.grade(correct: correct, seconds: seconds, hinted: hinted, kind: q.kind)
         let wasNew = library.word(q.word.id)?.card.phase == .new
-        guard let outcome = library.review(q.word.id, grade: grade, correct: correct, kind: q.kind, surface: surface, seconds: seconds, at: now, scheduler: scheduler, calendar: calendar) else { return nil }
+        let day = MasteryDay.number(of: now, calendar: calendar)
+        if q.kind == .sentence, let i = library.index(of: q.word.id) {
+            library.words[i].mastery.sentenceAskedOn = day
+            // Your sentence becomes a gap-fill question for this word.
+            if case .sentence(let text, _) = answer {
+                let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !t.isEmpty, correct, !library.words[i].personalSentences.contains(t) { library.words[i].personalSentences.append(t) }
+            }
+        }
+        guard let outcome = library.review(q.word.id, grade: grade, correct: correct, kind: q.kind, surface: surface, seconds: seconds, at: now, scheduler: scheduler, hinted: hinted, calendar: calendar) else { return nil }
         if !correct, !comeback.contains(where: { $0.id == q.word.id }) {
             comeback.append((q.word.id, asked + 2))
         }
-        let r = AnswerResult(question: q, correct: correct, grade: grade, seconds: seconds, nextDue: outcome.card.due, becameKnown: outcome.becameKnown, wasNew: wasNew)
+        // Right on an earlier day and now again: show you can use it, a couple of questions later.
+        if correct, q.kind != .context, q.kind != .sentence, !followedUp.contains(q.word.id),
+           let w = library.word(q.word.id), w.mastery.needsUse(today: day), !comeback.contains(where: { $0.id == q.word.id }) {
+            followedUp.insert(q.word.id)
+            comeback.append((q.word.id, asked + 2))
+        }
+        var r = AnswerResult(question: q, correct: correct, grade: grade, seconds: seconds, nextDue: outcome.card.due, becameKnown: outcome.becameKnown, wasNew: wasNew)
+        r.becameMastered = outcome.becameMastered
+        r.slipped = outcome.slipped
         results.append(r)
         current = nil
         return r
     }
 
-    /// "I already know this" on a meet card: the word skips day-one steps.
+    /// "I already know this" on a meet card: it counts as mastered and comes back months later for a check.
     public mutating func markCurrentAsKnown(library: inout Library, scheduler: Scheduler, at now: Date, calendar: Calendar = .current) {
         guard let q = current else { return }
-        library.review(q.word.id, grade: .easy, correct: true, kind: q.kind, surface: surface, seconds: nil, at: now, scheduler: scheduler, calendar: calendar)
+        library.markKnew(q.word.id, at: now)
         queue.removeAll { $0 == q.word.id }
+        current = nil
+    }
+
+    /// "Skip for now" / "Not sure" on a sentence task: not graded, and not asked again today.
+    public mutating func skipSentence(library: inout Library, at now: Date, calendar: Calendar = .current) {
+        guard let q = current, q.kind == .sentence, let i = library.index(of: q.word.id) else { return }
+        library.words[i].mastery.sentenceAskedOn = MasteryDay.number(of: now, calendar: calendar)
         current = nil
     }
 

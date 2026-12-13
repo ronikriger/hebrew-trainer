@@ -20,6 +20,8 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
     case type
     /// Meaning → say it out loud. Checked by speech recognition, or by you.
     case speak
+    /// Write your own sentence with the word, then check it yourself (or ask Claude).
+    case sentence
 
     public var title: String {
         switch self {
@@ -32,6 +34,7 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
         case .build: return "Build the word"
         case .type: return "Type it in Hebrew"
         case .speak: return "Say it in Hebrew"
+        case .sentence: return "Use it in a sentence"
         }
     }
 
@@ -46,6 +49,7 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
         case .trueFalse: return 6
         // Includes revealing the answer and deciding whether you said it right.
         case .speak: return 15
+        case .sentence: return 120
         default: return 8
         }
     }
@@ -88,27 +92,56 @@ public enum Answer: Sendable {
     case tiles([String])
     /// Widget and notification self-report.
     case selfReport(Bool)
+    /// Your own sentence, and whether you judged it right.
+    case sentence(String, Bool)
 }
 
 public struct QuizEngine: Sendable {
     public var settings: LearnerSettings
     public var canSpeak: Bool
+    /// Today's day number (see `MasteryDay`), to steer each word towards the checks it still needs.
+    public var today: Int
 
-    public init(settings: LearnerSettings, canSpeak: Bool) {
+    public init(settings: LearnerSettings, canSpeak: Bool, today: Int = MasteryDay.number(of: Date())) {
         self.settings = settings
         self.canSpeak = canSpeak
+        self.today = today
     }
 
     // MARK: choosing the kind of question
 
     /// Weighted kinds that suit this word right now.
+    ///
+    /// Until a word is mastered, each day brings one kind you haven't got right yet, a step harder
+    /// each time (meaning → listening or picking the Hebrew → building, typing or saying it). Once
+    /// it's been right on an earlier day, it asks you to use it: a gap in a real sentence, or your own.
     public func candidateKinds(for word: Word) -> [(QuestionKind, Int)] {
         let c = word.card
+        if c.phase == .new { return [(.meet, 1)] }
         let hasContext = !contextClozes(word).isEmpty
         let speak = settings.allowSpeaking
         let buildable = (2...14).contains(HebrewText.letters(of: word.unvocalized).count)
         let listen = canSpeak && settings.allowListening
         var k: [(QuestionKind, Int)] = []
+
+        let m = word.mastery
+        let n = m.checkCount
+        if m.masteredAt == nil, !m.knew, n < 3, !m.checked(on: today) {
+            let have = Set(m.checks.map(\.kind))
+            let available: [QuestionKind: Bool] = [
+                .recognize: true, .trueFalse: true, .pickHebrew: true, .listen: listen,
+                .build: buildable, .type: settings.allowTyping, .speak: speak,
+            ]
+            for kind in Mastery.checkKinds where available[kind] == true && !have.contains(kind) {
+                let d = abs(Mastery.tier(kind) - n)
+                k.append((kind, d == 0 ? 8 : d == 1 ? 2 : 1))
+            }
+            if !k.isEmpty { return k }
+        }
+        if m.needsUse(today: today) {
+            if hasContext { return [(.context, 1)] }
+            if n >= 2, m.sentenceAskedOn != today { return [(.sentence, 1)] }
+        }
 
         switch c.phase {
         case .new:
@@ -192,23 +225,32 @@ public struct QuizEngine: Sendable {
         case .context:
             q.cloze = clozes.randomElement(using: &rng)
             q.options = hebrewOptions(for: word, pool: pool, count: 4, hard: hard, niqqud: false, using: &rng)
-                .map { Option(id: $0.id, text: $0.id == word.id ? (q.cloze?.answer ?? $0.text) : $0.text, isHebrew: true) }
+                // When the sentence uses another form, every option shows its base form, so the right one doesn't stand out.
+                .map { Option(id: $0.id, text: $0.id == word.id && q.cloze?.isOtherForm != true ? (q.cloze?.answer ?? $0.text) : $0.text, isHebrew: true) }
         case .build:
             let letters = q.targetLetters
             let decoys = HebrewText.decoyLetters(for: word.unvocalized, count: letters.count <= 4 ? 2 : 3, using: &rng)
             q.tiles = (letters + decoys).shuffled(using: &rng).enumerated().map { Tile(id: $0.offset, letter: $0.element) }
-        case .type, .speak:
+        case .type, .speak, .sentence:
             break
         }
         return q
     }
 
-    /// Gap sentences for this word: your own sentences from missions first, then the examples.
+    /// Gap sentences for this word: your own sentences from missions first, then the examples
+    /// (which may use another form of the word, like "הלכתי" for "ללכת").
     func contextClozes(_ word: Word) -> [Cloze] {
         var seen: Set<String> = []
         var out: [Cloze] = []
-        for s in word.personalSentences + word.examples.map(\.hebrew) where seen.insert(s).inserted {
+        for s in word.personalSentences where seen.insert(s).inserted {
             if let c = HebrewText.cloze(sentence: s, word: word.unvocalized) { out.append(c) }
+        }
+        for ex in word.examples where seen.insert(ex.hebrew).inserted {
+            if var c = HebrewText.cloze(sentence: ex.hebrew, word: ex.form ?? word.unvocalized) {
+                c.translation = ex.english == "Your sentence" ? "" : ex.english
+                c.isOtherForm = ex.form != nil
+                out.append(c)
+            }
         }
         return out
     }
@@ -221,7 +263,37 @@ public struct QuizEngine: Sendable {
     func distractors(for word: Word, pool: [Word], count: Int, hard: Bool, by field: Field, using rng: inout some RandomNumberGenerator) -> [Word] {
         let ownKey = field == .meaning ? HebrewText.key(word.meaning) : word.key
         var seen: Set<String> = [ownKey]
-        var candidates = pool.filter { $0.id != word.id }.shuffled(using: &rng)
+        let glossWords = Self.glossWords(word.meaning)
+        let pos = word.pos
+        // Sample instead of shuffling the whole pool: with 4,000 words, 60 random picks are plenty.
+        var candidates: [Word]
+        if pool.count > 120 {
+            var picked: [Word] = []
+            var tries = 0
+            while picked.count < 60, tries < 400 {
+                tries += 1
+                let w = pool[Int.random(in: 0..<pool.count, using: &rng)]
+                if w.id != word.id, !w.suspended, !picked.contains(where: { $0.id == w.id }) { picked.append(w) }
+            }
+            // Same part of speech is a fairer wrong answer: add some on purpose.
+            if !pos.isEmpty {
+                var same = 0
+                tries = 0
+                while same < 12, tries < 300 {
+                    tries += 1
+                    let w = pool[Int.random(in: 0..<pool.count, using: &rng)]
+                    if w.pos == pos, w.id != word.id, !w.suspended, !picked.contains(where: { $0.id == w.id }) { picked.append(w); same += 1 }
+                }
+            }
+            candidates = picked.shuffled(using: &rng)
+        } else {
+            candidates = pool.filter { $0.id != word.id && !$0.suspended }.shuffled(using: &rng)
+        }
+        if !pos.isEmpty {
+            candidates = candidates.enumerated()
+                .sorted { ($0.element.pos == pos ? 0 : 1, $0.offset) < ($1.element.pos == pos ? 0 : 1, $1.offset) }
+                .map(\.element)
+        }
         if hard {
             let first = HebrewText.letters(of: word.unvocalized).first
             let len = HebrewText.letters(of: word.unvocalized).count
@@ -241,10 +313,39 @@ public struct QuizEngine: Sendable {
         for w in candidates {
             let k = field == .meaning ? HebrewText.key(w.meaning) : w.key
             guard !k.isEmpty, !seen.contains(k) else { continue }
+            // Never offer a word that shares a meaning: both answers could be right.
+            guard glossWords.isDisjoint(with: Self.glossWords(w.meaning)) else { continue }
             seen.insert(k)
             out.append(w)
             if out.count == count { break }
         }
+        return out
+    }
+
+    static let glossStopwords: Set<String> = ["the", "and", "for", "with", "from", "someone", "something", "somebody", "one", "your", "his", "her", "their", "its", "into", "about", "out", "that", "this", "not", "very", "more", "less", "used", "make", "get"]
+
+    /// The content words of a meaning ("to go, to walk" → ["go", "walk"]), roughly stemmed.
+    static func glossWords(_ meaning: String) -> Set<String> {
+        var text = meaning.lowercased()
+        while let open = text.firstIndex(of: "("), let close = text[open...].firstIndex(of: ")") {
+            text.replaceSubrange(open...close, with: " ")
+        }
+        var out: Set<String> = []
+        var current = ""
+        func flush() {
+            defer { current = "" }
+            guard current.count > 2 else { return }
+            var w = current
+            for suffix in ["ing", "ed", "es", "s"] where w.hasSuffix(suffix) && w.count - suffix.count > 2 {
+                w.removeLast(suffix.count)
+                break
+            }
+            if w.count > 2, !glossStopwords.contains(w), !glossStopwords.contains(current) { out.insert(w) }
+        }
+        for ch in text {
+            if ch.isLetter && ch.isASCII || ((ch == "'" || ch == "-") && !current.isEmpty) { current.append(ch) } else { flush() }
+        }
+        flush()
         return out
     }
 
@@ -276,6 +377,8 @@ public struct QuizEngine: Sendable {
                 || letters.map(HebrewText.normalizeFinals) == target.map(HebrewText.normalizeFinals)
         case .selfReport(let knew):
             return knew
+        case .sentence(let text, let right):
+            return right && HebrewText.containsHebrew(text)
         }
     }
 

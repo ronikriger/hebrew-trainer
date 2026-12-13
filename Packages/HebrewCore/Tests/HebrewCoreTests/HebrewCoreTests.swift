@@ -300,6 +300,8 @@ final class LibraryAndSessionTests: XCTestCase {
         XCTAssertEqual(engine.candidateKinds(for: w).map(\.0), [.meet])
         w.card.phase = .review
         w.card.stability = 40
+        // A mastered word gets the general mix for its strength.
+        w.mastery.masteredAt = Date()
         let kinds = Set(engine.candidateKinds(for: w).map(\.0))
         XCTAssertTrue(kinds.contains(.build))
         XCTAssertTrue(kinds.contains(.type))
@@ -420,7 +422,9 @@ final class LibraryAndSessionTests: XCTestCase {
         lib.settings.newWordsPerDay = 15
         try store.save(lib)
         let loaded = store.load()
-        XCTAssertEqual(loaded.words.count, lib.words.count)
+        // The 4,000 come back on load; only the pack words were saved.
+        XCTAssertEqual(loaded.words.filter { $0.source != .list }.count, lib.words.count)
+        XCTAssertEqual(loaded.words.filter { $0.rank != nil }.count, WordList.count)
         XCTAssertEqual(loaded.settings.newWordsPerDay, 15)
         store.update { $0.settings.popQuizzesPerDay = 6 }
         XCTAssertEqual(store.load().settings.popQuizzesPerDay, 6)
@@ -567,6 +571,7 @@ final class MemoryAndSpeakingTests: XCTestCase {
         var w = lib.words[0]
         w.card.phase = .review
         w.card.stability = 10
+        w.mastery.masteredAt = Date()
         let on = QuizEngine(settings: lib.settings, canSpeak: true)
         XCTAssertTrue(on.candidateKinds(for: w).contains { $0.0 == .speak })
         var off = lib.settings

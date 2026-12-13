@@ -156,8 +156,11 @@ public extension Library {
                 words[wi].examples.insert(Example(hebrew: s, english: "Your sentence"), at: 0)
             }
         }
+        // Using a word for real counts as using it in context.
         if words[wi].card.phase != .new {
-            review(wordID, grade: .good, correct: true, kind: nil, surface: .mission, seconds: nil, at: now, scheduler: scheduler, calendar: calendar)
+            review(wordID, grade: .good, correct: true, kind: nil, surface: .mission, seconds: nil, at: now, scheduler: scheduler, use: true, calendar: calendar)
+        } else {
+            markUsed(wordID, at: now, calendar: calendar)
         }
         return true
     }

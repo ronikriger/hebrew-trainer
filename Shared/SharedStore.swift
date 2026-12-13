@@ -33,7 +33,8 @@ enum SharedStore {
                 wordID,
                 grade: correct ? .good : .again,
                 correct: correct,
-                kind: .trueFalse,
+                // A self-report ("I knew it") reschedules the word but isn't a mastery check.
+                kind: nil,
                 surface: surface,
                 seconds: nil,
                 at: now,

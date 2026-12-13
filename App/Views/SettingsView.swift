@@ -64,9 +64,8 @@ struct SettingsView: View {
                 Text("90%: balanced").tag(0.9)
                 Text("95%: more reviews").tag(0.95)
             }
-            Stepper(value: binding(\.goalKnownWords), in: 100...10_000, step: 100) {
-                LabeledContent("Goal", value: "\(model.settings.goalKnownWords.formatted()) known words")
-            }
+            LabeledContent("Goal", value: "Master the 4,000 most common words")
+            Button("Sort the 4,000: mark words you already know") { model.showSort = true }
             Picker("Rest day (keeps your streak)", selection: binding(\.restWeekday)) {
                 Text("None").tag(Int?.none)
                 ForEach(1...7, id: \.self) { d in

@@ -11,13 +11,13 @@ struct StatsView: View {
         let now = Date()
         let lib = model.library
         let scheduler = model.scheduler
-        let stats = lib.stats(at: now, scheduler: scheduler)
-        let history = lib.stageHistory(days: 30, at: now, scheduler: scheduler)
+        let stats = model.stats
+        let history = model.stageHistory
 
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    GoalCard(known: stats.knownCount, goal: lib.settings.goalKnownWords, daysToGoal: lib.daysToGoal(at: now, scheduler: scheduler))
+                    GoalCard(stats: model.mastery, daysToGoal: lib.daysToGoal(at: now, scheduler: scheduler), practisedDays: lib.practisedDays())
 
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                         StatTile(value: "\(stats.streak)", unit: stats.streak == 1 ? "day" : "days", label: "Streak", symbol: "flame.fill")
@@ -43,36 +43,62 @@ struct StatsView: View {
 // MARK: - Goal
 
 private struct GoalCard: View {
-    var known: Int
-    var goal: Int
+    var stats: MasteryStats
     var daysToGoal: Int?
+    var practisedDays: Int
 
     var body: some View {
-        let fraction = min(Double(known) / Double(max(goal, 1)), 1)
-        HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.18), lineWidth: 12)
-                Circle()
-                    .trim(from: 0, to: max(fraction, 0.004))
-                    .stroke(Theme.sun, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(Int((fraction * 100).rounded(.down)))%")
-                    .font(Theme.number(20))
-            }
-            .frame(width: 92, height: 92)
+        let fraction = min(Double(stats.done) / Double(max(stats.top, 1)), 1)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 18) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.18), lineWidth: 12)
+                    Circle()
+                        .trim(from: 0, to: max(fraction, 0.004))
+                        .stroke(Theme.sun, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text(fraction < 0.1 ? String(format: "%.1f%%", fraction * 100) : "\(Int((fraction * 100).rounded(.down)))%")
+                        .font(Theme.number(18))
+                }
+                .frame(width: 92, height: 92)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(known.formatted()) known words")
-                    .font(.title2.bold())
-                Text("Goal: \(goal.formatted()), enough for most everyday conversations.")
-                    .font(.subheadline)
-                    .opacity(0.85)
-                Text(paceText)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.sun)
-                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(stats.done.formatted()) of \(stats.top.formatted()) mastered")
+                        .font(.title2.bold())
+                    Text("\(stats.mastered.formatted()) learned here · \(stats.knew.formatted()) you already knew")
+                        .font(.subheadline)
+                        .opacity(0.85)
+                    Text(paceText)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.sun)
+                        .padding(.top, 2)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            // Knew · mastered · learning · not started.
+            GeometryReader { geo in
+                let w = geo.size.width
+                let top = CGFloat(max(stats.top, 1))
+                HStack(spacing: 2) {
+                    Rectangle().fill(.white.opacity(0.7)).frame(width: w * CGFloat(stats.knew) / top)
+                    Rectangle().fill(Theme.sun).frame(width: w * CGFloat(stats.mastered) / top)
+                    Rectangle().fill(.white.opacity(0.35)).frame(width: w * CGFloat(stats.learning) / top)
+                    Rectangle().fill(.white.opacity(0.12))
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 10)
+            HStack(spacing: 14) {
+                legend(.white.opacity(0.7), "Knew it", stats.knew)
+                legend(Theme.sun, "Mastered", stats.mastered)
+                legend(.white.opacity(0.35), "Learning", stats.learning)
+            }
+            .font(.caption)
+            if stats.almost > 0 {
+                Text("\(stats.almost) words are 2 of 3 days in.")
+                    .font(.caption)
+                    .opacity(0.85)
+            }
         }
         .padding(20)
         .foregroundStyle(.white)
@@ -80,33 +106,22 @@ private struct GoalCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var paceText: String {
-        guard let d = daysToGoal else { return "Keep practising for a few days to see your pace." }
-        if d == 0 { return "Goal reached. Raise it in Settings!" }
-        let date = Calendar.current.date(byAdding: .day, value: d, to: .now)!
-        return "At this pace: \(date.formatted(.dateTime.month(.wide).year()))"
-    }
-}
-
-private struct StatTile: View {
-    var value: String
-    var unit: String
-    var label: String
-    var symbol: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).foregroundStyle(Theme.seaLight)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value).font(Theme.number(26))
-                Text(unit).font(.caption).foregroundStyle(.secondary)
-            }
-            Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+    private func legend(_ color: Color, _ label: String, _ n: Int) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text("\(label) \(n.formatted())")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
-        .accessibilityElement(children: .combine)
+    }
+
+    private var paceText: String {
+        if daysToGoal == 0 { return "All 4,000 mastered. Remarkable." }
+        guard let d = daysToGoal else {
+            return practisedDays < 14
+                ? "Your pace shows after two weeks of practice (\(practisedDays) so far)."
+                : "Master a few words a day to see when you'll finish."
+        }
+        let date = Calendar.current.date(byAdding: .day, value: d, to: Date()) ?? Date()
+        return "At this pace: all mastered by \(date.formatted(.dateTime.month(.wide).year()))."
     }
 }
 

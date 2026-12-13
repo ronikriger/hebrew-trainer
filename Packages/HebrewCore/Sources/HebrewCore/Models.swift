@@ -57,15 +57,23 @@ public struct CardState: Codable, Hashable, Sendable {
 public struct Example: Codable, Hashable, Sendable {
     public var hebrew: String
     public var english: String
+    /// The word as it appears in this sentence, when it's inflected ("הלכתי" for "ללכת").
+    public var form: String?
 
-    public init(hebrew: String, english: String) {
+    public init(hebrew: String, english: String, form: String? = nil) {
         self.hebrew = hebrew
         self.english = english
+        self.form = form
     }
 }
 
 public enum WordSource: String, Codable, Sendable {
-    case starter, imported, manual
+    /// Situation phrases from the starter packs.
+    case starter
+    /// Your own words, pasted or typed.
+    case imported, manual
+    /// The 4,000 most common words. Their text comes with the app; only your progress is saved.
+    case list
 }
 
 public struct Word: Codable, Identifiable, Hashable, Sendable {
@@ -88,6 +96,12 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
     public var personalSentences: [String]
     /// A sound-alike or picture that makes the word stick. Shown on first meeting and after a miss.
     public var memoryHook: String
+    /// Place in the 4,000 most common words (1 = most common), nil for words outside the list.
+    public var rank: Int?
+    /// Part of speech: "verb", "noun", "adj"…; empty when unknown.
+    public var pos: String
+    /// Progress towards mastery: right answers by kind and day, use in a sentence, "I knew it".
+    public var mastery: Mastery
 
     public init(
         id: String = UUID().uuidString,
@@ -105,7 +119,10 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         card: CardState = CardState(),
         realLifeUses: Int = 0,
         personalSentences: [String] = [],
-        memoryHook: String = ""
+        memoryHook: String = "",
+        rank: Int? = nil,
+        pos: String = "",
+        mastery: Mastery = Mastery()
     ) {
         self.id = id
         self.hebrew = hebrew
@@ -123,10 +140,37 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         self.realLifeUses = realLifeUses
         self.personalSentences = personalSentences
         self.memoryHook = memoryHook
+        self.rank = rank
+        self.pos = pos
+        self.mastery = mastery
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, hebrew, plain, transliteration, meaning, notes, examples, tags, pack, source, addedAt, suspended, card, realLifeUses, personalSentences, memoryHook
+        case id, hebrew, plain, transliteration, meaning, notes, examples, tags, pack, source, addedAt, suspended, card, realLifeUses, personalSentences, memoryHook, rank, pos, mastery
+    }
+
+    /// Leaves out empty fields: most words have no notes, tags, hook or sentences of their own.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(hebrew, forKey: .hebrew)
+        try c.encodeIfPresent(plain, forKey: .plain)
+        if !transliteration.isEmpty { try c.encode(transliteration, forKey: .transliteration) }
+        try c.encode(meaning, forKey: .meaning)
+        if !notes.isEmpty { try c.encode(notes, forKey: .notes) }
+        if !examples.isEmpty { try c.encode(examples, forKey: .examples) }
+        if !tags.isEmpty { try c.encode(tags, forKey: .tags) }
+        try c.encodeIfPresent(pack, forKey: .pack)
+        try c.encode(source, forKey: .source)
+        if addedAt.timeIntervalSince1970 != 0 { try c.encode(addedAt, forKey: .addedAt) }
+        if suspended { try c.encode(true, forKey: .suspended) }
+        if card != CardState() { try c.encode(card, forKey: .card) }
+        if realLifeUses != 0 { try c.encode(realLifeUses, forKey: .realLifeUses) }
+        if !personalSentences.isEmpty { try c.encode(personalSentences, forKey: .personalSentences) }
+        if !memoryHook.isEmpty { try c.encode(memoryHook, forKey: .memoryHook) }
+        try c.encodeIfPresent(rank, forKey: .rank)
+        if !pos.isEmpty { try c.encode(pos, forKey: .pos) }
+        if mastery != Mastery() { try c.encode(mastery, forKey: .mastery) }
     }
 
     /// Decodes leniently so fields added later never break an older saved file.
@@ -148,6 +192,9 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         realLifeUses = try c.decodeIfPresent(Int.self, forKey: .realLifeUses) ?? 0
         personalSentences = try c.decodeIfPresent([String].self, forKey: .personalSentences) ?? []
         memoryHook = try c.decodeIfPresent(String.self, forKey: .memoryHook) ?? ""
+        rank = try c.decodeIfPresent(Int.self, forKey: .rank)
+        pos = try c.decodeIfPresent(String.self, forKey: .pos) ?? ""
+        mastery = (try? c.decodeIfPresent(Mastery.self, forKey: .mastery)) ?? Mastery()
     }
 
     /// The word as Israelis write it: no niqqud.
@@ -159,7 +206,8 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
     /// Key used for duplicate checks.
     public var key: String { HebrewText.key(unvocalized) }
 
-    public var isOwn: Bool { source != .starter }
+    /// Words you added yourself. They're taught before the list.
+    public var isOwn: Bool { source == .imported || source == .manual }
 
     public func maturity(knownThreshold: Double = 21) -> Maturity {
         switch card.phase {
@@ -207,6 +255,47 @@ public struct ReviewLog: Codable, Hashable, Sendable {
         self.seconds = seconds
         self.phaseBefore = phaseBefore
     }
+
+    /// Short keys keep the answer history small: one answer is about 70 bytes.
+    enum Short: String, CodingKey { case w, t, g, c, k, s, d, p }
+    /// The keys older versions wrote; still read.
+    enum Long: String, CodingKey { case wordID, date, grade, correct, kind, surface, seconds, phaseBefore }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Short.self)
+        try c.encode(wordID, forKey: .w)
+        try c.encode((date.timeIntervalSince1970 * 10).rounded() / 10, forKey: .t)
+        try c.encode(grade.rawValue, forKey: .g)
+        try c.encode(correct ? 1 : 0, forKey: .c)
+        try c.encodeIfPresent(kind, forKey: .k)
+        try c.encode(surface, forKey: .s)
+        if let seconds { try c.encode((seconds * 10).rounded() / 10, forKey: .d) }
+        try c.encode(phaseBefore, forKey: .p)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Short.self)
+        if c.contains(.w) {
+            wordID = try c.decode(String.self, forKey: .w)
+            date = Date(timeIntervalSince1970: try c.decode(Double.self, forKey: .t))
+            grade = Grade(rawValue: try c.decode(Int.self, forKey: .g)) ?? .good
+            correct = (try c.decode(Int.self, forKey: .c)) != 0
+            kind = try? c.decodeIfPresent(QuestionKind.self, forKey: .k)
+            surface = (try? c.decode(Surface.self, forKey: .s)) ?? .session
+            seconds = try c.decodeIfPresent(Double.self, forKey: .d)
+            phaseBefore = (try? c.decode(CardPhase.self, forKey: .p)) ?? .review
+        } else {
+            let l = try decoder.container(keyedBy: Long.self)
+            wordID = try l.decode(String.self, forKey: .wordID)
+            date = try l.decode(Date.self, forKey: .date)
+            grade = try l.decode(Grade.self, forKey: .grade)
+            correct = try l.decode(Bool.self, forKey: .correct)
+            kind = try? l.decodeIfPresent(QuestionKind.self, forKey: .kind)
+            surface = (try? l.decode(Surface.self, forKey: .surface)) ?? .session
+            seconds = try l.decodeIfPresent(Double.self, forKey: .seconds)
+            phaseBefore = (try? l.decode(CardPhase.self, forKey: .phaseBefore)) ?? .review
+        }
+    }
 }
 
 // MARK: - Settings
@@ -226,6 +315,7 @@ public struct LearnerSettings: Codable, Hashable, Sendable {
     public var speechRate: Double = 0.42
     /// Calendar weekday (1 = Sunday ... 7 = Saturday) that never breaks a streak. nil = none.
     public var restWeekday: Int? = 7
+    /// The goal: master the 4,000 most common words.
     public var goalKnownWords: Int = 4000
     public var sessionSeconds: Int = 30
     public var enabledPacks: [String] = []
@@ -278,11 +368,21 @@ public struct Library: Codable, Sendable {
     public init() {}
 
     public func word(_ id: String) -> Word? {
-        words.first { $0.id == id }
+        index(of: id).map { words[$0] }
     }
 
     public func index(of id: String) -> Int? {
-        words.firstIndex { $0.id == id }
+        // List words have ids "t<rank>" and usually sit in rank order, so look there first.
+        if id.hasPrefix("t"), let r = Int(id.dropFirst()), r > 0 {
+            for guess in [r - 1 + listOffsetHint, r - 1] where words.indices.contains(guess) && words[guess].id == id { return guess }
+        }
+        return words.firstIndex { $0.id == id }
+    }
+
+    /// How many non-list words sit before the list words, as last seen. Only speeds up lookups.
+    var listOffsetHint: Int {
+        guard let first = words.firstIndex(where: { $0.source == .list }) else { return 0 }
+        return first - ((words[first].rank ?? 1) - 1)
     }
 
     public var activeWords: [Word] { words.filter { !$0.suspended } }

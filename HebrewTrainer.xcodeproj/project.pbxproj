@@ -18,6 +18,7 @@
 		205F1C8CF90869D8173691C3 /* HebrewWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0954B7B40956214F8EFBA783 /* HebrewWidgets.swift */; };
 		250C4BDDDB9A91DF6428AE69 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3076D1654CCBF1FD4058EBF /* AppShortcuts.swift */; };
 		270B18B9FC65CA4B8F0D4136 /* HebrewTrainerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3427453558E080A3BE93FE9A /* HebrewTrainerApp.swift */; };
+		3C2022C034180B0314DA8428 /* SortView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4921742DC62DD0CFA1525B9 /* SortView.swift */; };
 		3DCD1A7C8F2DB1B0B68D06C5 /* SpeakQuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3F6EDAD85F230F299346AE /* SpeakQuestionView.swift */; };
 		3F7A6427F34696DE00BF7A87 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887942154E0E1493204A72CA /* Theme.swift */; };
 		4015BF8099FFBDE4E36B4C6D /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDFCC83E3AC82EA733EFE9D /* OnboardingView.swift */; };
@@ -97,6 +98,7 @@
 		D1C69AA8BF05343E8F59BE8E /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		D8FC9BD07C924F12FE35B8DF /* HebrewWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HebrewWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAF5EFA020E2937B819906CF /* SharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStore.swift; sourceTree = "<group>"; };
+		F4921742DC62DD0CFA1525B9 /* SortView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SortView.swift; sourceTree = "<group>"; };
 		F582411AD5A53F4D107D229D /* HebrewTrainer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HebrewTrainer.entitlements; sourceTree = "<group>"; };
 		F9031BFFA5D4246B2805327C /* HebrewCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HebrewCore; path = Packages/HebrewCore; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -157,6 +159,7 @@
 				8EDFCC83E3AC82EA733EFE9D /* OnboardingView.swift */,
 				592376E9F18128F07F64F8D8 /* RootView.swift */,
 				5B72A98ED4509B7B2B475A5C /* SettingsView.swift */,
+				F4921742DC62DD0CFA1525B9 /* SortView.swift */,
 				87C9DC36B9CA88C157C4D4E2 /* StatsView.swift */,
 				871C9E49F59290F96D7C66A1 /* TodayView.swift */,
 			);
@@ -380,6 +383,7 @@
 				D2CF348F79F2D121C52CF98B /* SessionView.swift in Sources */,
 				83AAEC7E814BBB23908411F7 /* SettingsView.swift in Sources */,
 				E67BB3812F89BB216498FD1A /* SharedStore.swift in Sources */,
+				3C2022C034180B0314DA8428 /* SortView.swift in Sources */,
 				3DCD1A7C8F2DB1B0B68D06C5 /* SpeakQuestionView.swift in Sources */,
 				12DA4B8CA659B5C023BD98B5 /* Speech.swift in Sources */,
 				ACED1FC939183C06EBA97987 /* StatsView.swift in Sources */,

@@ -25,6 +25,9 @@ struct RootView: View {
                         .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                         .tag(AppModel.Tab.settings)
                 }
+                .fullScreenCover(isPresented: $model.showSort) {
+                    SortView()
+                }
             }
         }
         .fullScreenCover(item: $model.activeSession) { request in

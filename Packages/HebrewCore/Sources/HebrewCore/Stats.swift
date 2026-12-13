@@ -28,14 +28,15 @@ public extension Library {
         var counts: [Maturity: Int] = [:]
         for w in active { counts[w.maturity(knownThreshold: settings.knownThresholdDays), default: 0] += 1 }
 
-        let today = DayKey.of(now, calendar: calendar)
-        let todayLogs = logs.filter { DayKey.of($0.date, calendar: calendar) == today }
+        let dayStart = calendar.startOfDay(for: now)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        let todayLogs = logs.filter { $0.date >= dayStart && $0.date < dayEnd }
         let monthAgo = now.addingTimeInterval(-30 * Scheduler.day)
         let reviewLogs = logs.filter { $0.date >= monthAgo && $0.phaseBefore == .review && $0.surface != .mission }
         let retention = reviewLogs.count >= 10 ? Double(reviewLogs.filter(\.correct).count) / Double(reviewLogs.count) : nil
 
         return Stats(
-            dueNow: active.filter { $0.card.isDue(at: now) }.count,
+            dueNow: active.reduce(0) { $1.card.isDue(at: now) ? $0 + 1 : $0 },
             newLeftToday: min(newWordsLeftToday(at: now, calendar: calendar), active.filter { $0.card.phase == .new }.count),
             newCount: counts[.new] ?? 0,
             learningCount: counts[.learning] ?? 0,
@@ -54,17 +55,19 @@ public extension Library {
     /// Days in a row with at least one review. The rest weekday never breaks it,
     /// and today doesn't break it until it's over.
     func streak(at now: Date, calendar: Calendar = .current) -> Int {
-        let days = Set(logs.map { DayKey.of($0.date, calendar: calendar) })
+        let days = Set(MasteryDay.numbers(of: logs.lazy.map(\.date), calendar: calendar))
         var day = calendar.startOfDay(for: now)
         var count = 0
-        if !days.contains(DayKey.of(day, calendar: calendar)) {
+        var number = MasteryDay.number(of: day, calendar: calendar)
+        if !days.contains(number) {
             day = calendar.date(byAdding: .day, value: -1, to: day)!
+            number -= 1
         }
         var guardDays = 0
         while guardDays < 3650 {
             guardDays += 1
-            let key = DayKey.of(day, calendar: calendar)
-            if days.contains(key) {
+            defer { number -= 1 }
+            if days.contains(number) {
                 count += 1
             } else if let rest = settings.restWeekday, calendar.component(.weekday, from: day) == rest {
                 // Rest day: skip without breaking or counting.
@@ -78,23 +81,27 @@ public extension Library {
 
     func forecast(days: Int, at now: Date, calendar: Calendar = .current) -> [Int] {
         var out = Array(repeating: 0, count: days)
+        guard days > 0 else { return out }
         let start = calendar.startOfDay(for: now)
-        for w in activeWords where w.card.phase != .new {
-            let d = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: w.card.due)).day ?? 0
-            let i = max(0, d)
-            if i < days { out[i] += 1 }
+        // The end of each day, worked out once.
+        let ends: [Date] = (1...days).map { calendar.date(byAdding: .day, value: $0, to: start)! }
+        for w in words where !w.suspended && w.card.phase != .new {
+            let due = w.card.due
+            guard due < ends[days - 1] else { continue }
+            if let i = ends.firstIndex(where: { due < $0 }) { out[i] += 1 }
         }
         return out
     }
 
     /// Reviews per day for the last `days` days, oldest first.
     func heatmap(days: Int, at now: Date, calendar: Calendar = .current) -> [(date: Date, count: Int)] {
-        var counts: [String: Int] = [:]
-        for l in logs { counts[DayKey.of(l.date, calendar: calendar), default: 0] += 1 }
+        var counts: [Int: Int] = [:]
+        for n in MasteryDay.numbers(of: logs.lazy.map(\.date), calendar: calendar) { counts[n, default: 0] += 1 }
         let start = calendar.startOfDay(for: now)
+        let today = MasteryDay.number(of: start, calendar: calendar)
         return (0..<days).reversed().map { back in
             let d = calendar.date(byAdding: .day, value: -back, to: start)!
-            return (d, counts[DayKey.of(d, calendar: calendar)] ?? 0)
+            return (d, counts[today - back] ?? 0)
         }
     }
 
@@ -167,13 +174,18 @@ public extension Library {
         return counts.map { ($0.key, $0.value) }.sorted { $0.count > $1.count }
     }
 
-    /// Days until the goal at the pace of the last `window` days, or nil when there's no growth yet.
-    func daysToGoal(at now: Date, scheduler: Scheduler, window: Int = 14) -> Int? {
-        let history = stageHistory(days: window + 1, at: now, scheduler: scheduler)
-        guard let first = history.first, let last = history.last else { return nil }
-        let perDay = Double(last.known - first.known) / Double(window)
-        let left = settings.goalKnownWords - last.known
+    /// Days until every word on the 4,000 list is mastered, at the pace of the last `window` days.
+    /// nil until there are two weeks of practice: an early guess would be wild.
+    func daysToGoal(at now: Date, scheduler: Scheduler, window: Int = 14, calendar: Calendar = .current) -> Int? {
+        let g = masteryStats()
+        let left = g.top - g.done
         guard left > 0 else { return 0 }
+        guard practisedDays(calendar: calendar) >= window else { return nil }
+        let since = now.addingTimeInterval(-Double(window) * Scheduler.day)
+        let earned = words.reduce(0) { n, w in
+            w.isMastered && !w.mastery.knew && (w.mastery.masteredAt ?? .distantPast) >= since ? n + 1 : n
+        }
+        let perDay = Double(earned) / Double(window)
         guard perDay > 0.05 else { return nil }
         return Int((Double(left) / perDay).rounded(.up))
     }

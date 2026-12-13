@@ -27,6 +27,7 @@ struct SessionView: View {
 
     private var timed: Bool {
         if case .words(let ids) = request.mode { return ids.count > 3 }
+        if case .all = request.mode { return false }
         return true
     }
 
@@ -47,7 +48,8 @@ struct SessionView: View {
                             onAnswer: { answer, hinted in submit(answer, hinted: hinted) },
                             onMeetDone: { advance() },
                             onAlreadyKnown: { alreadyKnown() },
-                            onNext: { advance() }
+                            onNext: { advance() },
+                            onSkip: { skipSentence() }
                         )
                         .id(q.id)
                         .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -172,7 +174,7 @@ struct SessionView: View {
             // Right answers move on by themselves; wrong ones wait so you can read the answer.
             autoAdvance?.cancel()
             autoAdvance = Task {
-                try? await Task.sleep(for: .seconds(res.becameKnown ? 1.8 : 1.1))
+                try? await Task.sleep(for: .seconds(res.becameMastered ? 2.2 : res.becameKnown ? 1.8 : 1.1))
                 if !Task.isCancelled, phase == .feedback, result?.question.id == res.question.id { advance() }
             }
         } else {
@@ -191,7 +193,14 @@ struct SessionView: View {
         let scheduler = model.scheduler
         model.mutate { lib in r.markCurrentAsKnown(library: &lib, scheduler: scheduler, at: Date()) }
         runner = r
-        model.flash("Marked as known. It'll still come back to check.")
+        model.flash("Mastered: you already knew it. It comes back in a few months to check.")
+        advance()
+    }
+
+    private func skipSentence() {
+        guard var r = runner else { return }
+        model.mutate { lib in r.skipSentence(library: &lib, at: Date()) }
+        runner = r
         advance()
     }
 

@@ -130,7 +130,7 @@ public enum HebrewText {
     /// One-letter prefixes Hebrew glues onto words: ב ה ו כ ל מ ש.
     static let prefixLetters: Set<Unicode.Scalar> = ["ב", "ה", "ו", "כ", "ל", "מ", "ש"]
 
-    /// Finds a word inside a sentence (unvocalized), allowing up to two one-letter prefixes,
+    /// Finds a word inside a sentence (unvocalized), allowing up to three one-letter prefixes ("וכשה…"),
     /// and returns the sentence split around it. The prefix stays visible.
     public static func cloze(sentence: String, word: String) -> Cloze? {
         let s = Array(stripNiqqud(sentence).unicodeScalars)
@@ -148,7 +148,7 @@ public enum HebrewText {
                 // Walk back over at most two prefix letters to the start of the token.
                 var start = i
                 var prefixCount = 0
-                while start > 0, isLetter(s[start - 1]), prefixLetters.contains(s[start - 1]), prefixCount < 2 {
+                while start > 0, isLetter(s[start - 1]), prefixLetters.contains(s[start - 1]), prefixCount < 3 {
                     start -= 1
                     prefixCount += 1
                 }
@@ -168,6 +168,16 @@ public struct Cloze: Hashable, Sendable {
     public var before: String
     public var answer: String
     public var after: String
+    /// The sentence in English, when known.
+    public var translation: String = ""
+    /// The sentence uses another form of the word ("הלכתי" for "ללכת").
+    public var isOtherForm: Bool = false
+
+    public init(before: String, answer: String, after: String) {
+        self.before = before
+        self.answer = answer
+        self.after = after
+    }
 
     public var full: String { before + answer + after }
     public func masked(_ gap: String = "____") -> String { before + gap + after }

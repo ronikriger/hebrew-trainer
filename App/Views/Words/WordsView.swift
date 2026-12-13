@@ -10,12 +10,12 @@ struct WordsView: View {
     @State private var pendingDelete: Word? = nil
 
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", due = "Due", own = "Yours", new = "New", learning = "Learning", known = "Known", hard = "Tricky", paused = "Paused"
+        case all = "All", due = "Due", own = "Yours", learning = "Learning", almost = "Almost", mastered = "Mastered", knew = "Knew it", new = "Not started", hard = "Tricky", paused = "Hidden"
         var id: String { rawValue }
     }
 
     enum Sort: String, CaseIterable, Identifiable {
-        case due = "Due first", weakest = "Weakest first", newest = "Newest first", alphabet = "א–ת"
+        case due = "Due first", common = "Most common", weakest = "Weakest first", newest = "Newest first", alphabet = "א–ת"
         var id: String { rawValue }
     }
 
@@ -23,12 +23,13 @@ struct WordsView: View {
         @Bindable var model = model
         NavigationStack(path: $model.wordPath) {
             let words = filtered
+            let counts = allCounts
             List {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(Filter.allCases) { f in
-                                let count = count(for: f)
+                                let count = counts[f] ?? 0
                                 Button {
                                     Haptics.select()
                                     filter = f
@@ -156,9 +157,12 @@ struct WordsView: View {
         switch filter {
         case .due: return "Nothing is due. Words come back just before you'd forget them."
         case .own: return "Paste the words from your Claude practice and they'll show up here, first in line."
-        case .known: return "A word counts as known once you'd remember it for 3 weeks. Keep going."
+        case .mastered: return "A word is mastered when it's right in 3 kinds of question on 3 different days and you've used it in a sentence."
+        case .almost: return "Words right on 2 of the 3 days show up here."
+        case .knew: return "Words you marked as already known while sorting or learning."
+        case .learning: return "Words you've started and not mastered yet."
         case .hard: return "No tricky words yet: these are the ones you miss more than once."
-        case .paused: return "Swipe left on a word to pause it."
+        case .paused: return "Swipe left on a word to hide it from your lessons."
         default: return "Add words or turn on a starter pack in Settings."
         }
     }
@@ -166,22 +170,30 @@ struct WordsView: View {
     // MARK: filtering
 
     private func matches(_ w: Word, _ f: Filter, now: Date) -> Bool {
-        let threshold = model.settings.knownThresholdDays
+        if f == .paused { return w.suspended }
+        guard !w.suspended else { return false }
         switch f {
-        case .all: return !w.suspended
-        case .due: return !w.suspended && w.card.phase != .new && w.card.isDue(at: now)
-        case .own: return w.isOwn && !w.suspended
-        case .new: return !w.suspended && w.card.phase == .new
-        case .learning: return !w.suspended && [.learning, .young].contains(w.maturity(knownThreshold: threshold))
-        case .known: return !w.suspended && w.maturity(knownThreshold: threshold) == .known
-        case .hard: return !w.suspended && (w.card.lapses >= 2 || (w.card.phase != .new && w.card.difficulty > 7))
+        case .all: return true
+        case .due: return w.card.phase != .new && w.card.isDue(at: now)
+        case .own: return w.isOwn
+        case .new: return w.masteryState == .new
+        case .learning: return w.masteryState == .learning
+        case .almost: return w.masteryState == .learning && w.mastery.checkCount >= 2
+        case .mastered: return w.masteryState == .mastered
+        case .knew: return w.masteryState == .knew
+        case .hard: return w.card.lapses >= 2 || (w.card.phase != .new && w.card.difficulty > 7)
         case .paused: return w.suspended
         }
     }
 
-    private func count(for f: Filter) -> Int {
+    /// Every filter's count in one pass over the words.
+    private var allCounts: [Filter: Int] {
         let now = Date()
-        return model.library.words.filter { matches($0, f, now: now) }.count
+        var out: [Filter: Int] = [:]
+        for w in model.library.words {
+            for f in Filter.allCases where matches(w, f, now: now) { out[f, default: 0] += 1 }
+        }
+        return out
     }
 
     private var filtered: [Word] {
@@ -207,6 +219,8 @@ struct WordsView: View {
             }
         case .weakest:
             list.sort { scheduler.retrievability($0.card, at: now) < scheduler.retrievability($1.card, at: now) }
+        case .common:
+            list.sort { ($0.rank ?? .max, $0.addedAt) < ($1.rank ?? .max, $1.addedAt) }
         case .newest:
             list.sort { $0.addedAt > $1.addedAt }
         case .alphabet:
@@ -221,12 +235,14 @@ struct WordRow: View {
     var word: Word
 
     var body: some View {
-        let maturity = word.maturity(knownThreshold: model.settings.knownThresholdDays)
         HStack(spacing: 12) {
-            Circle()
-                .fill(MaturityBadge.color(maturity))
-                .frame(width: 10, height: 10)
-                .accessibilityLabel(maturity.label)
+            VStack(spacing: 4) {
+                MasteryDots(word: word)
+                if let rank = word.rank {
+                    Text("#\(rank)").font(.caption2.monospacedDigit()).foregroundStyle(.tertiary)
+                }
+            }
+            .frame(width: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(word.meaning)
                     .font(.body.weight(.medium))

@@ -16,13 +16,22 @@ public struct ReviewOutcome: Sendable {
     public var card: CardState
     /// True the first time a word crosses into "known".
     public var becameKnown: Bool
+    /// True when this answer made the word mastered (or mastered again after a slip).
+    public var becameMastered: Bool = false
+    /// Set when a mastered or "knew it" word was missed.
+    public var slipped: Slip? = nil
 }
 
 public extension Library {
 
     // MARK: reviewing
 
-    /// Applies a graded review to a word, logs it, and counts new-word introductions.
+    /// Applies a graded review to a word, logs it, counts new-word introductions, and moves the
+    /// word towards mastery.
+    ///
+    /// A right answer without a hint counts as a check for its kind on that day. A right gap-fill,
+    /// your own sentence (`.sentence`) or `use` (a real-life mission) counts as using it in context.
+    /// Self-reports (`kind: nil`) only reschedule.
     @discardableResult
     mutating func review(
         _ id: String,
@@ -33,27 +42,58 @@ public extension Library {
         seconds: Double?,
         at now: Date,
         scheduler: Scheduler,
+        hinted: Bool = false,
+        use: Bool = false,
         calendar: Calendar = .current
     ) -> ReviewOutcome? {
         guard let i = index(of: id) else { return nil }
         let before = words[i].card
         let wasKnown = words[i].maturity(knownThreshold: settings.knownThresholdDays) == .known
+        let wasMastered = words[i].isMastered
         let seed = id.stableSeed &+ UInt64(before.reps)
         words[i].card = scheduler.review(before, grade: grade, at: now, seed: seed)
         if before.phase == .new {
             newIntroduced[DayKey.of(now, calendar: calendar), default: 0] += 1
         }
         logs.append(ReviewLog(wordID: id, date: now, grade: grade, correct: correct, kind: kind, surface: surface, seconds: seconds, phaseBefore: before.phase))
-        if logs.count > Library.maxLogs { logs.removeFirst(logs.count - Library.maxLogs) }
+        // Trim in chunks, so the history file is rewritten once in a while, not on every answer.
+        if logs.count > Library.maxLogs { logs.removeFirst(logs.count - Library.maxLogs + 2_000) }
+
+        // Mastery.
+        let day = MasteryDay.number(of: now, calendar: calendar)
+        var m = words[i].mastery
+        var slipped: Slip?
+        if correct && !hinted {
+            if let kind, Mastery.checkKinds.contains(kind), !m.checks.contains(where: { $0.day == day && $0.kind == kind }) {
+                m.checks.append(MasteryCheck(day: day, kind: kind))
+                if m.checks.count > Mastery.maxChecks { m.checks.removeFirst(m.checks.count - Mastery.maxChecks) }
+            }
+            if kind == .context || kind == .sentence || use, m.usedOn == nil { m.usedOn = day }
+            if let s = m.slippedOn, day > s { m.slippedOn = nil }
+        } else if !correct && before.phase == .review {
+            if m.knew {
+                m.knewAt = nil
+                m.masteredAt = nil
+                slipped = .knew
+            } else if m.masteredAt != nil && m.slippedOn == nil {
+                m.slippedOn = day
+                slipped = .mastered
+            }
+        }
+        m.sortedUnknown = m.sortedUnknown && words[i].card.phase == .new
+        m.update(at: now)
+        words[i].mastery = m
+
         let isKnown = words[i].maturity(knownThreshold: settings.knownThresholdDays) == .known
-        return ReviewOutcome(wordID: id, grade: grade, correct: correct, phaseBefore: before.phase, card: words[i].card, becameKnown: isKnown && !wasKnown)
+        return ReviewOutcome(wordID: id, grade: grade, correct: correct, phaseBefore: before.phase, card: words[i].card,
+                             becameKnown: isKnown && !wasKnown, becameMastered: !wasMastered && words[i].isMastered, slipped: slipped)
     }
 
     // MARK: queues
 
     func dueWords(at now: Date, scheduler: Scheduler) -> [Word] {
-        activeWords
-            .filter { $0.card.isDue(at: now) }
+        words
+            .filter { !$0.suspended && $0.card.isDue(at: now) }
             .sorted { a, b in
                 // Day-one steps first, then the words closest to being forgotten.
                 let aStep = a.card.phase == .learning || a.card.phase == .relearning
@@ -72,23 +112,33 @@ public extension Library {
         max(0, settings.newWordsPerDay - newWordsIntroduced(on: now, calendar: calendar))
     }
 
-    /// New words in teaching order: your own words first (newest first), then starter packs in order.
+    /// New words in teaching order: your own words first (newest first), then the 4,000 by
+    /// frequency, with one situation phrase after every four. Words you said you knew never appear.
     func newWordsInOrder() -> [Word] {
-        let fresh = activeWords.filter { $0.card.phase == .new }
+        let fresh = words.filter { !$0.suspended && $0.card.phase == .new && !$0.mastery.knew }
         let own = fresh.filter(\.isOwn).sorted { $0.addedAt > $1.addedAt }
+        let ranked = fresh.filter { !$0.isOwn && $0.rank != nil }.sorted { ($0.rank ?? .max) < ($1.rank ?? .max) }
         let packOrder = settings.enabledPacks
-        let starter = fresh.filter { !$0.isOwn }.enumerated().sorted { a, b in
+        let phrases = fresh.filter { !$0.isOwn && $0.rank == nil }.enumerated().sorted { a, b in
             let ia = packOrder.firstIndex(of: a.element.pack ?? "") ?? Int.max
             let ib = packOrder.firstIndex(of: b.element.pack ?? "") ?? Int.max
             return ia != ib ? ia < ib : a.offset < b.offset
         }.map(\.element)
-        return own + starter
+        var out = own
+        out.reserveCapacity(fresh.count)
+        var p = 0
+        for (n, w) in ranked.enumerated() {
+            out.append(w)
+            if n % 4 == 3, p < phrases.count { out.append(phrases[p]); p += 1 }
+        }
+        out.append(contentsOf: phrases[p...])
+        return out
     }
 
     /// Seen words with the lowest predicted recall: safe extra practice.
     func weakestWords(at now: Date, scheduler: Scheduler, excludingReviewedWithin seconds: TimeInterval = 600) -> [Word] {
-        activeWords
-            .filter { $0.card.phase != .new }
+        words
+            .filter { !$0.suspended && $0.card.phase != .new }
             .filter { w in w.card.lastReview.map { now.timeIntervalSince($0) > seconds } ?? true }
             .sorted { scheduler.retrievability($0.card, at: now) < scheduler.retrievability($1.card, at: now) }
     }
@@ -114,10 +164,33 @@ public extension Library {
     @discardableResult
     mutating func add(_ items: [ImportedWord], source: WordSource, pack: String? = nil, extraTags: [String] = [], at now: Date = Date()) -> AddResult {
         var existing: [String: Int] = [:]
-        for (i, w) in words.enumerated() { existing[w.key] = i }
+        // When spellings repeat, your own word wins, then the most common list word.
+        func preferred(_ a: Word, over b: Word) -> Bool {
+            if a.isOwn != b.isOwn { return a.isOwn }
+            return (a.rank ?? .max) < (b.rank ?? .max)
+        }
+        for (i, w) in words.enumerated() {
+            if let j = existing[w.key], !preferred(w, over: words[j]) { continue }
+            existing[w.key] = i
+        }
         var result = AddResult(added: [], duplicates: 0, restored: 0)
         for (n, item) in items.enumerated() {
             let probe = Word(hebrew: item.hebrew, plain: item.plain, meaning: item.meaning)
+            if let i = existing[probe.key], source != .starter, !words[i].isOwn, words[i].rank != nil, words[i].card.phase == .new {
+                // On the 4,000 list but not started: it becomes your word, so it's taught first.
+                words[i].source = source
+                words[i].suspended = false
+                words[i].addedAt = now.addingTimeInterval(-Double(n) / 1000)
+                if !item.meaning.isEmpty { words[i].meaning = item.meaning }
+                if !item.transliteration.isEmpty { words[i].transliteration = item.transliteration }
+                if !item.notes.isEmpty { words[i].notes = item.notes }
+                if !item.memoryHook.isEmpty { words[i].memoryHook = item.memoryHook }
+                if let ex = item.example, !words[i].examples.contains(ex) { words[i].examples.insert(ex, at: 0) }
+                words[i].tags = Array(Set(words[i].tags + item.tags + extraTags)).sorted()
+                words[i].mastery.sortedUnknown = false
+                result.added.append(words[i].id)
+                continue
+            }
             if let i = existing[probe.key] {
                 if words[i].suspended {
                     words[i].suspended = false
@@ -181,13 +254,21 @@ public extension Library {
         for i in words.indices where words[i].pack == packID { words[i].suspended = true }
     }
 
+    /// Deletes a word. Words on the 4,000 list are hidden instead, so they don't come back.
     mutating func delete(_ id: String) {
-        words.removeAll { $0.id == id }
+        if let i = index(of: id), words[i].rank != nil {
+            words[i].suspended = true
+        } else {
+            words.removeAll { $0.id == id }
+        }
         missions.removeAll { $0.wordID == id }
     }
 
     mutating func resetProgress() {
-        for i in words.indices { words[i].card = CardState() }
+        for i in words.indices {
+            words[i].card = CardState()
+            words[i].mastery = Mastery()
+        }
         logs.removeAll()
         newIntroduced.removeAll()
         missions.removeAll()

@@ -16,8 +16,14 @@ struct SessionRequest: Identifiable, Hashable {
 final class AppModel {
     enum Tab: Hashable { case today, words, progress, settings }
 
-    private(set) var library: Library
+    private(set) var library: Library {
+        didSet { refreshNumbers() }
+    }
+    /// Worked out once per change, not on every redraw.
+    private(set) var stats: Stats
+    private(set) var mastery: MasteryStats
     var selectedTab: Tab = .today
+    var showSort = false
     var activeSession: SessionRequest?
     var wordPath: [String] = []
     var showAddWords = false
@@ -28,23 +34,53 @@ final class AppModel {
     let speech = Speech()
 
     init() {
-        library = SharedStore.store.load()
+        let lib = SharedStore.store.load()
+        library = lib
+        stats = lib.stats(at: Date(), scheduler: Scheduler(settings: lib.settings))
+        mastery = lib.masteryStats()
+    }
+
+    private func refreshNumbers() {
+        stats = library.stats(at: Date(), scheduler: scheduler)
+        mastery = library.masteryStats()
+    }
+
+    /// Words in each stage over the last 30 days. Replaying the answer history is the costliest
+    /// number in the app, so it's worked out once per change and only when Progress asks.
+    var stageHistory: [StageDay] {
+        if let cached = stageCache, cached.reps == library.logs.count { return cached.days }
+        let days = library.stageHistory(days: 30, at: Date(), scheduler: scheduler)
+        stageCache = (library.logs.count, days)
+        return days
+    }
+    @ObservationIgnored private var stageCache: (reps: Int, days: [StageDay])?
+
+    /// Words right on an earlier day that only need to be used in a sentence to count.
+    var wordsNeedingUse: [String] {
+        let today = MasteryDay.number(of: Date())
+        return library.words.filter { !$0.suspended && $0.mastery.needsUse(today: today) }.map(\.id)
     }
 
     var settings: LearnerSettings { library.settings }
     var scheduler: Scheduler { Scheduler(settings: library.settings) }
     var engine: QuizEngine { QuizEngine(settings: library.settings, canSpeak: speech.hasHebrewVoice) }
-    var stats: Stats { library.stats(at: Date(), scheduler: scheduler) }
     var needsOnboarding: Bool { !library.settings.onboarded }
 
     // MARK: changes
 
+    /// Applies a change at once and saves it in the background, so answering never waits for the
+    /// disk. `flush()` runs when the app goes to the background.
     @discardableResult
     func mutate<T>(_ change: (inout Library) -> T) -> T {
         var result: T?
-        library = store.update { lib in result = change(&lib) }
+        library = store.update(background: true) { lib in result = change(&lib) }
         didChange()
         return result!
+    }
+
+    /// Finishes any background save. Called when the app leaves the screen.
+    func flush() {
+        store.flush()
     }
 
     func updateSettings(_ change: (inout LearnerSettings) -> Void) {
@@ -88,6 +124,7 @@ final class AppModel {
         case .extra: title = "Extra practice"
         case .situation(let id): title = Situation.find(id)?.title ?? "Situation"
         case .words(let ids): title = ids.count == 1 ? "One word" : "Practice"
+        case .all: title = "Everything due"
         }
         activeSession = SessionRequest(mode: mode, title: title)
     }

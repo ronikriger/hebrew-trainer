@@ -21,7 +21,7 @@ public struct NotificationPlanner: Sendable {
     public func plan(_ library: Library, at now: Date, scheduler: Scheduler, calendar: Calendar = .current) -> [PlannedQuiz] {
         let s = library.settings
         guard s.popQuizzesPerDay > 0, s.popQuizEndHour > s.popQuizStartHour else { return [] }
-        let candidates = library.activeWords.filter { $0.card.phase != .new }
+        let candidates = library.words.filter { !$0.suspended && $0.card.phase != .new }
         guard candidates.count >= 3 else { return [] }
 
         var out: [PlannedQuiz] = []
@@ -49,10 +49,21 @@ public struct NotificationPlanner: Sendable {
                 guard let w = pick else { continue }
                 used.insert(w.id)
 
-                var others = candidates.filter { $0.id != w.id && HebrewText.key($0.meaning) != HebrewText.key(w.meaning) }.shuffled(using: &rng)
-                var seen: Set<String> = []
-                others = others.filter { seen.insert(HebrewText.key($0.meaning)).inserted }
-                var choices = [w.meaning] + others.prefix(2).map(\.meaning)
+                // Two wrong meanings, picked at random: different from each other, and sharing no
+                // meaning word with the right one (both could be right). A few random picks are
+                // enough; going through every word would cost far more.
+                var seen: Set<String> = [HebrewText.key(w.meaning)]
+                let gloss = QuizEngine.glossWords(w.meaning)
+                var others: [String] = []
+                var tries = 0
+                while others.count < 2, tries < 200 {
+                    tries += 1
+                    let o = candidates[Int.random(in: 0..<candidates.count, using: &rng)]
+                    guard o.id != w.id, seen.insert(HebrewText.key(o.meaning)).inserted,
+                          gloss.isDisjoint(with: QuizEngine.glossWords(o.meaning)) else { continue }
+                    others.append(o.meaning)
+                }
+                var choices = [w.meaning] + others
                 choices.shuffle(using: &rng)
                 let quizID = "pop-\(DayKey.of(fire, calendar: calendar))-\(k)"
                 out.append(PlannedQuiz(

@@ -123,6 +123,72 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// A quieter button, for the second choice next to a primary one.
+struct SecondaryButtonStyle: ButtonStyle {
+    var tint: Color = Theme.sea
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(tint.opacity(configuration.isPressed ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .foregroundStyle(tint)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// Where a word stands towards mastery: three dots for the three days, one ring for using it.
+struct MasteryDots: View {
+    var word: Word
+
+    var body: some View {
+        let done = word.isMastered || word.mastery.knew
+        let n = done ? 3 : word.mastery.checkCount
+        let used = done || word.mastery.usedOn != nil
+        HStack(spacing: 3) {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .fill(i < n ? Theme.stageKnown : Color.secondary.opacity(0.22))
+                    .frame(width: 7, height: 7)
+            }
+            Circle()
+                .strokeBorder(used ? Theme.sun : Color.secondary.opacity(0.35), lineWidth: 2)
+                .background(Circle().fill(used ? Theme.sun : .clear))
+                .frame(width: 8, height: 8)
+                .padding(.leading, 2)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Right on \(n) of 3 days, sentence \(used ? "done" : "not yet")")
+    }
+}
+
+/// "Right on 2 of 3 days · no sentence yet", with the dots.
+struct MasteryLine: View {
+    var word: Word
+
+    var body: some View {
+        HStack(spacing: 8) {
+            MasteryDots(word: word)
+            Text(word.masteryLine)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension MasteryState {
+    var color: Color {
+        switch self {
+        case .new: return .gray
+        case .learning: return Theme.stageLearning
+        case .mastered: return Theme.stageKnown
+        case .knew: return Theme.stageYoung
+        }
+    }
+}
+
 /// A card container.
 struct Card<Content: View>: View {
     var padding: CGFloat = 16
