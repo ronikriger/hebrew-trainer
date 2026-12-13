@@ -706,7 +706,8 @@ function loadLocal(){
       if(m.S&&typeof m.S==='object')Object.assign(S,sanS(m.S));
       if(m.META&&typeof m.META==='object')META=sanMeta(m.META);
       if(m.DAYS&&typeof m.DAYS==='object')DAYS=sanDays(m.DAYS);
-      metaAt=num(m.mAt,0);daysAt=num(m.dAt,0);
+      metaAt=num(m.mAt,0);daysAt=num(m.dAt,0);dirtyAt=num(m.dirty,0);
+      if(m.DEL&&typeof m.DEL==='object')for(const [k,v] of Object.entries(m.DEL))if(typeof v==='number')DEL[k]=v;
       for(const [id,b] of Object.entries(m.W||{}))applyBody(id,b);
     }else{
       const old=JSON.parse(localStorage.getItem(LK1)||'{}');
@@ -743,18 +744,30 @@ function sanDays(o){
   }
   return d;
 }
-let localT=null;
-function saveLocal(){
-  clearTimeout(localT);
-  localT=setTimeout(()=>{try{const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);localStorage.setItem(LK,JSON.stringify({S,META,DAYS,W:m,mAt:metaAt,dAt:daysAt}))}catch(e){}},120);
+let localT=null,dirtyAt=0;
+// Every change is written to this device within a moment, and right away when the app is closed or hidden.
+function writeLocal(){
+  localT=null;
+  try{const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);localStorage.setItem(LK,JSON.stringify({S,META,DAYS,W:m,mAt:metaAt,dAt:daysAt,DEL,dirty:dirtyAt}));return true}
+  catch(e){if(!saveWarned){saveWarned=true;toast("Your progress couldn't be saved on this device. Turn on sync in Settings, or save a backup.")}return false}
 }
+let saveWarned=false;
+// Saved before the app does anything else: several changes from one tap are written together, at once.
+function saveLocal(){
+  dirtyAt=now();
+  if(!localT){localT=1;queueMicrotask(()=>{if(localT)writeLocal()})}
+  scheduleSync();
+}
+const flushLocal=()=>{if(localT)writeLocal()};
+addEventListener('pagehide',()=>{flushLocal();syncNow('leave')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();syncNow('leave')}});
 function docBody(id){
   if(id==='meta')return{v:2,S,META,at:metaAt};
   if(id==='days')return{v:2,DAYS:trimDays(),at:daysAt};
   const w=byId(id);return w?wbody(w):null;
 }
 function trimDays(){const keys=Object.keys(DAYS).sort().slice(-400);const o={};for(const k of keys)o[k]=DAYS[k];return o}
-let metaAt=0,daysAt=0;
+let metaAt=0,daysAt=0,DEL={};
 function writeOnce(id){const b=docBody(id);return b?col.doc(id).set(b):col.doc(id).delete()}
 function put(id){
   if(backend!=='db'||!col)return;
@@ -772,8 +785,97 @@ function saveWord(w){w.at=now();saveLocal();put(w.id)}
 function saveMeta(){metaAt=now();saveLocal();put('meta')}
 function saveDays(){daysAt=now();saveLocal();put('days')}
 function showStore(){
-  $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':backend==='local'?'Progress saves in this browser.':"Progress isn't saved in this view.";
+  $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':gh&&gh.token?(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Saved on this device and synced to your GitHub.'):backend==='local'?'Saved on this device. Turn on sync in Settings to share it with your other devices.':"Progress isn't saved in this view.";
 }
+/* ---------- sync between your devices: a private gist on your own GitHub ---------- */
+// Each device keeps a full copy and works offline. When online, it merges with the gist:
+// for each word the newer change wins, practice days keep the larger count. Nothing goes anywhere else.
+const GK=LK+'.gh',GFILE='hebrew-trainer-progress.json';
+let gh=null;try{gh=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){gh=null}
+let syncBusy=null,syncAgain=false,syncT=null,syncErr='',lastPull=0;
+const saveGh=()=>{try{if(gh)localStorage.setItem(GK,JSON.stringify(gh));else localStorage.removeItem(GK)}catch(e){}};
+async function ghApi(path,opt={}){
+  let r;
+  try{r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+gh.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}})}
+  catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}
+  if(r.status===401)throw Object.assign(new Error('auth'),{code:'auth'});
+  if(r.status===403)throw Object.assign(new Error('scope'),{code:'scope'});
+  if(r.status===404)throw Object.assign(new Error('gone'),{code:path==='/gists'?'scope':'gone'});
+  if(!r.ok)throw Object.assign(new Error('http '+r.status),{code:'http'});
+  return r.status===204?null:r.json();
+}
+async function findGist(){
+  for(let page=1;page<=10;page++){
+    const list=await ghApi('/gists?per_page=100&page='+page);
+    if(!Array.isArray(list))throw Object.assign(new Error('bad reply'),{code:'http'});
+    const g=list.find(x=>x&&x.files&&x.files[GFILE]);if(g)return g.id;
+    if(list.length<100)break;
+  }
+  return null;
+}
+async function readGist(){
+  const g=await ghApi('/gists/'+gh.gist);
+  const f=g.files&&g.files[GFILE];if(!f)return null;
+  let text=f.content;
+  if(f.truncated){try{text=await (await fetch(f.raw_url,{cache:'no-store'})).text()}catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}}
+  try{return JSON.parse(text)}catch(e){return null}
+}
+function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,DEL})}
+// Merge another device's copy into this one. Returns how many words changed here.
+function mergeIn(m){
+  if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object')return 0;
+  let n=0;
+  if(num(m.mAt,0)>metaAt){if(m.S)S=sanS(m.S);if(m.META)META=sanMeta(m.META);metaAt=num(m.mAt,0);n++}
+  for(const [k,v] of Object.entries(sanDays(m.DAYS||{}))){const l=DAYS[k];if(!l||v.n>l.n||(v.n===l.n&&v.m>l.m)){DAYS[k]=v;n++}}
+  if(m.DEL&&typeof m.DEL==='object')for(const [id,t] of Object.entries(m.DEL)){
+    if(typeof t!=='number')continue;DEL[id]=Math.max(DEL[id]||0,t);
+    const w=byId(id);if(w&&w.own&&(w.at||0)<=t){W=W.filter(x=>x!==w);n++}
+  }
+  for(const [id,b] of Object.entries(m.W)){
+    if(!b||typeof b!=='object'||(DEL[id]&&DEL[id]>=num(b.at,0)))continue;
+    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0))continue;
+    const w=applyBody(id,b);if(w){w.migrated=null;n++}
+  }
+  return n;
+}
+function scheduleSync(){if(!gh||!gh.token)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow('change'),4000)}
+async function syncNow(why){
+  if(!gh||!gh.token)return;
+  if(syncBusy){syncAgain=true;return syncBusy}
+  clearTimeout(syncT);
+  syncBusy=(async()=>{
+    const started=now();
+    try{
+      if(!gh.gist){gh.gist=await findGist();saveGh()}
+      let changed=0;
+      if(gh.gist){
+        let remote=null;
+        try{remote=await readGist()}catch(e){if(e.code==='gone'){gh.gist=null;saveGh()}else throw e}
+        changed=mergeIn(remote);lastPull=now();
+      }
+      if(changed){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
+      // Send this device's copy when it has something the gist doesn't.
+      if(!gh.gist||dirtyAt>(gh.pushed||0)||changed){
+        const content=syncText();
+        if(gh.gist)await ghApi('/gists/'+gh.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content}}})});
+        else{const g=await ghApi('/gists',{method:'POST',body:JSON.stringify({description:'Hebrew trainer: your progress, synced by the app',public:false,files:{[GFILE]:{content}}})});gh.gist=g.id}
+        gh.pushed=started;
+      }
+      gh.last=now();syncErr='';saveGh();
+    }catch(e){syncErr=e.code||'http'}
+    finally{syncBusy=null;showStore();if(!$('#v-setup').hidden)paintSetup();if(syncAgain){syncAgain=false;scheduleSync()}}
+  })();
+  return syncBusy;
+}
+async function connectGh(token){
+  gh={token:token.trim(),gist:null,last:0,pushed:0};
+  try{gh.gist=await findGist()}catch(e){const c=e.code;gh=null;saveGh();return c==='auth'?"That token didn't work. Check you copied all of it.":c==='scope'?'That token can’t use gists. Make a new one with the “gist” box ticked.':"Couldn't reach GitHub. Check your connection and try again."}
+  saveGh();await syncNow('connect');
+  if(syncErr==='scope'||syncErr==='auth'){const c=syncErr;gh=null;saveGh();syncErr='';return c==='auth'?"That token didn't work. Check you copied all of it.":'That token can’t save gists. Make a new one with the “gist” box ticked.'}
+  return syncErr?"Connected, but the first sync didn't finish. It will retry.":'';
+}
+const SYNCMSG={offline:'Offline: changes are saved here and sync when you’re back online.',auth:'Sync stopped: the GitHub token no longer works. Connect again in Settings.',scope:'Sync stopped: the token can’t use gists. Connect again with a new token.',http:'GitHub had a problem. Sync will retry.',gone:'The sync file was removed. It will be made again.'};
+
 async function connect(){
   if(!window.claude||typeof window.claude.use!=='function')return;
   window.claude.use('downloads').then(n=>{dlNS=n||null}).catch(()=>{dlNS=null});
@@ -1144,7 +1246,7 @@ function openSession(mode,arg){
 }
 function closeSession(){
   stopRec();ov.hidden=true;document.body.classList.remove('quiz');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}
-  clearInterval(SS&&SS.tick);clearTimeout(SS&&SS.auto);SS=null;fbw.innerHTML='';render();paintWidget();paintNotif();
+  clearInterval(SS&&SS.tick);clearTimeout(SS&&SS.auto);SS=null;fbw.innerHTML='';render();paintWidget();paintNotif();flushLocal();syncNow('session');
 }
 function tick(){
   clearInterval(SS.tick);
@@ -1484,11 +1586,14 @@ function paintToday(){
   h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Sort or add words to get started.'}</div></div></div>
   ${waiting?`<button class="btn red wide" data-a="start">${ic('play')} Start · ${S.secs} seconds</button>${waiting>6?`<button class="btn wide" style="background:rgba(255,255,255,.16)" data-a="all">Do all ${waiting}, no timer</button>`:''}`:`<button class="btn wide" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`}
   ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
-  if(gs.unsorted)h+=`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button></div>`;
+  const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
+  if(gs.unsorted)h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
   const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=3);
   if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word needs':'words need'} only a sentence</b><div class="mute small">Right on 3 days already. Use ${needS.length===1?'it':'them'} in a sentence to master ${needS.length===1?'it':'them'}.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,20).map(w=>w.id).join(','))}">Go</button></div>`;
   if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you get it right in 3 different kinds of question on 3 different days, and use it in a sentence. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
   h+=installCard();
+  if(!inFrame&&backend==='local'&&!(gh&&gh.token)&&(gs.k||Object.keys(DAYS).length)&&!hideNudge('sync'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('share')}</span><div class="grow"><b>Same progress on your phone and computer</b><div class="mute small">Right now your progress lives only on this device. Turn on sync once on each device, and it follows you everywhere.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Turn on sync</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sync">Not now</button></div></div></div>`;
+  else if(gh&&gh.token&&syncErr&&syncErr!=='offline')h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('x')}</span><div class="grow"><b>Sync needs you</b><div class="mute small">${esc(SYNCMSG[syncErr]||SYNCMSG.http)}</div><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Open Settings</a></div></div>`;
   if(!S.remindAdded&&Object.keys(DAYS).length&&!hideNudge('remind'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('cal')}</span><div class="grow"><b>Make it a habit</b><div class="mute small">Words stick when you see them several times a day. Let your calendar nudge you for a 30-second quiz.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="toremind" style="text-decoration:none;display:inline-flex;align-items:center">Set reminders</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="remind">Not now</button></div></div></div>`;
   // Missions
   const ms=META.missions.filter(m=>byId(m.w));
@@ -1515,13 +1620,14 @@ function installCard(){
   if(inFrame||standalone()||hideNudge('install'))return'';
   if(installEvt)return`<div class="install"><b>Install it as an app</b><span style="opacity:.85">It opens full-screen from your home screen and works offline.</span><div class="row"><button class="btn red" data-a="install">Install</button><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
   if(!isIOS)return'';
-  return`<div class="install"><b>Put it on your Home Screen</b><ol><li>Tap the Share button ${ic('share','i share-ic')} in Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><span style="opacity:.85">It then opens full-screen like an app, works offline, and keeps your words on this phone.</span><div class="row"><span class="grow"></span><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
+  return`<div class="install"><b>Put it on your Home Screen</b><ol><li>Tap the Share button ${ic('share','i share-ic')} in Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><span style="opacity:.85">It then opens full-screen like an app and works offline. The Home Screen app keeps its own copy of your progress, so turn on sync in Settings, in Safari and in the app, to keep them the same.</span><div class="row"><span class="grow"></span><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
 }
 $('#v-today').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='nonudge'){try{localStorage.setItem(LK+'.hide.'+b.dataset.k,'1')}catch(e){}render();return}
   if(a==='install'){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}return}
   if(a==='toremind'){setTimeout(()=>{const c=$('#remindcard');if(c)c.scrollIntoView({block:'start'})},60);return}
+  if(a==='tosync'){setTimeout(()=>{const c=$('#synccard');if(c)c.scrollIntoView({block:'start'})},60);return}
   if(a==='start')openSession('standard');
   else if(a==='all')openSession('all');
   else if(a==='sort')openSort();
@@ -1627,8 +1733,8 @@ dr.addEventListener('click',async e=>{
   else if(a==='dknew'){markKnew(w);openWord(w.id);render();toast('Mastered: you already knew it.')}
   else if(a==='dunknew'){w.m.knew=0;w.m.at=0;w.m.s=1;if(!w.m.e.length)w.c=NEWCARD();else w.c={...w.c,due:now()};w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('Back in your lessons.')}
   else if(a==='ddel'){
-    const snap={...w,c:{...w.c}};W=W.filter(x=>x!==w);put(w.id);saveLocal();closeWord();render();
-    toast('Word deleted.',()=>{W.push(snap);saveWord(snap);render()});
+    const snap={...w,c:{...w.c}};W=W.filter(x=>x!==w);DEL[w.id]=now();put(w.id);saveLocal();closeWord();render();
+    toast('Word deleted.',()=>{delete DEL[snap.id];W.push(snap);saveWord(snap);render()});
   }
   else if(a==='dclaude')await copy(`Give me 3 short everyday example sentences with the Hebrew word ${unv(w)} (${w.en}), with niqqud, transliteration and English. Format them as a table: Hebrew | Transliteration | Meaning | Example | Example translation.`,b);
 });
@@ -1825,14 +1931,41 @@ function paintSetup(){
   <div class="times">${REMIND.map(([t,l])=>`<label><input type="checkbox" data-time="${t}" ${S.remind.includes(t)?'checked':''}>${l} <span class="mute small">${fmtTime(t)}</span></label>`).join('')}</div>
   <div class="row" style="flex-wrap:wrap"><button class="btn" id="s-ics" ${S.remind.length?'':'disabled'}>${ic('cal')} Add to my calendar</button>${S.remindAdded?'<span class="mute small">Added before. Adding again creates a second set.</span>':''}</div>
   <p class="mute small" style="margin:0">${inFrame?'Tip: open the app from your Home Screen so the reminder links straight to it.':'Each reminder links back here.'} To stop them, delete the events in your calendar.</p></div>
+  ${inFrame?'':syncCard()}
   <div class="card" style="display:grid;gap:10px"><h3 class="t">Your data</h3><p class="mute small" style="margin:0">${W.filter(w=>w.own).length} of your own words, ${Object.values(DAYS).reduce((a,d)=>a+d.n,0)} answers saved. ${esc($('#store').textContent)}</p>
   <p class="mute small" style="margin:0">A backup file moves your words and progress to another phone or browser, or keeps them safe.</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-backup">Save a backup</button><button class="btn ghost" id="s-restore">Restore a backup</button><input type="file" id="s-file" accept="application/json,.json" hidden></div>
   <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div></div>
   <div class="card" style="display:grid;gap:6px"><h3 class="t">Where the words come from</h3><p class="mute small" style="margin:0">The 4,000 most common words are ranked by how often they're used in Hebrew film and TV subtitles (OpenSubtitles, via the FrequencyWords list, CC BY-SA 4.0), grouped by dictionary form with the Universal Dependencies Hebrew treebanks, with meanings from Wiktionary (CC BY-SA). Example sentences come from Tatoeba (CC BY 2.0 FR).</p></div>`;
 }
+function syncCard(){
+  if(gh&&gh.token)return`<div class="card" style="display:grid;gap:10px" id="synccard"><h3 class="t">Sync between devices <span>${syncBusy?'syncing…':gh.last?'last synced '+esc(ago(gh.last)):''}</span></h3>
+  <p class="mute small" style="margin:0">${syncErr?esc(SYNCMSG[syncErr]||SYNCMSG.http):'On. Every answer saves on this device at once, and syncs to a private gist on your GitHub within seconds. Open the app on any other device with the same token and it picks up where you left off.'}</p>
+  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="g-now">Sync now</button><button class="link" style="color:var(--mute)" id="g-off">Turn off on this device</button></div></div>`;
+  return`<div class="card" style="display:grid;gap:12px" id="synccard"><h3 class="t">Sync between devices</h3>
+  <p class="mute small" style="margin:0">Your progress is saved on this device. To have the same progress on your phone and computer, sync it through a private gist on your own GitHub. Set it up once per device:</p>
+  <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Hebrew%20trainer%20sync" target="_blank" rel="noopener" style="color:var(--ok)">Make a GitHub token</a>. The page opens with only <b>gist</b> ticked. Set <b>Expiration</b> to <b>No expiration</b>, then tap <b>Generate token</b>.</li><li>Copy the token and paste it here. On your other devices, paste the same token.</li></ol>
+  <input type="password" id="g-token" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub token">
+  <button class="btn" id="g-on">Turn on sync</button><div class="small" id="g-msg" role="status"></div>
+  <p class="mute small" style="margin:0">The token stays on your devices and only opens your gists. Without sync, use “Save a backup” below to move your progress.</p></div>`;
+}
+function ago(t){const d=now()-t;if(d<60000)return'just now';if(d<36e5)return Math.round(d/MIN)+' min ago';if(d<DAY)return Math.round(d/36e5)+' h ago';return new Date(t).toLocaleDateString()}
+$('#v-setup').addEventListener('click',async e=>{
+  if(e.target.closest('#g-on')){
+    const b=e.target.closest('#g-on'),v=($('#g-token')||{}).value||'';
+    if(!/^(ghp_|github_pat_|gho_)?[A-Za-z0-9_]{20,}$/.test(v.trim())){$('#g-msg').textContent='Paste the whole token from GitHub.';return}
+    b.disabled=true;b.textContent='Connecting…';
+    const err=await connectGh(v);
+    paintSetup();showStore();
+    if(err){const m=$('#g-msg');if(m)m.textContent=err}else toast('Sync is on.')
+    return;
+  }
+  if(e.target.closest('#g-now')){syncNow('button').then(()=>toast(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Synced.'));paintSetup();return}
+  if(e.target.closest('#g-off')){gh=null;saveGh();syncErr='';paintSetup();showStore();toast('Sync is off on this device. Your progress stays here.');return}
+});
 $('#v-setup').addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='g-token')return;
   if(t.dataset.pack){const id=t.dataset.pack;S.packs=t.checked?[...new Set([...S.packs,id])]:S.packs.filter(x=>x!==id)}
   else if(t.dataset.time){const v=t.dataset.time;S.remind=t.checked?[...new Set([...S.remind,v])].sort():S.remind.filter(x=>x!==v)}
   else{const v=t.value;switch(t.id){
@@ -1873,7 +2006,7 @@ function download(text,name,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
-function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m})}
+function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,DEL})}
 async function saveBackup(){
   const name='hebrew-trainer-backup-'+dayKey(now())+'.json',text=backupText();
   try{
@@ -1949,17 +2082,20 @@ function start(data){
   setInterval(()=>{if(!SS&&dr.hidden&&!document.activeElement.matches('textarea,input,select')){refreshMissions();render()}},60000);
   if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({draft:$('#paste').value}));
   connect();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+  syncNow('start');
   // Offline support when it runs as its own site (GitHub Pages, Home Screen).
   if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(!inFrame&&navigator.clipboard&&navigator.clipboard.readText)$('#pasterow').hidden=false;
   // Coming back to the app (from the Home Screen or another app) refreshes what's due.
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!SS){refreshMissions();paintClock();render()}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});
+  addEventListener('online',()=>syncNow('online'));
 }
 $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }

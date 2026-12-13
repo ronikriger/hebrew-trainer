@@ -15,7 +15,32 @@ The product and learning design is in [docs/DESIGN.md](docs/DESIGN.md).
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Open **Hebrew** from your Home Screen. It works without a connection.
 
+### Keep it saved on every device
+
+Every answer is saved on the device the moment you give it, so closing the app or turning the phone off loses nothing.
+
+To have the same progress on your phone and your computer, turn on sync once on each:
+
+1. In the app, open **Settings › Sync between devices** and tap **Make a GitHub token**. GitHub opens with the right box (**gist**) already ticked. Set **Expiration** to **No expiration**, tap **Generate token** and copy it.
+2. Paste it in the app and tap **Turn on sync**. Your progress goes into a secret gist on your GitHub account, a private file only you can see.
+3. Paste the same token on every other copy: the Home Screen app, Safari, and your computer's browser. The Home Screen app and Safari keep separate copies, so turn sync on in both if you use both.
+
+After that, each copy sends its changes a few seconds after you answer, and fetches the others' when you open it. If you practise on two devices while offline, both sets of answers are merged when they reconnect.
+
 The site is published to GitHub Pages from the `gh-pages` branch (the same setup as Limud). Every push to `main` that changes `web/` rebuilds it ([.github/workflows/web.yml](.github/workflows/web.yml)); an open copy of the app picks up the new version the next time it starts with a connection.
+
+## The goal: master the 4,000 most common words
+
+The app holds the 4,000 most common words of spoken Israeli Hebrew, ranked by how often they appear in Hebrew subtitles, each with niqqud, transliteration, meaning and, for most words, a real example sentence.
+
+A word counts as **mastered** when either:
+
+- you say you already know it, or
+- you get it right **3 times, in 3 different kinds of question, on 3 different days**, and **use it correctly in context**: pick it to complete a real sentence, or write your own sentence with it.
+
+The word page shows which of these steps each word has passed. Mastered words still come back for review, months apart; if you miss one, it is unmastered until you get it right again on a later day.
+
+**Sort the 4,000** goes through the list quickly: "I know it" or "Don't know". About one word in four that you mark as known gets a quick check, so the count stays honest. Known words come back for a check months later; the rest are taught in order of frequency, with your own words first.
 
 ## How it helps you remember
 
@@ -29,7 +54,7 @@ The site is published to GitHub Pages from the `gh-pages` branch (the same setup
 | **Real life** | Three missions a day: say a word in line, text one to a friend, spot one on a sign, write your own sentence. "Where are you?" practises the words for the café, the bus, the base, the clinic… |
 | **Quizzes everywhere** | Lock-screen widget, pop-quiz notifications, Siri. In the web app: a quick check at the top of Today, and calendar reminders a few times a day that open straight into a quiz. |
 | **Niqqud fades** | Vowel marks show while a word is new, then disappear, because Israelis write without them. |
-| **Progress** | Known words towards a 4,000-word goal with a projected date, words by stage, practice days, what's coming up, where you practise, tricky words. |
+| **Progress** | Mastered words out of 4,000 (learned vs already known), a projected date once you have two weeks of practice, words by stage, practice days, what's coming up, tricky words. |
 
 ## Add your words from Claude
 
@@ -105,6 +130,15 @@ swift test
 
 They cover the memory model, the question builder (speaking included), the importer, sessions, missions, streaks, notifications, storage, loading older saved data, and a 30-day simulation that keeps the daily review load reasonable.
 
+## Word list sources
+
+- Frequency: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles 2018), CC BY-SA 4.0.
+- Base forms: [Universal Dependencies Hebrew treebanks](https://universaldependencies.org/), CC BY-SA 4.0.
+- Meanings: [Wiktionary](https://en.wiktionary.org/) via [Kaikki](https://kaikki.org/), CC BY-SA 4.0.
+- Example sentences: [Tatoeba](https://tatoeba.org/), CC BY 2.0 FR.
+
+`web/src/top4000.json` is shared under CC BY-SA 4.0.
+
 ## Status
 
 - `HebrewCore` builds and its 45 tests pass.
@@ -115,5 +149,7 @@ They cover the memory model, the question builder (speaking included), the impor
   - backup and restore into a fresh browser;
   - the calendar reminder file;
   - offline start;
-  - dark mode.
+  - dark mode;
+  - five simulated days of learning, sorting and mastery, with a reload in between;
+  - sync between a phone and a computer against a stand-in for GitHub: connecting, working on both at once, offline changes, restarting while offline, deleting a word. The real GitHub calls are made only from your devices.
 - The SwiftUI and WidgetKit code passes a syntax check. The "iPhone app" workflow compiles it with Xcode on every push; check the **Actions** tab for the result.
