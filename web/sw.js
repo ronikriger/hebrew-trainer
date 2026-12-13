@@ -1,11 +1,31 @@
 // Offline support for the Hebrew trainer.
 // The page itself is fetched from the network first, so updates arrive as soon as you're online;
 // everything else (icons, fonts) comes from the cache and refreshes in the background.
+// Keep the CACHE name unless old files must go: renaming it also drops the saved word list.
 const CACHE = 'hebrew-trainer-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const FONTS = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap';
+
+// The first visit loads the fonts before this worker is running, so save them now as well:
+// the stylesheet plus its Hebrew and Latin font files. If this fails, the app still works offline.
+async function saveFonts(c) {
+  try {
+    const res = await fetch(FONTS, { mode: 'cors' });
+    if (!res.ok) return;
+    const css = await res.clone().text();
+    await c.put(FONTS, res);
+    const urls = [];
+    for (const block of css.split('/* ').slice(1)) {
+      if (!/^(hebrew|latin) \*\//.test(block)) continue;
+      const m = block.match(/url\((https:[^)]+)\)/);
+      if (m) urls.push(m[1]);
+    }
+    await Promise.all(urls.map((u) => fetch(u, { mode: 'cors' }).then((r) => r.ok && c.put(u, r)).catch(() => {})));
+  } catch (e) { /* offline or blocked: fonts are cached on the next visit instead */ }
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE).then(() => saveFonts(c))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -56,7 +76,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((hit) => {
+    caches.match(req, { ignoreVary: isFont }).then((hit) => {
       const fresh = fetch(req)
         .then((res) => {
           if (res && (res.ok || res.type === 'opaque')) {
