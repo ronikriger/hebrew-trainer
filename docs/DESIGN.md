@@ -1,0 +1,129 @@
+# Hebrew Trainer: product and learning design
+
+Working name: **Hebrew Trainer**. An iPhone app that turns the Hebrew words you meet (in practice chats with Claude, at the ulpan, at the base, in a WhatsApp message) into dozens of tiny, spread-out reviews, and pushes you to *use* each word in real life.
+
+## 1. The problem with "seeing a word once"
+
+You remember a word because you have **retrieved** it many times, at growing gaps, in different ways, and **used** it for something real. Seeing it once, or rereading a list, feels productive but fades within days. The app is built around three verbs:
+
+| Stage | What happens | Where |
+|---|---|---|
+| **Meet** | A short intro card: the word with niqqud, its sound, meaning, example, where it came from. | In a session, the first time a word comes up |
+| **Recall, again and again** | 6–10 retrievals on the first days, then spaced out to weeks and months. Each recall is a harder kind of question. | Lock screen, home screen, notifications, 30-second sessions |
+| **Use** | A daily mission: say it, write it, spot it, teach it. Done missions count as strong reviews. | Today screen, missions widget |
+
+## 2. Spacing: when a word comes back
+
+1. **Learning steps (day one).** A new word returns after **1 min → 10 min → 1 h → 4 h**. Four quick wins on day one, mostly from the lock screen or a notification.
+2. **Long-term spacing: FSRS-4.5.** After the steps, every word gets a *stability* (how many days until recall drops to 90%) and a *difficulty*. The next review is set for the day recall is predicted to fall to **90%**: "just before you'd forget". Intervals grow (1 d, 3 d, 8 d, 3 weeks, 2 months...) and shrink again for words you miss.
+3. **Lapses.** A missed review word drops into relearning steps (**10 min → 1 h**) and its stability is cut by the FSRS forgetting formula.
+4. **Extra practice is always safe.** You can quiz as much as you like. Reviewing a word early is graded with its real predicted recall, so it adds a little stability without wrecking the schedule. Extra practice picks the words with the lowest predicted recall first.
+
+### Grading from behaviour, not from buttons
+In the app you never rate yourself. The answer decides the grade:
+
+| What you did | Grade |
+|---|---|
+| Wrong answer | Again |
+| Right, but slow (over 8 s) or after peeking at niqqud/audio | Hard |
+| Right | Good |
+| Right and fast on a production question (build or type the Hebrew) | Easy |
+
+Only the widgets and notifications ask "Knew it / Didn't", because there's no room for more there.
+
+## 3. Question ladder
+
+The same word gets harder questions as it gets stronger. Variety is the point: each kind of question builds a different path to the word.
+
+| # | Question | Skill | Used when |
+|---|---|---|---|
+| 0 | **Meet** card | exposure | first time only |
+| 1 | **Recognize**: Hebrew → pick the meaning (4 options) | reading | new, learning |
+| 2 | **Listen**: hear it → pick the meaning | listening | learning onward (if a Hebrew voice exists) |
+| 3 | **True or false**: "תּוֹר = line?" | fast recognition | widgets, notifications, warm-ups |
+| 4 | **Pick the Hebrew**: meaning → pick the Hebrew | recall | young words |
+| 5 | **In context**: a sentence with a gap → pick the word | usage | when the word has an example |
+| 6 | **Build it**: meaning → tap letter tiles in order | spelling, production | young and mature |
+| 7 | **Type it**: meaning → type in Hebrew | full production | mature, if you have a Hebrew keyboard |
+
+Distractors get harder too: early on they're random; for strong words they share a topic or first letter with the answer.
+
+### Fading niqqud
+Vowel marks stay on while a word is young. Once its stability passes **7 days**, it's shown bare, the way Israelis write, with a "Show niqqud" peek (peeking makes the grade *Hard*).
+
+## 4. Where reviews happen
+
+| Surface | What it does | Why |
+|---|---|---|
+| **Lock-screen widget** (rectangular) | Shows the most urgent word. Tap to reveal and answer in the app. | Seen 80+ times a day |
+| **Lock-screen inline + circular** | "3 due · תּוֹר" and a ring of today's progress | A constant nudge |
+| **Home-screen widget** (small, medium) | Interactive: reveal, then **Knew it / Didn't** without opening the app. Medium shows a 2-option quiz. | Reviews in 2 seconds |
+| **Pop-quiz notifications** | 1–8 a day inside your waking hours. Long-press to answer from the notification (3 choices). Timed for when a word is about to drop below 90%. | Catches you in dead time |
+| **30-second session** | The core loop: as many questions as fit in 30 s, finish the last one. | Waiting in line |
+| **Situations** | "I'm in line / on the bus / at the base / at the makolet…" Starts a session of words for that place, plus a cheat card of phrases. Can run from a Shortcuts automation. | Words where you need them |
+| **Siri and Shortcuts** | "Quiz me in Hebrew", "Add Hebrew words", "How many Hebrew words are due" | Hands-free, automations |
+
+## 5. Use it today: missions
+
+Each morning the app picks **3 missions** from words you met in the last two weeks, preferring ones that match your situations:
+
+- **Say it:** "Ask *מִי אַחֲרוֹן?* when you join a line today."
+- **Write it:** "Use *לְחַכּוֹת* in a WhatsApp message."
+- **Spot it:** "Find *מִבְצָע* on a sign or in a shop."
+- **Make a sentence:** write your own sentence. The app saves it as the word's personal example, and one tap copies it to check with Claude.
+- **Teach it:** explain the word to a friend.
+
+A completed mission is logged as a real-life use and graded *Good*: using a word is the strongest kind of review. Each word shows "Used 3× in real life".
+
+## 6. Motivation without guilt
+- **Daily goal:** finish your due words, or 3 sessions on a busy day.
+- **Streak** with one free "rest day" a week. Army weeks are unpredictable.
+- **4,000-word goal** ring: words with stability over 21 days count as *known*.
+- **Forecast:** how many words come back each of the next 7 days, so a big pile never surprises you.
+- **Heatmap** of the last 12 weeks.
+
+## 7. Getting words in
+- **Paste from Claude:** one button reads the clipboard. It understands the vocabulary tables from Hebrew practice chats (word | transliteration | meaning | root | gender | example), "word – translit – meaning" lines and CSV. You see a preview before saving.
+- **Share sheet / Shortcuts:** "Add Hebrew words" takes any text.
+- **Deep link:** `hebrewtrainer://add?text=...` lets a chat or note add words in one tap.
+- **Manual:** a form with niqqud-aware duplicate checks.
+- **Starter packs:** In line & offices, Everyday, Shopping, Getting around, Home, Health, Work, Army, Slang. Pick during onboarding.
+- **New words per day** (default 10) keeps the pile manageable; your own imported words always go first.
+
+## 8. Screens
+
+1. **Onboarding:** what it does → pick packs and new words per day → pop quizzes and quiet hours → add the widget (illustrated steps).
+2. **Today:** due count and big *Start 30 seconds* button, streak, today's missions, situation chips, 7-day forecast.
+3. **Session:** timer bar, question card, answer feedback, summary (right / total, words strengthened, next comeback).
+4. **Words:** search, filters (due, new, learning, known, by pack), swipe to suspend or delete; **word detail** with stats, next review, history, personal sentences, edit.
+5. **Add words:** paste, preview, choose pack and tags, save.
+6. **Progress:** 4,000 ring, heatmap, retention, forecast, hardest words.
+7. **Settings:** new words per day, pop quizzes (count, hours), question types (typing on/off), niqqud fade, voice speed, rest day, export/import backup, reset.
+
+## 9. Architecture
+
+```
+HebrewTrainer/
+├─ Packages/HebrewCore/      Pure Swift, no UIKit. Builds and tests on Linux and iOS.
+│   ├─ Models.swift           Word, CardState, ReviewLog, Mission, Settings
+│   ├─ HebrewText.swift       niqqud strip, final letters, normalisation, letter tiles
+│   ├─ FSRS.swift             FSRS-4.5 maths
+│   ├─ Scheduler.swift        learning steps + FSRS + grading
+│   ├─ QuizEngine.swift       question ladder, distractors, answer checking
+│   ├─ SessionPlanner.swift   what to ask next (due, learning, new, extra)
+│   ├─ Importer.swift         Claude tables, lines, CSV
+│   ├─ Missions.swift         daily missions and situations
+│   ├─ Stats.swift            streak, forecast, heatmap, retention
+│   ├─ NotificationPlanner.swift  which word to ask, and when
+│   ├─ Store.swift            JSON persistence (App Group), backups
+│   └─ Resources/starter.json starter packs
+├─ App/                      SwiftUI app
+├─ Widgets/                  WidgetKit extension (lock + home, interactive)
+├─ Shared/                   code used by app and widgets (App Group store, intents)
+└─ web/                      the web prototype
+```
+
+- **Storage:** one JSON file in the App Group container, so the app, widgets and notification actions all share it. Atomic writes; whoever writes reloads first.
+- **No server, no account, no AI at runtime:** running cost $0 beyond the Apple developer account. Backups go through iCloud device backup and a manual export file.
+- **Speech:** `AVSpeechSynthesizer` with the built-in Hebrew voice.
+- **iOS 17+**, needed for interactive widgets and App Intents.

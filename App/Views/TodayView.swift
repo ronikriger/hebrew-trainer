@@ -1,0 +1,477 @@
+import SwiftUI
+import HebrewCore
+
+/// The home screen: one big button to start, today's missions, and where you are right now.
+struct TodayView: View {
+    @Environment(AppModel.self) private var model
+    @State private var missionForSentence: Mission? = nil
+
+    var body: some View {
+        let stats = model.stats
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header(stats)
+                    HeroCard(stats: stats)
+                    SpotlightCard()
+                    missions
+                    situations
+                    ForecastCard(forecast: stats.forecast)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 32)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationBarHidden(true)
+            .refreshable { model.reload() }
+            .sheet(item: $missionForSentence) { mission in
+                SentenceMissionSheet(mission: mission)
+            }
+        }
+    }
+
+    // MARK: header
+
+    private func header(_ stats: Stats) -> some View {
+        let greeting = Greeting.now()
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(greeting.hebrew)
+                    .font(Theme.hebrew(30))
+                Text(greeting.english + " · " + Date.now.formatted(.dateTime.weekday(.wide).day().month()))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            StreakBadge(streak: stats.streak, reviewedToday: stats.reviewedToday)
+        }
+        .padding(.top, 12)
+    }
+
+    // MARK: missions
+
+    @ViewBuilder
+    private var missions: some View {
+        let lib = model.library
+        let list = lib.missions.filter { lib.word($0.wordID) != nil }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle(text: "Use it today", trailing: "\(list.filter(\.done).count) of \(list.count) done")
+                Text("A word you use in real life sticks far better than one you only tap.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                ForEach(list) { mission in
+                    MissionRow(mission: mission) {
+                        if mission.kind == .sentence || mission.kind == .write {
+                            missionForSentence = mission
+                        } else {
+                            complete(mission)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func complete(_ mission: Mission) {
+        Haptics.right()
+        let sched = model.scheduler
+        model.mutate { $0.completeMission(mission.id, at: Date(), scheduler: sched) }
+        if model.library.missions.allSatisfy(\.done) {
+            model.flash("All missions done. כׇּל הַכָּבוֹד!")
+        }
+    }
+
+    // MARK: situations
+
+    private var situations: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(text: "Where are you?")
+            Text("Practise the words for the place you're in.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Situation.all) { s in
+                        let count = model.library.activeWords.filter { s.matches($0) }.count
+                        Button {
+                            Haptics.tap()
+                            model.startSession(.situation(s.id))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Image(systemName: s.symbol)
+                                    .font(.title2)
+                                    .foregroundStyle(Theme.sea)
+                                Text(s.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                Text(count == 0 ? "Add a pack" : "\(count) words")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(width: 128, alignment: .leading)
+                            .padding(14)
+                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(count == 0)
+                        .opacity(count == 0 ? 0.5 : 1)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+}
+
+// MARK: - Hero
+
+private struct HeroCard: View {
+    @Environment(AppModel.self) private var model
+    var stats: Stats
+
+    var body: some View {
+        let waiting = stats.dueNow + stats.newLeftToday
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 18) {
+                TodayRing(done: stats.reviewsToday, waiting: waiting)
+                VStack(alignment: .leading, spacing: 4) {
+                    if waiting > 0 {
+                        Text("\(waiting) words waiting")
+                            .font(.title2.bold())
+                        Text(detail)
+                            .font(.subheadline)
+                            .opacity(0.85)
+                    } else {
+                        Text("All caught up")
+                            .font(.title2.bold())
+                        Text(nextText)
+                            .font(.subheadline)
+                            .opacity(0.85)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            if waiting > 0 {
+                Button {
+                    Haptics.tap()
+                    model.startSession(.standard)
+                } label: {
+                    Label("Start · \(model.settings.sessionSeconds) seconds", systemImage: "play.fill")
+                }
+                .buttonStyle(PrimaryButtonStyle(tint: Theme.led))
+            } else {
+                Button {
+                    Haptics.tap()
+                    model.startSession(.extra)
+                } label: {
+                    Label("Extra practice: weakest words", systemImage: "bolt.fill")
+                }
+                .buttonStyle(PrimaryButtonStyle(tint: .white.opacity(0.22)))
+                .disabled(model.library.words.allSatisfy { $0.card.phase == .new })
+            }
+        }
+        .padding(20)
+        .foregroundStyle(.white)
+        .background(Theme.seaGradient, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if stats.dueNow > 0 { parts.append("\(stats.dueNow) to review") }
+        if stats.newLeftToday > 0 { parts.append("\(stats.newLeftToday) new") }
+        return parts.joined(separator: " · ") + (stats.reviewsToday > 0 ? " · \(stats.reviewsToday) done today" : "")
+    }
+
+    private var nextText: String {
+        if let next = stats.nextDue { return "Next word comes back \(next.relativeComeback())." }
+        return "Add words to get started."
+    }
+}
+
+/// Today's progress: answered vs still waiting.
+private struct TodayRing: View {
+    var done: Int
+    var waiting: Int
+
+    var body: some View {
+        let total = max(done + waiting, 1)
+        ZStack {
+            Circle().stroke(.white.opacity(0.18), lineWidth: 9)
+            Circle()
+                .trim(from: 0, to: CGFloat(done) / CGFloat(total))
+                .stroke(Theme.sun, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("\(done)").font(Theme.number(22))
+                Text("today").font(.caption2).opacity(0.8)
+            }
+        }
+        .frame(width: 78, height: 78)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(done) answered today, \(waiting) waiting")
+    }
+}
+
+struct StreakBadge: View {
+    var streak: Int
+    var reviewedToday: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(reviewedToday ? Theme.led : .secondary)
+            Text("\(streak)").font(Theme.number(18))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reviewedToday ? "\(streak)-day streak" : "\(streak)-day streak. Practise today to keep it.")
+    }
+}
+
+// MARK: - Spotlight (the in-app twin of the lock-screen widget)
+
+private struct SpotlightCard: View {
+    @Environment(AppModel.self) private var model
+    @State private var revealed = false
+    @State private var answeredID: String? = nil
+    @State private var lastResult: (correct: Bool, due: Date)?
+
+    var body: some View {
+        if let word = model.library.spotlightWord(at: Date(), scheduler: model.scheduler) {
+            Card {
+                HStack {
+                    Label("Quick check", systemImage: "lock.iphone")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    MaturityBadge(maturity: word.maturity(knownThreshold: model.settings.knownThresholdDays))
+                }
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(word.display(fadeAfterDays: model.settings.niqqudFadeDays))
+                            .font(Theme.hebrew(34))
+                            .hebrewText()
+                        if revealed {
+                            Text(word.meaning).font(.headline)
+                            if !word.transliteration.isEmpty {
+                                Text(word.transliteration).font(.subheadline.italic()).foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Text("Do you know it? Say it in your head, then check.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    SpeakButton(text: word.unvocalized)
+                }
+                if word.card.phase == .new {
+                    Text("A new word. It's introduced properly in your next session.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if !revealed {
+                    Button("Check") {
+                        withAnimation(.snappy) { revealed = true }
+                    }
+                    .buttonStyle(.bordered)
+                } else {
+                    HStack(spacing: 10) {
+                        Button { answer(word, knew: false) } label: {
+                            Label("Didn't know", systemImage: "xmark").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Theme.led)
+                        Button { answer(word, knew: true) } label: {
+                            Label("Knew it", systemImage: "checkmark").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.sea)
+                    }
+                }
+                if let r = lastResult {
+                    Text(r.correct ? "Nice. That one comes back \(r.due.relativeComeback())." : "No problem: it comes back \(r.due.relativeComeback()).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    private func answer(_ word: Word, knew: Bool) {
+        knew ? Haptics.right() : Haptics.wrong()
+        let sched = model.scheduler
+        let outcome = model.mutate {
+            $0.review(word.id, grade: knew ? .good : .again, correct: knew, kind: .trueFalse, surface: .widget, seconds: nil, at: Date(), scheduler: sched)
+        }
+        withAnimation(.snappy) {
+            revealed = false
+            if let o = outcome { lastResult = (knew, o.card.due) }
+        }
+    }
+}
+
+// MARK: - Missions
+
+private struct MissionRow: View {
+    @Environment(AppModel.self) private var model
+    var mission: Mission
+    var onComplete: () -> Void
+
+    var body: some View {
+        if let word = model.library.word(mission.wordID) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: mission.kind.symbol)
+                    .font(.title3)
+                    .foregroundStyle(mission.done ? Color.secondary : Theme.sea)
+                    .frame(width: 34, height: 34)
+                    .background((mission.done ? Color.gray : Theme.sea).opacity(0.12), in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(mission.kind.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(mission.text(for: word, fadeAfterDays: model.settings.niqqudFadeDays))
+                        .font(.subheadline)
+                        .strikethrough(mission.done, color: .secondary)
+                        .foregroundStyle(mission.done ? Color.secondary : Color.primary)
+                    Text("\(word.meaning)\(word.transliteration.isEmpty ? "" : " · " + word.transliteration)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if mission.done {
+                    Button {
+                        model.mutate { $0.undoMission(mission.id) }
+                    } label: {
+                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.right)
+                    }
+                    .accessibilityLabel("Done. Tap to undo")
+                } else {
+                    Button(action: onComplete) {
+                        Image(systemName: "circle").font(.title2).foregroundStyle(.secondary)
+                    }
+                    .accessibilityLabel("Mark done")
+                }
+            }
+            .padding(14)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+            .contextMenu {
+                if !mission.done {
+                    Button { model.mutate { $0.swapMission(mission.id, at: Date()) } } label: {
+                        Label("Different word", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+                Button { model.speak(word.unvocalized) } label: {
+                    Label("Say it", systemImage: "speaker.wave.2")
+                }
+            }
+        }
+    }
+}
+
+/// Writing missions: type your sentence (it becomes the word's first example),
+/// and copy a prompt to check it with Claude.
+private struct SentenceMissionSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var mission: Mission
+    @State private var sentence = ""
+    @State private var copied = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            if let word = model.library.word(mission.wordID) {
+                Form {
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(word.display(fadeAfterDays: model.settings.niqqudFadeDays)).font(Theme.hebrew(30)).hebrewText()
+                            Text(word.meaning).font(.headline)
+                            if let ex = word.examples.first {
+                                Text(ex.hebrew).font(.subheadline).hebrewText().foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    Section {
+                        TextField("כִּתְבוּ כָּאן…", text: $sentence, axis: .vertical)
+                            .lineLimit(2...5)
+                            .font(.title3)
+                            .multilineTextAlignment(.trailing)
+                            .environment(\.layoutDirection, .rightToLeft)
+                            .focused($focused)
+                    } header: {
+                        Text(mission.kind == .write ? "What did you write?" : "Your sentence")
+                    } footer: {
+                        Text("It becomes this word's first example, so you'll practise with your own sentence. Not sure it's right? Copy it and ask Claude.")
+                    }
+                    Section {
+                        Button {
+                            UIPasteboard.general.string = "Check my Hebrew sentence with the word \(word.unvocalized) (\(word.meaning)). Correct it if needed and explain briefly:\n\n\(sentence)"
+                            copied = true
+                            Haptics.tap()
+                        } label: {
+                            Label(copied ? "Copied. Paste it into Claude" : "Copy to check with Claude", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        }
+                        .disabled(sentence.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                .navigationTitle(mission.kind.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            let sched = model.scheduler
+                            let text = sentence
+                            model.mutate { $0.completeMission(mission.id, sentence: text, at: Date(), scheduler: sched) }
+                            Haptics.right()
+                            dismiss()
+                        }
+                        .disabled(!HebrewText.containsHebrew(sentence))
+                    }
+                }
+                .onAppear { focused = true }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+// MARK: - Forecast
+
+private struct ForecastCard: View {
+    var forecast: [Int]
+
+    var body: some View {
+        Card {
+            SectionTitle(text: "Coming up", trailing: "next 7 days")
+            let maxValue = max(forecast.max() ?? 1, 1)
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(Array(forecast.enumerated()), id: \.offset) { i, n in
+                    VStack(spacing: 6) {
+                        Text("\(n)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(i == 0 ? Theme.led : Theme.seaLight.opacity(0.7))
+                            .frame(height: max(4, 70 * CGFloat(n) / CGFloat(maxValue)))
+                        Text(i == 0 ? "Today" : Calendar.current.date(byAdding: .day, value: i, to: .now)!.shortDay)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 110, alignment: .bottom)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Reviews coming up: " + forecast.enumerated().map { "\($0.offset == 0 ? "today" : "day \($0.offset)") \($0.element)" }.joined(separator: ", "))
+            Text("Words come back just before you'd forget them, so most days stay light.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}

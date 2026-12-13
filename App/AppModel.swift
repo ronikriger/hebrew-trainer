@@ -1,0 +1,133 @@
+import SwiftUI
+import Observation
+import WidgetKit
+import HebrewCore
+
+struct SessionRequest: Identifiable, Hashable {
+    let id = UUID()
+    var mode: SessionMode
+    var title: String
+}
+
+/// App-wide state. The library lives on disk (shared with the widgets); every change goes
+/// through `mutate`, which reloads, applies, saves, and then refreshes widgets and notifications.
+@MainActor
+@Observable
+final class AppModel {
+    enum Tab: Hashable { case today, words, progress, settings }
+
+    private(set) var library: Library
+    var selectedTab: Tab = .today
+    var activeSession: SessionRequest?
+    var wordPath: [String] = []
+    var showAddWords = false
+    var addWordsPrefill: String = ""
+    var banner: String?
+
+    let store = SharedStore.store
+    let speech = Speech()
+
+    init() {
+        library = SharedStore.store.load()
+    }
+
+    var settings: LearnerSettings { library.settings }
+    var scheduler: Scheduler { Scheduler(settings: library.settings) }
+    var engine: QuizEngine { QuizEngine(settings: library.settings, canSpeak: speech.hasHebrewVoice) }
+    var stats: Stats { library.stats(at: Date(), scheduler: scheduler) }
+    var needsOnboarding: Bool { !library.settings.onboarded }
+
+    // MARK: changes
+
+    @discardableResult
+    func mutate<T>(_ change: (inout Library) -> T) -> T {
+        var result: T?
+        library = store.update { lib in result = change(&lib) }
+        didChange()
+        return result!
+    }
+
+    func updateSettings(_ change: (inout LearnerSettings) -> Void) {
+        mutate { change(&$0.settings) }
+    }
+
+    private func didChange() {
+        WidgetCenter.shared.reloadAllTimelines()
+        Notifications.shared.rescheduleSoon(library: library)
+    }
+
+    func reload() {
+        library = store.load()
+        // A new day: make today's missions (saved, so the widget shows the same ones).
+        if library.settings.onboarded, library.missionsDay != DayKey.of(Date()) {
+            mutate { $0.refreshMissions(at: Date()) }
+        }
+    }
+
+    func becameActive() {
+        reload()
+        if let url = PendingRoute.take() { handle(url: url) }
+        Notifications.shared.rescheduleSoon(library: library)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func flash(_ message: String) {
+        banner = message
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if banner == message { banner = nil }
+        }
+    }
+
+    // MARK: sessions
+
+    func startSession(_ mode: SessionMode = .standard) {
+        let title: String
+        switch mode {
+        case .standard: title = "30 seconds"
+        case .extra: title = "Extra practice"
+        case .situation(let id): title = Situation.find(id)?.title ?? "Situation"
+        case .words(let ids): title = ids.count == 1 ? "One word" : "Practice"
+        }
+        activeSession = SessionRequest(mode: mode, title: title)
+    }
+
+    // MARK: words
+
+    func addWords(_ items: [ImportedWord], tags: [String] = []) -> Library.AddResult {
+        mutate { $0.add(items, source: .imported, extraTags: tags) }
+    }
+
+    func speak(_ text: String) {
+        speech.speak(text, rate: library.settings.speechRate)
+    }
+
+    // MARK: deep links
+
+    func handle(url: URL) {
+        guard url.scheme == DeepLink.scheme else { return }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        switch url.host() {
+        case "session": startSession(.standard)
+        case "extra": startSession(.extra)
+        case "situation":
+            if let id = parts.first, Situation.find(id) != nil { startSession(.situation(id)) }
+        case "quiz":
+            if let id = parts.first?.removingPercentEncoding, library.word(id) != nil { startSession(.words([id])) }
+        case "word":
+            if let id = parts.first?.removingPercentEncoding, library.word(id) != nil {
+                activeSession = nil
+                selectedTab = .words
+                wordPath = [id]
+            }
+        case "add":
+            let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "text" }?.value ?? ""
+            addWordsPrefill = text
+            selectedTab = .words
+            showAddWords = true
+        default:
+            break
+        }
+    }
+}

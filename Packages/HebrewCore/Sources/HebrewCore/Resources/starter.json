@@ -1,0 +1,167 @@
+{
+  "packs": [
+    {
+      "id": "line", "title": "In line & offices", "hebrewTitle": "סִדּוּרִים", "tags": ["line", "office"],
+      "words": [
+        {"he": "תּוֹר", "tr": "tor", "en": "line (queue); appointment", "ex": "יש תור ארוך בקופת חולים", "exEn": "There's a long line at the clinic", "notes": "m., pl. תורים"},
+        {"he": "מִי אַחֲרוֹן?", "tr": "mi acharon?", "en": "who's last in line?", "ex": "סליחה, מי אחרון?", "exEn": "Excuse me, who's last?"},
+        {"he": "רֶגַע", "tr": "rega", "en": "a moment; wait a sec", "ex": "רגע, אני כבר בא", "exEn": "One sec, I'm coming"},
+        {"he": "לְחַכּוֹת", "tr": "lechakot", "en": "to wait", "ex": "כמה זמן צריך לחכות?", "exEn": "How long do we need to wait?", "notes": "root ח-כ-ה, pi'el"},
+        {"he": "סַבְלָנוּת", "tr": "savlanut", "en": "patience", "ex": "צריך הרבה סבלנות", "exEn": "You need a lot of patience", "notes": "f."},
+        {"he": "פָּקִיד", "tr": "pakid", "en": "clerk", "ex": "הפקיד ביקש עוד מסמך", "exEn": "The clerk asked for another document", "notes": "m., f. פקידה"},
+        {"he": "טוֹפֶס", "tr": "tofes", "en": "form (paperwork)", "ex": "צריך למלא טופס", "exEn": "You need to fill out a form", "notes": "m., pl. טפסים"},
+        {"he": "לְמַלֵּא", "tr": "lemale", "en": "to fill (out)", "ex": "אפשר למלא את זה באינטרנט?", "exEn": "Can I fill this out online?", "notes": "root מ-ל-א, pi'el"},
+        {"he": "מִסְפָּר", "tr": "mispar", "en": "number", "ex": "מה המספר שלך?", "exEn": "What's your number?", "notes": "m."},
+        {"he": "תְּעוּדַת זֶהוּת", "tr": "te'udat zehut", "en": "ID card", "ex": "אפשר לראות תעודת זהות?", "exEn": "Can I see an ID card?", "notes": "f."},
+        {"he": "חֲתִימָה", "tr": "chatima", "en": "signature", "ex": "חסרה פה חתימה", "exEn": "A signature is missing here", "notes": "f."},
+        {"he": "אִשּׁוּר", "tr": "ishur", "en": "approval; confirmation letter", "ex": "אני צריך אישור מהבנק", "exEn": "I need a confirmation from the bank", "notes": "m."},
+        {"he": "מִסְמָךְ", "tr": "mismach", "en": "document", "ex": "חסר לי מסמך אחד", "exEn": "I'm missing one document", "notes": "m., pl. מסמכים"},
+        {"he": "לִקְבּוֹעַ תּוֹר", "tr": "likbo'a tor", "en": "to make an appointment", "ex": "אני רוצה לקבוע תור לרופא", "exEn": "I want to make an appointment with the doctor"},
+        {"he": "סְנִיף", "tr": "snif", "en": "branch (of a bank, store)", "ex": "איפה הסניף הכי קרוב?", "exEn": "Where's the nearest branch?"},
+        {"he": "מִשְׂרַד הַפְּנִים", "tr": "misrad hapnim", "en": "Ministry of Interior", "ex": "יש לי תור במשרד הפנים", "exEn": "I have an appointment at the Interior Ministry"}
+      ]
+    },
+    {
+      "id": "everyday", "title": "Everyday", "hebrewTitle": "יוֹם יוֹם", "tags": ["everyday"],
+      "words": [
+        {"he": "בְּסֵדֶר", "tr": "beseder", "en": "okay; fine", "ex": "הכול בסדר", "exEn": "Everything's fine"},
+        {"he": "אֵין בְּעָיָה", "tr": "ein be'aya", "en": "no problem", "ex": "אין בעיה, אני אעזור", "exEn": "No problem, I'll help"},
+        {"he": "עַכְשָׁיו", "tr": "achshav", "en": "now", "ex": "אני לא יכול עכשיו", "exEn": "I can't right now"},
+        {"he": "אַחַר כָּךְ", "tr": "achar kach", "en": "later; afterwards", "ex": "נדבר אחר כך", "exEn": "We'll talk later"},
+        {"he": "מָחָר", "tr": "machar", "en": "tomorrow", "ex": "נתראה מחר", "exEn": "See you tomorrow"},
+        {"he": "אֶתְמוֹל", "tr": "etmol", "en": "yesterday", "ex": "אתמול היה יום ארוך", "exEn": "Yesterday was a long day"},
+        {"he": "בַּבּוֹקֶר", "tr": "baboker", "en": "in the morning", "ex": "אני קם מוקדם בבוקר", "exEn": "I get up early in the morning"},
+        {"he": "שָׁבוּעַ", "tr": "shavua", "en": "week", "ex": "שבוע טוב!", "exEn": "Have a good week!", "notes": "m., pl. שבועות"},
+        {"he": "לְאַט", "tr": "le'at", "en": "slowly", "ex": "אפשר לדבר לאט?", "exEn": "Can you speak slowly?"},
+        {"he": "מַהֵר", "tr": "maher", "en": "quickly", "ex": "בוא מהר!", "exEn": "Come quickly!"},
+        {"he": "כְּדַאי", "tr": "kedai", "en": "worth it; it's a good idea", "ex": "כדאי להזמין מראש", "exEn": "It's worth booking ahead"},
+        {"he": "מַמָּשׁ", "tr": "mamash", "en": "really; actually", "ex": "זה ממש טעים", "exEn": "This is really tasty"},
+        {"he": "בָּטוּחַ", "tr": "batu'ach", "en": "sure; safe", "ex": "אתה בטוח?", "exEn": "Are you sure?"},
+        {"he": "לְהַסְפִּיק", "tr": "lehaspik", "en": "to manage (in time); to make it", "ex": "לא הספקתי לאכול", "exEn": "I didn't manage to eat", "notes": "root ס-פ-ק, hif'il"}
+      ]
+    },
+    {
+      "id": "shop", "title": "Shopping & food", "hebrewTitle": "קְנִיּוֹת", "tags": ["shop"],
+      "words": [
+        {"he": "מַכּוֹלֶת", "tr": "makolet", "en": "corner grocery", "ex": "אני קופץ למכולת", "exEn": "I'm popping over to the makolet", "notes": "f."},
+        {"he": "מְחִיר", "tr": "mechir", "en": "price", "ex": "מה המחיר?", "exEn": "What's the price?", "notes": "m., pl. מחירים"},
+        {"he": "זוֹל", "tr": "zol", "en": "cheap", "ex": "זה יותר זול באינטרנט", "exEn": "It's cheaper online"},
+        {"he": "יָקָר", "tr": "yakar", "en": "expensive", "ex": "וואו, זה יקר", "exEn": "Wow, that's expensive"},
+        {"he": "מִבְצָע", "tr": "mivtsa", "en": "sale; deal", "ex": "יש מבצע על הקפה", "exEn": "There's a deal on the coffee", "notes": "m., pl. מבצעים"},
+        {"he": "הֲנָחָה", "tr": "hanacha", "en": "discount", "ex": "יש הנחה לחיילים?", "exEn": "Is there a discount for soldiers?", "notes": "f."},
+        {"he": "קַבָּלָה", "tr": "kabala", "en": "receipt", "ex": "אפשר קבלה?", "exEn": "Can I have a receipt?", "notes": "f."},
+        {"he": "שַׂקִּית", "tr": "sakit", "en": "bag (plastic)", "ex": "צריך שקית?", "exEn": "Do you need a bag?", "notes": "f."},
+        {"he": "קוּפָּה", "tr": "kupa", "en": "checkout; cash register", "ex": "תשלמו בקופה", "exEn": "Pay at the checkout", "notes": "f."},
+        {"he": "חֶשְׁבּוֹן", "tr": "cheshbon", "en": "bill; account", "ex": "אפשר חשבון, בבקשה?", "exEn": "Can we have the bill, please?", "notes": "m."},
+        {"he": "מִשְׁלוֹחַ", "tr": "mishlo'ach", "en": "delivery", "ex": "כמה עולה משלוח?", "exEn": "How much is delivery?", "notes": "m."},
+        {"he": "לְשַׁלֵּם", "tr": "leshalem", "en": "to pay", "ex": "אפשר לשלם במזומן?", "exEn": "Can I pay in cash?", "notes": "root ש-ל-ם, pi'el"},
+        {"he": "אַשְׁרַאי", "tr": "ashrai", "en": "credit (card)", "ex": "אתה מקבל אשראי?", "exEn": "Do you take credit cards?"},
+        {"he": "עוֹלֶה", "tr": "ole", "en": "costs (m.)", "ex": "כמה זה עולה?", "exEn": "How much does it cost?", "notes": "f. עולה, pl. עולים"}
+      ]
+    },
+    {
+      "id": "transport", "title": "Getting around", "hebrewTitle": "בַּדֶּרֶךְ", "tags": ["transport"],
+      "words": [
+        {"he": "אוֹטוֹבּוּס", "tr": "otobus", "en": "bus", "ex": "האוטובוס מאחר", "exEn": "The bus is late"},
+        {"he": "תַּחֲנָה", "tr": "tachana", "en": "station; stop", "ex": "באיזו תחנה לרדת?", "exEn": "Which stop do I get off at?", "notes": "f., pl. תחנות"},
+        {"he": "רַכֶּבֶת", "tr": "rakevet", "en": "train", "ex": "הרכבת לתל אביב מלאה", "exEn": "The train to Tel Aviv is full", "notes": "f."},
+        {"he": "מוֹנִית", "tr": "monit", "en": "taxi", "ex": "נזמין מונית?", "exEn": "Shall we order a taxi?", "notes": "f."},
+        {"he": "נֶהָג", "tr": "nehag", "en": "driver", "ex": "הנהג לא עצר", "exEn": "The driver didn't stop", "notes": "m., f. נהגת"},
+        {"he": "רַב־קַו", "tr": "rav-kav", "en": "Rav-Kav (transit card)", "ex": "צריך להטעין את הרב־קו", "exEn": "I need to top up the Rav-Kav"},
+        {"he": "פְּקָק", "tr": "pkak", "en": "traffic jam", "ex": "יש פקק באיילון", "exEn": "There's a jam on the Ayalon"},
+        {"he": "לִנְסוֹעַ", "tr": "linso'a", "en": "to travel; to ride", "ex": "אני צריך לנסוע לירושלים", "exEn": "I need to go to Jerusalem", "notes": "root נ-ס-ע, pa'al"},
+        {"he": "לָרֶדֶת", "tr": "laredet", "en": "to get off; to go down", "ex": "אני רוצה לרדת בתחנה הבאה", "exEn": "I want to get off at the next stop", "notes": "root י-ר-ד, pa'al"},
+        {"he": "רְחוֹב", "tr": "rechov", "en": "street", "ex": "באיזה רחוב אתה גר?", "exEn": "Which street do you live on?", "notes": "m., pl. רחובות"},
+        {"he": "יָמִינָה", "tr": "yamina", "en": "to the right", "ex": "בצומת פונים ימינה", "exEn": "At the junction, turn right"},
+        {"he": "שְׂמֹאלָה", "tr": "smola", "en": "to the left", "ex": "עכשיו שמאלה", "exEn": "Now left"}
+      ]
+    },
+    {
+      "id": "home", "title": "Home", "hebrewTitle": "בַּבַּיִת", "tags": ["home"],
+      "words": [
+        {"he": "דִּירָה", "tr": "dira", "en": "apartment", "ex": "מחפשים דירה בחיפה", "exEn": "We're looking for an apartment in Haifa", "notes": "f."},
+        {"he": "שְׂכַר דִּירָה", "tr": "schar dira", "en": "rent", "ex": "כמה אתה משלם שכר דירה?", "exEn": "How much rent do you pay?"},
+        {"he": "בַּעַל הַבַּיִת", "tr": "ba'al habayit", "en": "landlord", "ex": "בעל הבית לא עונה", "exEn": "The landlord isn't answering"},
+        {"he": "שָׁכֵן", "tr": "shachen", "en": "neighbor", "ex": "השכן שלי מאוד נחמד", "exEn": "My neighbor is very nice", "notes": "m., f. שכנה"},
+        {"he": "מַפְתֵּחַ", "tr": "mafte'ach", "en": "key", "ex": "שכחתי את המפתח", "exEn": "I forgot the key", "notes": "m., pl. מפתחות"},
+        {"he": "מַזְגָן", "tr": "mazgan", "en": "air conditioner", "ex": "המזגן לא עובד", "exEn": "The AC isn't working", "notes": "m."},
+        {"he": "חַשְׁמַל", "tr": "chashmal", "en": "electricity", "ex": "אין חשמל בבניין", "exEn": "There's no power in the building", "notes": "m."},
+        {"he": "מְקָרֵר", "tr": "mekarer", "en": "fridge", "ex": "אין כלום במקרר", "exEn": "There's nothing in the fridge", "notes": "m."},
+        {"he": "כְּבִיסָה", "tr": "kvisa", "en": "laundry", "ex": "אני צריך לעשות כביסה", "exEn": "I need to do laundry", "notes": "f."},
+        {"he": "אַרְנוֹנָה", "tr": "arnona", "en": "municipal tax", "ex": "שילמת ארנונה החודש?", "exEn": "Did you pay the arnona this month?", "notes": "f."},
+        {"he": "שׁוּתָּף", "tr": "shutaf", "en": "roommate; partner", "ex": "השותף שלי עובד בלילה", "exEn": "My roommate works nights", "notes": "m., f. שותפה"}
+      ]
+    },
+    {
+      "id": "health", "title": "Health", "hebrewTitle": "בְּרִיאוּת", "tags": ["health"],
+      "words": [
+        {"he": "רוֹפֵא", "tr": "rofe", "en": "doctor", "ex": "קבעתי תור לרופא", "exEn": "I made an appointment with the doctor", "notes": "m., f. רופאה"},
+        {"he": "קוּפַּת חוֹלִים", "tr": "kupat cholim", "en": "health fund; clinic", "ex": "איזו קופת חולים יש לך?", "exEn": "Which health fund are you with?", "notes": "f."},
+        {"he": "תְּרוּפָה", "tr": "trufa", "en": "medicine", "ex": "צריך לקחת את התרופה פעמיים ביום", "exEn": "You need to take the medicine twice a day", "notes": "f., pl. תרופות"},
+        {"he": "מִרְשָׁם", "tr": "mirsham", "en": "prescription", "ex": "הרופא נתן לי מרשם", "exEn": "The doctor gave me a prescription", "notes": "m."},
+        {"he": "בֵּית מִרְקַחַת", "tr": "beit mirkachat", "en": "pharmacy", "ex": "יש בית מרקחת פתוח עכשיו?", "exEn": "Is there a pharmacy open now?"},
+        {"he": "כּוֹאֵב לִי", "tr": "ko'ev li", "en": "it hurts (me)", "ex": "כואב לי הראש", "exEn": "I have a headache"},
+        {"he": "חוֹם", "tr": "chom", "en": "fever; heat", "ex": "יש לי חום מאתמול", "exEn": "I've had a fever since yesterday", "notes": "m."},
+        {"he": "חוֹלֶה", "tr": "chole", "en": "sick (m.)", "ex": "אני חולה היום", "exEn": "I'm sick today", "notes": "f. חולה, pl. חולים"},
+        {"he": "גִּימֶל", "tr": "gimel", "en": "sick day (slang)", "ex": "הרופא נתן לי גימל", "exEn": "The doctor gave me a sick day", "notes": "slang, pl. גימלים"}
+      ]
+    },
+    {
+      "id": "work", "title": "Work", "hebrewTitle": "בָּעֲבוֹדָה", "tags": ["work"],
+      "words": [
+        {"he": "עֲבוֹדָה", "tr": "avoda", "en": "work; job", "ex": "איך בעבודה?", "exEn": "How's work?", "notes": "f."},
+        {"he": "מִשְׂרָד", "tr": "misrad", "en": "office", "ex": "אני במשרד עד שש", "exEn": "I'm at the office until six", "notes": "m., pl. משרדים"},
+        {"he": "יְשִׁיבָה", "tr": "yeshiva", "en": "meeting", "ex": "יש לי ישיבה בעשר", "exEn": "I have a meeting at ten", "notes": "f."},
+        {"he": "מְנַהֵל", "tr": "menahel", "en": "manager", "ex": "המנהל שלי בחופש", "exEn": "My manager is on vacation", "notes": "m., f. מנהלת"},
+        {"he": "מַשְׂכּוֹרֶת", "tr": "maskoret", "en": "salary", "ex": "המשכורת נכנסה", "exEn": "The salary came in", "notes": "f."},
+        {"he": "רֵאָיוֹן עֲבוֹדָה", "tr": "re'ayon avoda", "en": "job interview", "ex": "יש לי ראיון עבודה מחר", "exEn": "I have a job interview tomorrow"},
+        {"he": "מִשְׁמֶרֶת", "tr": "mishmeret", "en": "shift", "ex": "אני במשמרת לילה", "exEn": "I'm on the night shift", "notes": "f., pl. משמרות"},
+        {"he": "לְהַגִּישׁ", "tr": "lehagish", "en": "to submit; to serve", "ex": "צריך להגיש את זה עד מחר", "exEn": "This needs to be submitted by tomorrow", "notes": "root נ-ג-ש, hif'il"},
+        {"he": "חוּפְשָׁה", "tr": "chufsha", "en": "vacation; time off", "ex": "אני יוצא לחופשה בשבוע הבא", "exEn": "I'm going on vacation next week", "notes": "f."}
+      ]
+    },
+    {
+      "id": "army", "title": "Army", "hebrewTitle": "צָבָא", "tags": ["army"],
+      "words": [
+        {"he": "צָבָא", "tr": "tsava", "en": "army", "ex": "אני מתגייס לצבא בקרוב", "exEn": "I'm enlisting in the army soon", "notes": "m."},
+        {"he": "לְהִתְגַּיֵּס", "plain": "להתגייס", "tr": "lehitgayes", "en": "to enlist", "ex": "אני רוצה להתגייס לקרבי", "exEn": "I want to enlist in a combat unit", "notes": "root ג-י-ס, hitpa'el"},
+        {"he": "צַו רִאשׁוֹן", "tr": "tsav rishon", "en": "first draft notice", "ex": "קיבלתי צו ראשון", "exEn": "I got my first draft notice"},
+        {"he": "טִירוֹנוּת", "tr": "tironut", "en": "basic training", "ex": "הטירונות נגמרת בעוד שבוע", "exEn": "Basic training ends in a week", "notes": "f."},
+        {"he": "חַיָּל", "plain": "חייל", "tr": "chayal", "en": "soldier", "ex": "החייל עומד בשמירה", "exEn": "The soldier is on guard", "notes": "m., f. חיילת"},
+        {"he": "חַיָּל בּוֹדֵד", "plain": "חייל בודד", "tr": "chayal boded", "en": "lone soldier", "ex": "הוא חייל בודד מצרפת", "exEn": "He's a lone soldier from France"},
+        {"he": "מְפַקֵּד", "tr": "mefaked", "en": "commander", "ex": "המפקד שלי קשוח", "exEn": "My commander is tough", "notes": "m., f. מפקדת"},
+        {"he": "בָּסִיס", "tr": "basis", "en": "base", "ex": "אני חוזר לבסיס ביום ראשון", "exEn": "I'm going back to base on Sunday", "notes": "m."},
+        {"he": "שְׁמִירָה", "tr": "shmira", "en": "guard duty", "ex": "יש לי שמירה בלילה", "exEn": "I have guard duty tonight", "notes": "f."},
+        {"he": "מַדִּים", "tr": "madim", "en": "uniform", "ex": "איפה המדים שלי?", "exEn": "Where's my uniform?", "notes": "m. pl."},
+        {"he": "נֶשֶׁק", "tr": "neshek", "en": "weapon", "ex": "הנשק תמיד איתך", "exEn": "Your weapon is always with you", "notes": "m."},
+        {"he": "יְצִיאָה", "tr": "yetzi'a", "en": "leave (going home); exit", "ex": "יש לנו יציאה בחמישי", "exEn": "We have leave on Thursday", "notes": "f."},
+        {"he": "רְגִילָה", "tr": "regila", "en": "regular leave (army)", "ex": "אני ברגילה עד ראשון", "exEn": "I'm on leave until Sunday", "notes": "f."},
+        {"he": "הַשְׁכָּמָה", "tr": "hashkama", "en": "wake-up call", "ex": "ההשכמה בחמש", "exEn": "Wake-up is at five", "notes": "f."},
+        {"he": "מִסְדָּר", "tr": "misdar", "en": "inspection; formation", "ex": "יש מסדר בשמונה", "exEn": "There's an inspection at eight", "notes": "m."},
+        {"he": "תּוֹרָנוּת", "tr": "toranut", "en": "duty (chore rotation)", "ex": "יש לי תורנות מטבח", "exEn": "I have kitchen duty", "notes": "f."},
+        {"he": "כּוֹנְנוּת", "tr": "konenut", "en": "standby; on call", "ex": "אני בכוננות כל השבוע", "exEn": "I'm on standby all week", "notes": "f."},
+        {"he": "קַצִּין", "tr": "katsin", "en": "officer", "ex": "הקצין קרא לי", "exEn": "The officer called me", "notes": "m., f. קצינה"},
+        {"he": "שִׁחְרוּר", "tr": "shichrur", "en": "discharge (from service)", "ex": "עוד חצי שנה לשחרור", "exEn": "Half a year left until discharge", "notes": "m."},
+        {"he": "מְשִׂימָה", "tr": "mesima", "en": "mission; task", "ex": "יש לנו משימה חדשה", "exEn": "We have a new mission", "notes": "f."},
+        {"he": "כִּבּוּי אוֹרוֹת", "plain": "כיבוי אורות", "tr": "kibui orot", "en": "lights out", "ex": "כיבוי אורות בעשר", "exEn": "Lights out at ten"}
+      ]
+    },
+    {
+      "id": "slang", "title": "Slang & phrases", "hebrewTitle": "סְלֶנְג", "tags": ["social"],
+      "words": [
+        {"he": "אַחְלָה", "tr": "achla", "en": "great (slang)", "ex": "אחלה רעיון!", "exEn": "Great idea!"},
+        {"he": "סַבַּבָּה", "tr": "sababa", "en": "cool; fine", "ex": "סבבה, נתראה שם", "exEn": "Cool, see you there"},
+        {"he": "יַאלְלָה", "plain": "יאללה", "tr": "yalla", "en": "come on; let's go", "ex": "יאללה, זזים", "exEn": "Come on, let's go"},
+        {"he": "בְּכֵיף", "tr": "bekef", "en": "gladly; with pleasure", "ex": "בכיף, אין בעיה", "exEn": "Gladly, no problem"},
+        {"he": "כָּל הַכָּבוֹד", "tr": "kol hakavod", "en": "well done", "ex": "כל הכבוד, עברת את המבחן!", "exEn": "Well done, you passed the test!"},
+        {"he": "תִּתְחַדֵּשׁ", "tr": "titchadesh", "en": "enjoy your new (thing)", "ex": "איזה נעליים יפות, תתחדש!", "exEn": "Nice shoes, enjoy them!", "notes": "to a woman: תתחדשי"},
+        {"he": "אֵין מַצָּב", "tr": "ein matsav", "en": "no way", "ex": "אין מצב שהוא יבוא", "exEn": "No way he's coming"},
+        {"he": "חֲבָל עַל הַזְּמַן", "tr": "chaval al hazman", "en": "amazing (lit. waste of time)", "ex": "ההופעה הייתה חבל על הזמן", "exEn": "The show was amazing"},
+        {"he": "לְאַט לְאַט", "tr": "le'at le'at", "en": "little by little", "ex": "לאט לאט זה יבוא", "exEn": "Little by little it'll come"},
+        {"he": "בְּהַצְלָחָה", "tr": "behatslacha", "en": "good luck", "ex": "בהצלחה מחר!", "exEn": "Good luck tomorrow!"},
+        {"he": "שֶׁיִּהְיֶה", "tr": "sheyihye", "en": "have a good... (wish)", "ex": "שיהיה יום טוב!", "exEn": "Have a good day!"},
+        {"he": "תַּכְלֶס", "tr": "tachles", "en": "bottom line; basically", "ex": "תכלס, הוא צודק", "exEn": "Bottom line, he's right"}
+      ]
+    }
+  ]
+}

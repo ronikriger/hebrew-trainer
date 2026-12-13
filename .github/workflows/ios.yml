@@ -1,0 +1,68 @@
+# Builds the iPhone app on a Mac runner so every change is compiled, runs the
+# memory-engine tests, and produces an unsigned .ipa for sideloading.
+name: iPhone app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["web/**", "**.md"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Memory engine tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run HebrewCore tests
+        working-directory: Packages/HebrewCore
+        run: swift test
+
+  build:
+    name: Build app and widgets
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode
+        run: xcodebuild -version
+      - name: Build for the iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HebrewTrainer.xcodeproj \
+            -scheme HebrewTrainer \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO | tee build-sim.log | grep -E "error:|warning: .*(deprecated|will never)|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build-sim.log
+      - name: Build for iPhone (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HebrewTrainer.xcodeproj \
+            -scheme HebrewTrainer \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tee build-device.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build-device.log
+      - name: Package unsigned .ipa
+        run: |
+          APP=$(find build/device/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry HebrewTrainer-unsigned.ipa Payload
+          ls -la HebrewTrainer-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HebrewTrainer-unsigned-ipa
+          path: HebrewTrainer-unsigned.ipa
+          retention-days: 30
+      - name: Keep the build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build-*.log
+          retention-days: 7

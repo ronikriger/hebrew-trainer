@@ -1,0 +1,37 @@
+# Publishes the web version (web/) to GitHub Pages, so it can be opened on a phone
+# and added to the Home Screen. Runs on every push to main that touches web/.
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "scripts/build_web.py", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the page from its source and word packs
+        run: python3 scripts/build_web.py
+      - name: Check the built page is current
+        run: git diff --exit-code web/index.html || (echo "::warning::web/index.html was out of date; the deployed copy is freshly built")
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
