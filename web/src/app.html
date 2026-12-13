@@ -157,7 +157,7 @@ textarea.he,input.he{font-size:20px;text-align:right}
 .filters button{border:0;border-radius:99px;padding:8px 14px;min-height:40px;background:var(--card);font-weight:600;font-size:14px}
 .filters button[aria-pressed=true]{background:var(--btn);color:#fff}
 .list{display:grid;gap:2px;border-radius:18px;overflow:hidden;background:var(--line)}
-.wrow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:0;text-align:start;width:100%;min-height:60px}
+.wrow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:0;text-align:start;width:100%;min-height:60px;content-visibility:auto;contain-intrinsic-size:auto 64px}
 .wrow .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .wrow .en{font-weight:500}
 .wrow .sub{font-size:13px;color:var(--mute)}
@@ -533,6 +533,8 @@ function review(card,g,t,seed){
   c.reps++;c.last=t;return c;
 }
 const recall=(w,t=now())=>w.c.ph==='new'||!w.c.last?0:Rof((t-w.c.last)/DAY,w.c.S);
+// The item with the smallest score, in one pass: cheaper than sorting everything to take the first.
+function minBy(a,f){let best,bv=Infinity;for(const x of a){const v=f(x);if(v<bv){bv=v;best=x}}return best}
 
 /* ---------- state ---------- */
 let S={newPerDay:10,secs:30,ret:0.9,fade:7,typing:true,listen:true,speak:true,packs:['line','everyday','shop'],goal:4000,rest:6,remind:['08:30','13:00','19:30'],remindAdded:false};
@@ -551,10 +553,10 @@ function byId(id){if(IDXW!==W||IDXN!==W.length){IDX=new Map(W.map(w=>[w.id,w]));
 // The 4,000 most common words (words.js), in frequency order. A starter-pack word that is on the list takes its rank.
 const TOPW=typeof TOP!=='undefined'&&Array.isArray(TOP)?TOP:[];
 {
-  const many=new Map();for(const x of TOPW){const k=keyOf(x[1]||x[0]);many.set(k,(many.get(k)||0)+1)}
+  const keys=TOPW.map(x=>keyOf(x[1]||x[0])),many=new Map();for(const k of keys)many.set(k,(many.get(k)||0)+1);
   const pk=new Map();for(const w of W)pk.set(wkey(w),w);
   TOPW.forEach((x,i)=>{
-    const r=i+1,k=keyOf(x[1]||x[0]),exs=Array.isArray(x[6])?x[6]:[];
+    const r=i+1,k=keys[i],exs=Array.isArray(x[6])?x[6]:[];
     const pw=many.get(k)===1&&pk.get(k);
     if(pw&&!pw.rank){pw.rank=r;pw.pos=x[5]||'';pw.exs=exs;if(!pw.tr)pw.tr=x[2];return}
     W.push(mk({id:'t'+r,he:x[0],plain:x[1]||'',tr:x[2]||'',en:x[3]||'',notes:x[4]||'',pos:x[5]||'',exs,rank:r,pack:'top'}));
@@ -937,7 +939,8 @@ function newWords(){
   return out;
 }
 function weakest(t=now(),skipRecent=true){
-  return active().filter(w=>w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN)).sort((a,b)=>recall(a,t)-recall(b,t));
+  const rc=new Map();for(const w of active())if(w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN))rc.set(w,recall(w,t));
+  return[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b));
 }
 const inSit=(w,sid)=>{const s=SITS.find(x=>x.id===sid);return s?w.tags.some(t=>s.tags.includes(t)):true};
 function plan(mode,arg){
@@ -1131,7 +1134,8 @@ function refreshMissions(){
   if(META.mday===day&&META.missions.length)return;
   const r=rng(seedOf(day));
   // Words you've started but don't own yet: learning and young ones, least used first.
-  let cand=active().filter(w=>w.c.ph!=='new'&&!w.m.knew).sort((a,b)=>(!!a.m.u-!!b.m.u)||(a.uses-b.uses)||(isM(a)-isM(b))||(recall(a)-recall(b)));
+  const t=now(),rc=new Map();for(const w of active())if(w.c.ph!=='new'&&!w.m.knew)rc.set(w,recall(w,t));
+  let cand=[...rc.keys()].sort((a,b)=>(!!a.m.u-!!b.m.u)||(a.uses-b.uses)||(isM(a)-isM(b))||(rc.get(a)-rc.get(b)));
   cand=cand.slice(0,12);shuffle(cand,r);
   const kinds=['say',r()<.5?'write':'sentence',r()<.6?'spot':'teach'];
   META.missions=cand.slice(0,3).map((w,i)=>({id:day+'-'+i,w:w.id,k:kinds[i],sit:kinds[i]==='say'?(SITS.find(s=>inSit(w,s.id)&&w.tags.length)||{}).id||null:null,done:false}));
@@ -1207,7 +1211,7 @@ function paintNotif(){
   const seen=active().filter(w=>w.c.ph!=='new'&&w.id!==wid.id);
   if(seen.length<2){box.innerHTML='';return}
   let w=pop.id&&byId(pop.id);
-  if(!w){w=seen.sort((a,b)=>recall(a)-recall(b))[0];pop.id=w.id;pop.opts=shuffle([w,...distract(w,2,'en',Math.random)]).map(x=>({id:x.id,en:x.en}))}
+  if(!w){const t=now();w=minBy(seen,x=>recall(x,t));pop.id=w.id;pop.opts=shuffle([w,...distract(w,2,'en',Math.random)]).map(x=>({id:x.id,en:x.en}))}
   box.innerHTML=`<div class="notif pop"><div class="h"><span>HEBREW TRAINER · POP QUIZ</span><span>now</span></div><div class="q">What does <b class="he">${esc(disp(w))}</b> mean?</div><div class="chips">${pop.opts.map(o=>`<button class="chip" data-a="pop" data-id="${esc(o.id)}">${esc(o.en)}</button>`).join('')}</div></div>`;
 }
 let widT=null,popT=null;
@@ -1580,7 +1584,7 @@ function ring(done,total,size=84,col='var(--sun)'){
 let sentenceFor=null;
 function paintToday(){
   const due=dueWords().length,nl=Math.min(newLeft(),newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet(),gs=goalStats();
-  const nextW=active().filter(w=>w.c.ph!=='new').sort((a,b)=>a.c.due-b.c.due)[0];
+  const nextW=minBy(active(),w=>w.c.ph==='new'?Infinity:w.c.due);
   const pct=gs.top?gs.done/gs.top*100:0;
   let h=`<div class="greet"><div><div class="he">${g[0]}</div><div class="mute small">${g[1]} · ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</div></div><span class="streak ${today?'on':''}" aria-label="${st}-day streak">${ic('flame')}${st}</span></div>`;
   h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Sort or add words to get started.'}</div></div></div>
@@ -1658,7 +1662,9 @@ function matches(w,f,t){
 }
 function paintWords(){
   const t=now();
-  $('#filters').innerHTML=FILTERS.map(([k,l])=>{const n=W.filter(w=>matches(w,k,t)).length;return`<button data-f="${k}" aria-pressed="${filt===k}">${l}${k!=='all'&&n?' '+n:''}</button>`}).join('');
+  const cnt={};for(const [k] of FILTERS)cnt[k]=0;
+  for(const w of W)for(const [k] of FILTERS)if(matches(w,k,t))cnt[k]++;
+  $('#filters').innerHTML=FILTERS.map(([k,l])=>{const n=cnt[k];return`<button data-f="${k}" aria-pressed="${filt===k}">${l}${k!=='all'&&n?' '+n:''}</button>`}).join('');
   const q=$('#q').value.trim(),qk=keyOf(q),ql=q.toLowerCase();
   let list=W.filter(w=>matches(w,filt,t));
   if(q)list=list.filter(w=>(qk&&HEB.test(q)&&wkey(w).includes(qk))||w.en.toLowerCase().includes(ql)||w.tr.toLowerCase().includes(ql));
