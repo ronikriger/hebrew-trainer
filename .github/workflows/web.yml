@@ -1,9 +1,11 @@
-# Publishes the web version (web/) to GitHub Pages. The phone link lives on Cloudflare
-# (scripts/deploy_cloudflare.sh), so this only runs by hand, for a public copy of the repository
-# with Pages turned on (Settings > Pages > Source: GitHub Actions).
-name: Web app (GitHub Pages)
+# Publishes the web version (web/) to GitHub Pages, so it can be opened on a phone
+# and added to the Home Screen. Runs on every push to main that touches web/.
+name: Web app
 
 on:
+  push:
+    branches: [main]
+    paths: ["web/**", "scripts/build_web.py", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:

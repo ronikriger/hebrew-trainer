@@ -11,25 +11,17 @@ The product and learning design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Try it on your phone
 
-**https://hebrew-trainer.lb-ehy.workers.dev**
-
-1. Open the link in **Safari** on your iPhone.
+1. Open **https://ronikriger.github.io/hebrew-trainer/** in Safari.
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
-3. Open **Hebrew** from your Home Screen. It opens full-screen and works without a connection.
+3. Open **Hebrew** from your Home Screen. It works without a connection.
 
-Your words stay on the phone (nothing is sent to a server). Use **Settings › Save a backup** before switching phones or clearing Safari's data.
+The site is published to GitHub Pages (the same way as Limud) automatically from `web/` on every push to `main` (see [.github/workflows/web.yml](.github/workflows/web.yml)). To turn it on once:
 
-### Updating the link
+1. On a free GitHub plan, Pages only works for public repositories. If this one is private: **Settings › General › Danger Zone › Change visibility › Public**.
+2. **Settings › Pages › Build and deployment › Source: GitHub Actions**.
+3. **Actions › Web app › Run workflow**. The link appears on the run's summary and under **Settings › Pages**.
 
-The site is a Cloudflare Worker on the free plan, with the page's files built into it (the same setup as Lifeboard). After changing `web/src/`:
-
-```bash
-CLOUDFLARE_API_TOKEN=… scripts/deploy_cloudflare.sh
-```
-
-The token needs **Account › Workers Scripts › Edit**. The script rebuilds `web/index.html`, builds `build/worker/worker.js` ([scripts/build_worker.py](scripts/build_worker.py)) and uploads it. An open copy of the app picks up the new version the next time it starts with a connection.
-
-If the repository is ever made public, [.github/workflows/web.yml](.github/workflows/web.yml) can publish the same files to GitHub Pages instead (**Settings › Pages › Source: GitHub Actions**, then run it from **Actions**).
+Until then, open `web/index.html` from any static host, or on a computer with `python3 -m http.server` in `web/`.
 
 ## How it helps you remember
 
@@ -85,7 +77,7 @@ Every push builds the app on GitHub's Mac machines ([.github/workflows/ios.yml](
 ## Project layout
 
 ```
-web/                        The phone web app (Cloudflare Worker)
+web/                        The phone web app (GitHub Pages)
   src/app.html                Source of the page
   src/packs.js                Starter words for the web app
   index.html                  Built page: python3 scripts/build_web.py
@@ -104,8 +96,7 @@ Packages/HebrewCore/        All the learning logic, pure Swift, with 45 unit tes
 App/                        SwiftUI app (iOS 17+)
 Widgets/                    WidgetKit extension: lock-screen and home-screen widgets
 Shared/                     Code used by both: App Group storage, theme, widget intents
-.github/workflows/          iPhone build and tests; optional GitHub Pages
-scripts/                    build_web.py, build_worker.py, deploy_cloudflare.sh
+.github/workflows/          Web publishing, iPhone build, tests
 ```
 
 ### Run the logic tests
