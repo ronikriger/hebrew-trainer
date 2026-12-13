@@ -1,6 +1,7 @@
 {
   "name": "Your own Hebrew trainer",
   "short_name": "Hebrew",
+  "id": "./",
   "description": "The Hebrew words from your own practice: 30-second quizzes, speaking practice, real-life missions, and reviews timed just before you'd forget.",
   "start_url": "./#today",
   "scope": "./",
