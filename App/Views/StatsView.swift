@@ -125,6 +125,28 @@ private struct GoalCard: View {
     }
 }
 
+private struct StatTile: View {
+    var value: String
+    var unit: String
+    var label: String
+    var symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: symbol).foregroundStyle(Theme.seaLight)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value).font(Theme.number(26))
+                Text(unit).font(.caption).foregroundStyle(.secondary)
+            }
+            Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Words by stage
 
 private struct StageChartCard: View {
