@@ -15,13 +15,7 @@ The product and learning design is in [docs/DESIGN.md](docs/DESIGN.md).
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Open **Hebrew** from your Home Screen. It works without a connection.
 
-The site is published to GitHub Pages (the same way as Limud) automatically from `web/` on every push to `main` (see [.github/workflows/web.yml](.github/workflows/web.yml)). To turn it on once:
-
-1. On a free GitHub plan, Pages only works for public repositories. If this one is private: **Settings › General › Danger Zone › Change visibility › Public**.
-2. **Settings › Pages › Build and deployment › Source: GitHub Actions**.
-3. **Actions › Web app › Run workflow**. The link appears on the run's summary and under **Settings › Pages**.
-
-Until then, open `web/index.html` from any static host, or on a computer with `python3 -m http.server` in `web/`.
+The site is published to GitHub Pages from the `gh-pages` branch (the same setup as Limud). Every push to `main` that changes `web/` rebuilds it ([.github/workflows/web.yml](.github/workflows/web.yml)); an open copy of the app picks up the new version the next time it starts with a connection.
 
 ## How it helps you remember
 
