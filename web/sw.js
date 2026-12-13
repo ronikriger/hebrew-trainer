@@ -1,7 +1,7 @@
 // Offline support for the Hebrew trainer.
 // The page itself is fetched from the network first, so updates arrive as soon as you're online;
 // everything else (icons, fonts) comes from the cache and refreshes in the background.
-const CACHE = 'hebrew-trainer-v3';
+const CACHE = 'hebrew-trainer-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -33,6 +33,24 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // The word list: its URL carries a content hash, so a cached copy is always the right one.
+  // Keep only the newest copy.
+  if (sameOrigin && url.pathname.endsWith('/words.js')) {
+    event.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(async (c) => {
+            for (const k of await c.keys()) if (new URL(k.url).pathname.endsWith('/words.js') && k.url !== req.url) await c.delete(k);
+            await c.put(req, copy);
+          });
+        }
+        return res;
+      }))
     );
     return;
   }

@@ -96,6 +96,30 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tabs .badge{background:var(--led);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
 @media(max-width:480px){.tabs a{font-size:13px}}
 section.view{display:grid;gap:18px}
+.goalbar{display:grid;gap:8px;font-size:15px}
+.gbar{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.gbar i{display:block;height:100%;background:var(--sun);border-radius:99px;min-width:3px}
+.mdots{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
+.mdots i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--s1);display:inline-block}
+.mdots i.on{background:var(--s2);border-color:var(--s2)}
+.mdots i.u{border-radius:2px;margin-left:3px}
+.mline{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.mcard .steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.mcard .steps li{display:flex;gap:10px;align-items:center;color:var(--mute)}
+.mcard .steps li.on{color:var(--ink)}
+.mcard .b{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.mcard .on .b{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.mcard .b svg{width:14px;height:14px}
+.mrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin-top:12px;font-size:14px}
+.mrows div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.mrows span{color:var(--mute)}
+.qin.sortq{min-height:100%;display:flex;flex-direction:column}
+.sortfoot{margin-top:auto;padding-top:8px}
+.sortbtns .opt{justify-content:center;min-height:72px;font-size:18px;font-weight:600}
+.sortbtns .opt.yes{background:var(--okbg)}
+.sortlast{display:flex;gap:10px;align-items:center;background:var(--okbg);border-radius:14px;padding:10px 12px}
+.sortlast.no{background:var(--card2)}
+.sortlast .he{font-size:20px}
 
 /* today */
 .hero{background:linear-gradient(135deg,#0b4560,#0a2a3a);color:#fff;border-radius:24px;padding:22px;display:grid;gap:18px}
@@ -406,6 +430,7 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 <div class="dr" id="dr" hidden></div>
 <div id="toast" hidden role="status"></div>
 
+<script src="words.js?v=e15fb6cc3d"></script>
 <script>
 {
 const PACKS=[{"id":"line","t":"In line & offices","h":"סִדּוּרִים","tags":["line","office"],"w":[["תּוֹר","","tor","line (queue); appointment","יש תור ארוך בקופת חולים","There's a long line at the clinic","m., pl. תורים"],["מִי אַחֲרוֹן?","","mi acharon?","who's last in line?","סליחה, מי אחרון?","Excuse me, who's last?",""],["רֶגַע","","rega","a moment; wait a sec","רגע, אני כבר בא","One sec, I'm coming",""],["לְחַכּוֹת","","lechakot","to wait","כמה זמן צריך לחכות?","How long do we need to wait?","root ח-כ-ה, pi'el"],["סַבְלָנוּת","","savlanut","patience","צריך הרבה סבלנות","You need a lot of patience","f."],["פָּקִיד","","pakid","clerk","הפקיד ביקש עוד מסמך","The clerk asked for another document","m., f. פקידה"],["טוֹפֶס","","tofes","form (paperwork)","צריך למלא טופס","You need to fill out a form","m., pl. טפסים"],["לְמַלֵּא","","lemale","to fill (out)","אפשר למלא את זה באינטרנט?","Can I fill this out online?","root מ-ל-א, pi'el"],["מִסְפָּר","","mispar","number","מה המספר שלך?","What's your number?","m."],["תְּעוּדַת זֶהוּת","","te'udat zehut","ID card","אפשר לראות תעודת זהות?","Can I see an ID card?","f."],["חֲתִימָה","","chatima","signature","חסרה פה חתימה","A signature is missing here","f."],["אִשּׁוּר","","ishur","approval; confirmation letter","אני צריך אישור מהבנק","I need a confirmation from the bank","m."],["מִסְמָךְ","","mismach","document","חסר לי מסמך אחד","I'm missing one document","m., pl. מסמכים"],["לִקְבּוֹעַ תּוֹר","","likbo'a tor","to make an appointment","אני רוצה לקבוע תור לרופא","I want to make an appointment with the doctor",""],["סְנִיף","","snif","branch (of a bank, store)","איפה הסניף הכי קרוב?","Where's the nearest branch?",""],["מִשְׂרַד הַפְּנִים","","misrad hapnim","Ministry of Interior","יש לי תור במשרד הפנים","I have an appointment at the Interior Ministry",""]]},{"id":"everyday","t":"Everyday","h":"יוֹם יוֹם","tags":["everyday"],"w":[["בְּסֵדֶר","","beseder","okay; fine","הכול בסדר","Everything's fine",""],["אֵין בְּעָיָה","","ein be'aya","no problem","אין בעיה, אני אעזור","No problem, I'll help",""],["עַכְשָׁיו","","achshav","now","אני לא יכול עכשיו","I can't right now",""],["אַחַר כָּךְ","","achar kach","later; afterwards","נדבר אחר כך","We'll talk later",""],["מָחָר","","machar","tomorrow","נתראה מחר","See you tomorrow",""],["אֶתְמוֹל","","etmol","yesterday","אתמול היה יום ארוך","Yesterday was a long day",""],["בַּבּוֹקֶר","","baboker","in the morning","אני קם מוקדם בבוקר","I get up early in the morning",""],["שָׁבוּעַ","","shavua","week","שבוע טוב!","Have a good week!","m., pl. שבועות"],["לְאַט","","le'at","slowly","אפשר לדבר לאט?","Can you speak slowly?",""],["מַהֵר","","maher","quickly","בוא מהר!","Come quickly!",""],["כְּדַאי","","kedai","worth it; it's a good idea","כדאי להזמין מראש","It's worth booking ahead",""],["מַמָּשׁ","","mamash","really; actually","זה ממש טעים","This is really tasty",""],["בָּטוּחַ","","batu'ach","sure; safe","אתה בטוח?","Are you sure?",""],["לְהַסְפִּיק","","lehaspik","to manage (in time); to make it","לא הספקתי לאכול","I didn't manage to eat","root ס-פ-ק, hif'il"]]},{"id":"shop","t":"Shopping & food","h":"קְנִיּוֹת","tags":["shop"],"w":[["מַכּוֹלֶת","","makolet","corner grocery","אני קופץ למכולת","I'm popping over to the makolet","f."],["מְחִיר","","mechir","price","מה המחיר?","What's the price?","m., pl. מחירים"],["זוֹל","","zol","cheap","זה יותר זול באינטרנט","It's cheaper online",""],["יָקָר","","yakar","expensive","וואו, זה יקר","Wow, that's expensive",""],["מִבְצָע","","mivtsa","sale; deal","יש מבצע על הקפה","There's a deal on the coffee","m., pl. מבצעים"],["הֲנָחָה","","hanacha","discount","יש הנחה לחיילים?","Is there a discount for soldiers?","f."],["קַבָּלָה","","kabala","receipt","אפשר קבלה?","Can I have a receipt?","f."],["שַׂקִּית","","sakit","bag (plastic)","צריך שקית?","Do you need a bag?","f."],["קוּפָּה","","kupa","checkout; cash register","תשלמו בקופה","Pay at the checkout","f."],["חֶשְׁבּוֹן","","cheshbon","bill; account","אפשר חשבון, בבקשה?","Can we have the bill, please?","m."],["מִשְׁלוֹחַ","","mishlo'ach","delivery","כמה עולה משלוח?","How much is delivery?","m."],["לְשַׁלֵּם","","leshalem","to pay","אפשר לשלם במזומן?","Can I pay in cash?","root ש-ל-ם, pi'el"],["אַשְׁרַאי","","ashrai","credit (card)","אתה מקבל אשראי?","Do you take credit cards?",""],["עוֹלֶה","","ole","costs (m.)","כמה זה עולה?","How much does it cost?","f. עולה, pl. עולים"]]},{"id":"transport","t":"Getting around","h":"בַּדֶּרֶךְ","tags":["transport"],"w":[["אוֹטוֹבּוּס","","otobus","bus","האוטובוס מאחר","The bus is late",""],["תַּחֲנָה","","tachana","station; stop","באיזו תחנה לרדת?","Which stop do I get off at?","f., pl. תחנות"],["רַכֶּבֶת","","rakevet","train","הרכבת לתל אביב מלאה","The train to Tel Aviv is full","f."],["מוֹנִית","","monit","taxi","נזמין מונית?","Shall we order a taxi?","f."],["נֶהָג","","nehag","driver","הנהג לא עצר","The driver didn't stop","m., f. נהגת"],["רַב־קַו","","rav-kav","Rav-Kav (transit card)","צריך להטעין את הרב־קו","I need to top up the Rav-Kav",""],["פְּקָק","","pkak","traffic jam","יש פקק באיילון","There's a jam on the Ayalon",""],["לִנְסוֹעַ","","linso'a","to travel; to ride","אני צריך לנסוע לירושלים","I need to go to Jerusalem","root נ-ס-ע, pa'al"],["לָרֶדֶת","","laredet","to get off; to go down","אני רוצה לרדת בתחנה הבאה","I want to get off at the next stop","root י-ר-ד, pa'al"],["רְחוֹב","","rechov","street","באיזה רחוב אתה גר?","Which street do you live on?","m., pl. רחובות"],["יָמִינָה","","yamina","to the right","בצומת פונים ימינה","At the junction, turn right",""],["שְׂמֹאלָה","","smola","to the left","עכשיו שמאלה","Now left",""]]},{"id":"home","t":"Home","h":"בַּבַּיִת","tags":["home"],"w":[["דִּירָה","","dira","apartment","מחפשים דירה בחיפה","We're looking for an apartment in Haifa","f."],["שְׂכַר דִּירָה","","schar dira","rent","כמה אתה משלם שכר דירה?","How much rent do you pay?",""],["בַּעַל הַבַּיִת","","ba'al habayit","landlord","בעל הבית לא עונה","The landlord isn't answering",""],["שָׁכֵן","","shachen","neighbor","השכן שלי מאוד נחמד","My neighbor is very nice","m., f. שכנה"],["מַפְתֵּחַ","","mafte'ach","key","שכחתי את המפתח","I forgot the key","m., pl. מפתחות"],["מַזְגָן","","mazgan","air conditioner","המזגן לא עובד","The AC isn't working","m."],["חַשְׁמַל","","chashmal","electricity","אין חשמל בבניין","There's no power in the building","m."],["מְקָרֵר","","mekarer","fridge","אין כלום במקרר","There's nothing in the fridge","m."],["כְּבִיסָה","","kvisa","laundry","אני צריך לעשות כביסה","I need to do laundry","f."],["אַרְנוֹנָה","","arnona","municipal tax","שילמת ארנונה החודש?","Did you pay the arnona this month?","f."],["שׁוּתָּף","","shutaf","roommate; partner","השותף שלי עובד בלילה","My roommate works nights","m., f. שותפה"]]},{"id":"health","t":"Health","h":"בְּרִיאוּת","tags":["health"],"w":[["רוֹפֵא","","rofe","doctor","קבעתי תור לרופא","I made an appointment with the doctor","m., f. רופאה"],["קוּפַּת חוֹלִים","","kupat cholim","health fund; clinic","איזו קופת חולים יש לך?","Which health fund are you with?","f."],["תְּרוּפָה","","trufa","medicine","צריך לקחת את התרופה פעמיים ביום","You need to take the medicine twice a day","f., pl. תרופות"],["מִרְשָׁם","","mirsham","prescription","הרופא נתן לי מרשם","The doctor gave me a prescription","m."],["בֵּית מִרְקַחַת","","beit mirkachat","pharmacy","יש בית מרקחת פתוח עכשיו?","Is there a pharmacy open now?",""],["כּוֹאֵב לִי","","ko'ev li","it hurts (me)","כואב לי הראש","I have a headache",""],["חוֹם","","chom","fever; heat","יש לי חום מאתמול","I've had a fever since yesterday","m."],["חוֹלֶה","","chole","sick (m.)","אני חולה היום","I'm sick today","f. חולה, pl. חולים"],["גִּימֶל","","gimel","sick day (slang)","הרופא נתן לי גימל","The doctor gave me a sick day","slang, pl. גימלים"]]},{"id":"work","t":"Work","h":"בָּעֲבוֹדָה","tags":["work"],"w":[["עֲבוֹדָה","","avoda","work; job","איך בעבודה?","How's work?","f."],["מִשְׂרָד","","misrad","office","אני במשרד עד שש","I'm at the office until six","m., pl. משרדים"],["יְשִׁיבָה","","yeshiva","meeting","יש לי ישיבה בעשר","I have a meeting at ten","f."],["מְנַהֵל","","menahel","manager","המנהל שלי בחופש","My manager is on vacation","m., f. מנהלת"],["מַשְׂכּוֹרֶת","","maskoret","salary","המשכורת נכנסה","The salary came in","f."],["רֵאָיוֹן עֲבוֹדָה","","re'ayon avoda","job interview","יש לי ראיון עבודה מחר","I have a job interview tomorrow",""],["מִשְׁמֶרֶת","","mishmeret","shift","אני במשמרת לילה","I'm on the night shift","f., pl. משמרות"],["לְהַגִּישׁ","","lehagish","to submit; to serve","צריך להגיש את זה עד מחר","This needs to be submitted by tomorrow","root נ-ג-ש, hif'il"],["חוּפְשָׁה","","chufsha","vacation; time off","אני יוצא לחופשה בשבוע הבא","I'm going on vacation next week","f."]]},{"id":"army","t":"Army","h":"צָבָא","tags":["army"],"w":[["צָבָא","","tsava","army","אני מתגייס לצבא בקרוב","I'm enlisting in the army soon","m."],["לְהִתְגַּיֵּס","להתגייס","lehitgayes","to enlist","אני רוצה להתגייס לקרבי","I want to enlist in a combat unit","root ג-י-ס, hitpa'el"],["צַו רִאשׁוֹן","","tsav rishon","first draft notice","קיבלתי צו ראשון","I got my first draft notice",""],["טִירוֹנוּת","","tironut","basic training","הטירונות נגמרת בעוד שבוע","Basic training ends in a week","f."],["חַיָּל","חייל","chayal","soldier","החייל עומד בשמירה","The soldier is on guard","m., f. חיילת"],["חַיָּל בּוֹדֵד","חייל בודד","chayal boded","lone soldier","הוא חייל בודד מצרפת","He's a lone soldier from France",""],["מְפַקֵּד","","mefaked","commander","המפקד שלי קשוח","My commander is tough","m., f. מפקדת"],["בָּסִיס","","basis","base","אני חוזר לבסיס ביום ראשון","I'm going back to base on Sunday","m."],["שְׁמִירָה","","shmira","guard duty","יש לי שמירה בלילה","I have guard duty tonight","f."],["מַדִּים","","madim","uniform","איפה המדים שלי?","Where's my uniform?","m. pl."],["נֶשֶׁק","","neshek","weapon","הנשק תמיד איתך","Your weapon is always with you","m."],["יְצִיאָה","","yetzi'a","leave (going home); exit","יש לנו יציאה בחמישי","We have leave on Thursday","f."],["רְגִילָה","","regila","regular leave (army)","אני ברגילה עד ראשון","I'm on leave until Sunday","f."],["הַשְׁכָּמָה","","hashkama","wake-up call","ההשכמה בחמש","Wake-up is at five","f."],["מִסְדָּר","","misdar","inspection; formation","יש מסדר בשמונה","There's an inspection at eight","m."],["תּוֹרָנוּת","","toranut","duty (chore rotation)","יש לי תורנות מטבח","I have kitchen duty","f."],["כּוֹנְנוּת","","konenut","standby; on call","אני בכוננות כל השבוע","I'm on standby all week","f."],["קַצִּין","","katsin","officer","הקצין קרא לי","The officer called me","m., f. קצינה"],["שִׁחְרוּר","","shichrur","discharge (from service)","עוד חצי שנה לשחרור","Half a year left until discharge","m."],["מְשִׂימָה","","mesima","mission; task","יש לנו משימה חדשה","We have a new mission","f."],["כִּבּוּי אוֹרוֹת","כיבוי אורות","kibui orot","lights out","כיבוי אורות בעשר","Lights out at ten",""]]},{"id":"slang","t":"Slang & phrases","h":"סְלֶנְג","tags":["social"],"w":[["אַחְלָה","","achla","great (slang)","אחלה רעיון!","Great idea!",""],["סַבַּבָּה","","sababa","cool; fine","סבבה, נתראה שם","Cool, see you there",""],["יַאלְלָה","יאללה","yalla","come on; let's go","יאללה, זזים","Come on, let's go",""],["בְּכֵיף","","bekef","gladly; with pleasure","בכיף, אין בעיה","Gladly, no problem",""],["כָּל הַכָּבוֹד","","kol hakavod","well done","כל הכבוד, עברת את המבחן!","Well done, you passed the test!",""],["תִּתְחַדֵּשׁ","","titchadesh","enjoy your new (thing)","איזה נעליים יפות, תתחדש!","Nice shoes, enjoy them!","to a woman: תתחדשי"],["אֵין מַצָּב","","ein matsav","no way","אין מצב שהוא יבוא","No way he's coming",""],["חֲבָל עַל הַזְּמַן","","chaval al hazman","amazing (lit. waste of time)","ההופעה הייתה חבל על הזמן","The show was amazing",""],["לְאַט לְאַט","","le'at le'at","little by little","לאט לאט זה יבוא","Little by little it'll come",""],["בְּהַצְלָחָה","","behatslacha","good luck","בהצלחה מחר!","Good luck tomorrow!",""],["שֶׁיִּהְיֶה","","sheyihye","have a good... (wish)","שיהיה יום טוב!","Have a good day!",""],["תַּכְלֶס","","tachles","bottom line; basically","תכלס, הוא צודק","Bottom line, he's right",""]]}];
@@ -483,6 +508,9 @@ function ivlDays(s,seed){
   return d;
 }
 const NEWCARD=()=>({ph:'new',st:0,S:0,D:0,due:0,last:0,reps:0,lapses:0});
+// Mastery record: e = right answers [day, kind], u = day first used in a sentence, knew = when you said you knew it,
+// at = when it became mastered, lost = day it slipped after mastery, s = sorted as "don't know yet".
+const MNEW=()=>({e:[],u:0,knew:0,at:0,lost:0,s:0});
 function review(card,g,t,seed){
   const c={...card};
   const grad=()=>{c.ph='review';c.st=0;c.due=t+ivlDays(c.S,seed)*DAY};
@@ -512,23 +540,103 @@ let META={missions:[],mday:'',intro:{}};
 let DAYS={};
 let W=[];
 for(const p of PACKS) p.w.forEach((x,i)=>W.push(mk({id:p.id+'.'+(i+1),he:x[0],plain:x[1],tr:x[2],en:x[3],ex:x[4],exEn:x[5],notes:x[6],tags:p.tags.slice(),pack:p.id,own:false,added:0})));
-function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn:'',notes:'',hook:'',tags:[],pack:null,own:false,added:0,hidden:false,uses:0,mine:[],at:0,c:NEWCARD()},o)}
+function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn:'',notes:'',hook:'',tags:[],pack:null,own:false,added:0,hidden:false,uses:0,mine:[],at:0,rank:0,pos:'',exs:[],alias:null,m:MNEW(),c:NEWCARD()},o)}
 const unv=w=>w.plain||strip(w.he).trim();
 const wkey=w=>keyOf(unv(w));
-const packOn=w=>!w.pack||S.packs.includes(w.pack);
-const active=()=>W.filter(w=>!w.hidden&&(packOn(w)||w.c.ph!=='new'));
-const byId=id=>W.find(w=>w.id===id);
+const packOn=w=>!w.pack||w.rank>0||S.packs.includes(w.pack);
+const active=()=>W.filter(w=>!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new'));
+let IDX=new Map(),IDXW=null,IDXN=-1;
+function byId(id){if(IDXW!==W||IDXN!==W.length){IDX=new Map(W.map(w=>[w.id,w]));IDXW=W;IDXN=W.length}return IDX.get(id)}
+
+// The 4,000 most common words (words.js), in frequency order. A starter-pack word that is on the list takes its rank.
+const TOPW=typeof TOP!=='undefined'&&Array.isArray(TOP)?TOP:[];
+{
+  const many=new Map();for(const x of TOPW){const k=keyOf(x[1]||x[0]);many.set(k,(many.get(k)||0)+1)}
+  const pk=new Map();for(const w of W)pk.set(wkey(w),w);
+  TOPW.forEach((x,i)=>{
+    const r=i+1,k=keyOf(x[1]||x[0]),exs=Array.isArray(x[6])?x[6]:[];
+    const pw=many.get(k)===1&&pk.get(k);
+    if(pw&&!pw.rank){pw.rank=r;pw.pos=x[5]||'';pw.exs=exs;if(!pw.tr)pw.tr=x[2];return}
+    W.push(mk({id:'t'+r,he:x[0],plain:x[1]||'',tr:x[2]||'',en:x[3]||'',notes:x[4]||'',pos:x[5]||'',exs,rank:r,pack:'top'}));
+  });
+}
+// Your own words that are on the list take its place there, so nothing is learned twice.
+function linkTop(){
+  const top=new Map();
+  for(const w of W)if(w.pack==='top'&&!w.own){const k=wkey(w);top.set(k,top.has(k)?null:w)}
+  for(const w of W){
+    if(!w.own||w.rank)continue;
+    const t=top.get(wkey(w));if(!t||t.alias||t.c.ph!=='new'||t.at)continue;
+    w.rank=t.rank;w.pos=w.pos||t.pos;if(!w.exs.length)w.exs=t.exs;t.alias=w.id;
+  }
+}
 function maturity(w){if(w.c.ph==='new')return'new';if(w.c.ph!=='review')return'learning';return w.c.S>=21?'known':'young'}
-const MLABEL={new:'New',learning:'Learning',young:'Young',known:'Known'};
-const MCOL={new:'var(--h0)',learning:'var(--s1)',young:'var(--s2)',known:'var(--s3)'};
 const showNiq=w=>w.c.ph!=='review'||w.c.S<S.fade;
 const disp=w=>showNiq(w)?w.he:unv(w);
+
+/* ---------- mastery: your rule ---------- */
+// Mastered = you said you already knew it, or you got it right in 3 different kinds of question
+// on 3 different days, and used it correctly in a sentence.
+const DAY0=new Date(2024,0,1).getTime();
+const dayNum=t=>Math.round((startOfDay(t)-DAY0)/DAY);
+const dayOf=n=>{const d=new Date(2024,0,1);d.setDate(d.getDate()+n);d.setHours(12);return d.getTime()};
+const KC={recognize:'r',trueFalse:'f',listen:'l',pickHebrew:'p',build:'b',type:'t',speak:'s'};
+const TIER={r:0,f:0,l:1,p:1,b:2,t:2,s:2};
+const KNAME={r:'Meaning',f:'True or false',l:'Listening',p:'Pick the Hebrew',b:'Build it',t:'Type it',s:'Say it'};
+// The largest set of right answers with all-different days and all-different kinds (3 is enough).
+function checkSet(w){
+  const e=w.m.e;let best=[];
+  const go=(i,path)=>{if(path.length>best.length)best=path;for(let j=i;j<e.length&&best.length<3;j++){const [d,k]=e[j];if(!path.some(p=>p[0]===d||p[1]===k))go(j+1,path.concat([e[j]]))}};
+  go(0,[]);return best.slice(0,3).sort((a,b)=>a[0]-b[0]);
+}
+const ck=w=>w._ck===undefined?(w._ck=checkSet(w).length):w._ck;
+const isM=w=>!!w.m.at&&!w.m.lost;
+function mstate(w){if(w.m.knew)return'knew';if(isM(w))return'mastered';return w.c.ph==='new'?'new':'learning'}
+const MLABEL={new:'Not started',learning:'Learning',mastered:'Mastered',knew:'Knew it'};
+const MCOL={new:'var(--h0)',learning:'var(--s1)',knew:'var(--s2)',mastered:'var(--s3)'};
+function updateMastery(w,t=now()){
+  w._ck=undefined;
+  if(!w.m.at&&(w.m.knew||(ck(w)>=3&&w.m.u))){w.m.at=t;return true}
+  return false;
+}
+function masteredCount(earned){let n=0;for(const w of W)if(!w.alias&&isM(w)&&(!earned||!w.m.knew))n++;return n}
+function noteDay(t){const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,src:{}});d.m=masteredCount();d.e=masteredCount(true);saveDays()}
+// "I already knew it": mastered now. A third come back within months for one check, the rest much later.
+function markKnew(w,t=now()){
+  const r=rng(seedOf(w.id)+t),days=r()<1/3?30+Math.floor(r()*90):180+Math.floor(r()*360);
+  w.m.knew=t;w.m.lost=0;w.m.s=0;
+  w.c={...w.c,ph:'review',st:0,S:days,D:w.c.D||3,due:t+days*DAY,last:t,reps:w.c.reps+1};
+  updateMastery(w,t);saveWord(w);noteDay(t);
+}
+const snapW=w=>({c:{...w.c},m:JSON.parse(JSON.stringify(w.m))});
+function restoreW(w,snap){w.c=snap.c;w.m=snap.m;w._ck=undefined;saveWord(w);noteDay(now())}
+function mline(w){
+  const st=mstate(w);
+  if(st==='knew')return'You already knew it';
+  if(st==='mastered')return'Mastered';
+  if(st==='new')return'Not started';
+  const n=ck(w);
+  return`${w.m.lost?'Slipped · ':''}Right on ${n} of 3 days${w.m.u?' · used in a sentence':' · no sentence yet'}`;
+}
+const mdots=w=>{const n=isM(w)?3:ck(w),u=isM(w)||!!w.m.u;return`<span class="mdots" role="img" title="Right on ${n} of 3 days · sentence ${u?'done':'not yet'}" aria-label="Right on ${n} of 3 days, sentence ${u?'done':'not yet'}">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}<i class="u ${u?'on':''}"></i></span>`};
+function goalStats(){
+  const g={top:0,m:0,k:0,l:0,unsorted:0,learn:0,own:0,ownM:0,almost:[]};
+  for(const w of W){
+    if(w.alias||(w.hidden&&w.c.ph==='new'))continue;
+    const st=mstate(w);
+    if(w.rank){g.top++;if(st==='mastered')g.m++;else if(st==='knew')g.k++;else if(st==='learning')g.l++;else if(w.m.s)g.learn++;else g.unsorted++}
+    else if(w.own){g.own++;if(isM(w))g.ownM++}
+    if(st==='learning'&&!w.hidden&&ck(w)>=2)g.almost.push(w);
+  }
+  g.done=g.m+g.k;return g;
+}
 
 /* ---------- saving: this browser, and your Claude account when available ---------- */
 const LK='hebtrainer.v2',LK1='hebtrainer.v1';
 let backend='mem',col=null;const writing=new Map();
 function wbody(w){
   const b={v:2,c:w.c,at:w.at,hidden:!!w.hidden,uses:w.uses,mine:w.mine.slice(0,10)};
+  const m=w.m;if(m.e.length||m.u||m.knew||m.at||m.lost||m.s)b.m=m;
   if(w.hook)b.hook=w.hook;
   if(w.own) Object.assign(b,{own:true,he:w.he,plain:w.plain,tr:w.tr,en:w.en,ex:w.ex,exEn:w.exEn,notes:w.notes,tags:w.tags,added:w.added});
   else if(w.ex!==packEx(w)) Object.assign(b,{ex:w.ex,exEn:w.exEn});
@@ -536,6 +644,12 @@ function wbody(w){
 }
 function packEx(w){if(!w.pack)return w.ex;const p=PACKS.find(x=>x.id===w.pack),i=+w.id.split('.')[1]-1;return p&&p.w[i]?p.w[i][4]:''}
 const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
+function sanM(o){
+  const m=MNEW();if(!o||typeof o!=='object')return m;
+  if(Array.isArray(o.e))m.e=o.e.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&typeof x[1]==='string'&&TIER[x[1]]!==undefined).slice(-40).map(x=>[x[0],x[1]]);
+  for(const k of ['u','knew','at','lost','s'])m[k]=num(o[k],0);
+  return m;
+}
 const str=(v,d,n=300)=>typeof v==='string'?v.slice(0,n):d;
 function cardFrom(b){
   const c=NEWCARD();if(!b||typeof b!=='object')return c;
@@ -555,6 +669,7 @@ function applyBody(id,b){
   w.c=cardFrom(b.c);w.at=num(b.at,0);w.hidden=!!b.hidden;w.uses=num(b.uses,0);
   w.mine=Array.isArray(b.mine)?b.mine.filter(x=>typeof x==='string').map(x=>x.slice(0,300)):[];
   w.hook=typeof b.hook==='string'?b.hook.slice(0,200):'';
+  w.m=sanM(b.m);w._ck=undefined;
   if(w.own){for(const k of ['he','plain','tr','en','ex','exEn','notes'])w[k]=str(b[k],w[k]);w.added=num(b.added,0);w.tags=Array.isArray(b.tags)?b.tags.filter(x=>typeof x==='string').slice(0,8):[]}
   else if(typeof b.ex==='string'){w.ex=str(b.ex,w.ex);w.exEn=str(b.exEn,w.exEn)}
   return w;
@@ -624,7 +739,7 @@ function sanDays(o){
   for(const [k,v] of Object.entries(o)){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=='object')continue;
     const src={};if(v.src&&typeof v.src==='object')for(const [a,b] of Object.entries(v.src))if(typeof b==='number')src[a]=b;
-    d[k]={n:num(v.n,0),ok:num(v.ok,0),k:num(v.k,0),src};
+    d[k]={n:num(v.n,0),ok:num(v.ok,0),k:num(v.k,0),m:num(v.m,0),e:num(v.e,0),src};
   }
   return d;
 }
@@ -693,7 +808,7 @@ async function connect(){
     for(const w of W)if((w.own||w.at)&&!seen.has(w.id))push.add(w.id);
     if(!seen.has('meta')&&metaAt)push.add('meta');
     if(!seen.has('days')&&Object.keys(DAYS).length)push.add('days');
-    col=c;backend='db';
+    linkTop();col=c;backend='db';
     if(!cached){for(const id of push)put(id);for(const id of drop)col.doc(id).delete().catch(()=>{})}
     saveLocal();refreshMissions();render();showStore();
   }catch(e){}
@@ -707,19 +822,28 @@ function dueWords(t=now()){
 const introToday=()=>META.intro[dayKey(now())]||0;
 const newLeft=()=>Math.max(0,S.newPerDay-introToday());
 const packIndex=w=>{if(w.own)return -1;const i=PACKS.findIndex(p=>p.id===w.pack);return i*1000+(+w.id.split('.')[1]||0)};
+// New words: yours first, then the 4,000 in frequency order, with one situation phrase mixed in after every 4.
 function newWords(){
-  return active().filter(w=>w.c.ph==='new'&&packOn(w)).sort((a,b)=>(b.own-a.own)||(a.own?b.added-a.added:packIndex(a)-packIndex(b)));
+  const own=[],ranked=[],extra=[];
+  for(const w of active()){
+    if(w.c.ph!=='new')continue;
+    if(w.own)own.push(w);else if(w.rank)ranked.push(w);else if(packOn(w))extra.push(w);
+  }
+  own.sort((a,b)=>b.added-a.added);ranked.sort((a,b)=>a.rank-b.rank);extra.sort((a,b)=>packIndex(a)-packIndex(b));
+  const out=own;let i=0,j=0;
+  while(i<ranked.length||j<extra.length){for(let n=0;n<4&&i<ranked.length;n++)out.push(ranked[i++]);if(j<extra.length)out.push(extra[j++])}
+  return out;
 }
 function weakest(t=now(),skipRecent=true){
   return active().filter(w=>w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN)).sort((a,b)=>recall(a,t)-recall(b,t));
 }
 const inSit=(w,sid)=>{const s=SITS.find(x=>x.id===sid);return s?w.tags.some(t=>s.tags.includes(t)):true};
 function plan(mode,arg){
-  const t=now(),ids=[],max=24;
+  const t=now(),ids=[],max=mode==='all'?400:24;
   const push=ws=>{for(const w of ws)if(!ids.includes(w.id)&&ids.length<max)ids.push(w.id)};
-  if(mode==='standard'){
+  if(mode==='standard'||mode==='all'){
     push(dueWords(t));
-    push(newWords().slice(0,Math.min(newLeft(),8)));
+    push(newWords().slice(0,mode==='all'?newLeft():Math.min(newLeft(),8)));
     if(ids.length<6)push(weakest(t));
   }else if(mode==='situation'){
     const f=w=>inSit(w,arg);
@@ -739,14 +863,26 @@ function spotlight(exclude){
 }
 
 /* ---------- logging one answer ---------- */
-function record(w,g,ok,src,t=now()){
-  const wasNew=w.c.ph==='new',wasKnown=maturity(w)==='known';
+// o.kind: the question kind; o.hint: a hint was used; o.use: used in real life (a mission).
+function record(w,g,ok,src,o={}){
+  const t=o.t||now(),day=dayNum(t),wasNew=w.c.ph==='new',wasM=isM(w),wasReview=w.c.ph==='review';
   w.c=review(w.c,g,t,seedOf(w.id)+w.c.reps);
   if(wasNew){const k=dayKey(t);META.intro[k]=(META.intro[k]||0)+1;saveMeta()}
-  const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,src:{}});
-  d.n++;if(ok)d.ok++;d.src[src]=(d.src[src]||0)+1;d.k=active().filter(x=>maturity(x)==='known').length;
+  let slipped=null;
+  if(ok&&!o.hint){
+    const c=KC[o.kind];
+    if(c&&!w.m.e.some(x=>x[0]===day&&x[1]===c)){w.m.e.push([day,c]);if(w.m.e.length>40)w.m.e.splice(0,w.m.e.length-40)}
+    if((o.kind==='context'||o.kind==='sentence'||o.use)&&!w.m.u)w.m.u=day;
+    if(w.m.lost&&day>w.m.lost)w.m.lost=0;
+  }else if(!ok&&wasReview){
+    if(w.m.knew){w.m.knew=0;w.m.at=0;slipped='knew'}
+    else if(w.m.at&&!w.m.lost){w.m.lost=day;slipped='mastered'}
+  }
+  updateMastery(w,t);
+  const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,src:{}});
+  d.n++;if(ok)d.ok++;d.src[src]=(d.src[src]||0)+1;d.m=masteredCount();d.e=masteredCount(true);
   saveWord(w);saveDays();
-  return{becameKnown:!wasKnown&&maturity(w)==='known',wasNew};
+  return{mastered:!wasM&&isM(w),wasNew,slipped};
 }
 
 /* ---------- questions ---------- */
@@ -766,7 +902,7 @@ function cloze(sentence,word){
   for(let i=0;i+wp.length<=s.length;i++){
     let m=true;for(let j=0;j<wp.length;j++)if(s[i+j]!==wp[j]){m=false;break}
     if(!m||!bd(i+wp.length))continue;
-    let st=i,pc=0;while(st>0&&isL(s[st-1])&&PREF.includes(s[st-1])&&pc<2){st--;pc++}
+    let st=i,pc=0;while(st>0&&isL(s[st-1])&&PREF.includes(s[st-1])&&pc<3){st--;pc++}
     if(bd(st-1))return{before:s.slice(0,i).join(''),answer:wp.join(''),after:s.slice(i+wp.length).join('')};
   }
   return null;
@@ -790,22 +926,36 @@ function decoys(w,n,r){
 }
 // Sentences that can hide this word: your own ones from missions, then the example.
 function ctxOptions(w){
-  const out=[],add=(s,en,mine)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,unv(w));if(cl)out.push({s,en,mine,cl})};
+  if(w._cx&&w._cx.k===w.mine.length+'|'+w.ex)return w._cx.v;
+  const out=[],add=(s,en,mine,form)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form})};
   for(const m of w.mine)add(m,'',true);
   add(w.ex,w.mine.includes(w.ex)?'':w.exEn,false);
+  for(const x of w.exs||[])if(Array.isArray(x))add(x[0],x[1],false,x[2]);
+  w._cx={k:w.mine.length+'|'+w.ex,v:out};
   return out;
 }
+// The example to show with a word: your sentence, then the word's own example, then one from the list.
+function firstEx(w){if(w.mine[0])return[w.mine[0],'Your sentence'];if(w.ex)return[w.ex,w.exEn];const x=(w.exs||[])[0];return x?[x[0],x[1]]:null}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+// Question kinds for a word. Until it's mastered, each day brings a kind you haven't got right yet,
+// a step harder each time (meaning → listening or picking the Hebrew → building, typing or saying it),
+// plus one gap-fill sentence to show you can use it.
+const needsUse=(w,day=dayNum(now()))=>!w.m.u&&!w.m.knew&&w.m.e.some(x=>x[0]<day);
 function kindsFor(w){
-  const c=w.c,ctx=ctxOptions(w).length>0,speakOn=S.speak,nl=lettersOf(w).length,build=nl>=2&&nl<=14,listen=canSpeak()&&S.listen;
-  let k=[];
+  const c=w.c;
   if(c.ph==='new')return[['meet',1]];
-  if(isStep(w)){
-    if(c.st<=1){k=[['recognize',6],['trueFalse',2]];if(listen)k.push(['listen',2])}
-    else{k=[['recognize',2],['pickHebrew',4],['trueFalse',1]];if(listen)k.push(['listen',3]);if(ctx)k.push(['context',3])}
-  }else if(c.S<7){k=[['recognize',2],['pickHebrew',3]];if(listen)k.push(['listen',2]);if(ctx)k.push(['context',3]);if(build)k.push(['build',2]);if(speakOn)k.push(['speak',1])}
-  else if(c.S<21){k=[['pickHebrew',2]];if(listen)k.push(['listen',1]);if(ctx)k.push(['context',3]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',2]);if(speakOn)k.push(['speak',2])}
-  else{k=[['pickHebrew',1]];if(ctx)k.push(['context',3]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',3]);if(listen)k.push(['listen',1]);if(speakOn)k.push(['speak',2])}
+  const ctx=ctxOptions(w).length>0,nl=lettersOf(w).length,build=nl>=2&&nl<=14,listen=canSpeak()&&S.listen;
+  const can={recognize:true,trueFalse:true,pickHebrew:true,listen,build,type:S.typing,speak:S.speak};
+  const day=dayNum(now()),n=ck(w),today=w.m.e.some(x=>x[0]===day),have=new Set(w.m.e.map(x=>x[1]));
+  let k=[];
+  if(!w.m.at&&n<3&&!today){
+    for(const [kind,cc] of Object.entries(KC))if(can[kind]&&!have.has(cc)){const d=Math.abs(TIER[cc]-n);k.push([kind,d===0?8:d===1?2:1])}
+    if(k.length)return k;
+  }
+  // Once it's been right on an earlier day: use it in a sentence (after today's check, as a follow-up).
+  if(needsUse(w,day)){if(ctx)return[['context',1]];if(n>=2&&w.m.sd!==day)return[['sentence',1]]}
+  if(isStep(w)){k=[['recognize',3],['pickHebrew',2],['trueFalse',1]];if(listen)k.push(['listen',2]);if(ctx)k.push(['context',2])}
+  else{k=[['pickHebrew',2],['recognize',1]];if(listen)k.push(['listen',1]);if(ctx)k.push(['context',3]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',2]);if(S.speak)k.push(['speak',2])}
   return k;
 }
 function chooseKind(w,prev,r){
@@ -814,21 +964,28 @@ function chooseKind(w,prev,r){
   for(const [kind,wt] of k){if(roll<wt)return kind;roll-=wt}
   return'recognize';
 }
+const GSTOP=new Set('the and for with from someone something somebody one your his her their its into about out that this not very more less used make get'.split(' '));
+const gw=w=>w._gw||(w._gw=new Set((w.en.toLowerCase().replace(/\([^)]*\)/g,' ').match(/[a-z][a-z'-]{2,}/g)||[]).map(x=>x.replace(/(ing|ed|es|s)$/,'')).filter(x=>x.length>2&&!GSTOP.has(x))));
+const posOf=w=>w.pos||(/^to /.test(w.en)?'verb':'');
+// Wrong options: the same part of speech where possible, and never a word that shares a meaning (both could be right).
 function distract(w,n,by,r){
-  const hard=w.c.ph==='review'&&w.c.S>=7,own=by==='en'?keyOf(w.en):wkey(w),seen=new Set([own]);
+  const hard=w.c.ph==='review'&&w.c.S>=7,own=by==='en'?keyOf(w.en):wkey(w),seen=new Set([own]),mine=gw(w),p=posOf(w);
   let cand=shuffle(active().filter(x=>x.id!==w.id),r);
-  if(cand.length<n*3)cand=cand.concat(shuffle(W.filter(x=>x.id!==w.id&&!cand.includes(x)),r).slice(0,40));
-  if(hard){
-    const L=lettersOf(w),f=fin(L[0]||''),len=L.length;
-    const sc=x=>{const xl=lettersOf(x);return(x.tags.some(t=>w.tags.includes(t))?2:0)+(fin(xl[0]||'')===f?1:0)+(Math.abs(xl.length-len)<=1?1:0)};
-    cand=cand.map((x,i)=>[x,sc(x),i]).sort((a,b)=>(b[1]-a[1])||(a[2]-b[2])).map(x=>x[0]);
-  }
+  if(cand.length<n*3)cand=cand.concat(shuffle(W.filter(x=>x.id!==w.id&&!x.alias&&!cand.includes(x)),r).slice(0,40));
+  const L=lettersOf(w),f=fin(L[0]||''),len=L.length;
+  const sc=x=>{let v=p&&posOf(x)===p?3:0;if(hard){const xl=lettersOf(x);v+=(x.tags.some(t=>w.tags.includes(t))?2:0)+(fin(xl[0]||'')===f?1:0)+(Math.abs(xl.length-len)<=1?1:0)}return v};
+  cand=cand.slice(0,400).map((x,i)=>[x,sc(x),i]).sort((a,b)=>(b[1]-a[1])||(a[2]-b[2])).map(x=>x[0]);
   const out=[];
-  for(const x of cand){const k=by==='en'?keyOf(x.en):wkey(x);if(!k||seen.has(k))continue;seen.add(k);out.push(x);if(out.length===n)break}
+  for(const x of cand){
+    const k=by==='en'?keyOf(x.en):wkey(x);if(!k||seen.has(k))continue;
+    let clash=false;for(const g of gw(x))if(mine.has(g)){clash=true;break}
+    if(clash)continue;
+    seen.add(k);out.push(x);if(out.length===n)break;
+  }
   return out;
 }
-const QTITLE={meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew'};
-const SLOW={build:20,type:20,context:14,trueFalse:6,speak:12};
+const QTITLE={meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew',sentence:'Use it in a sentence'};
+const SLOW={build:20,type:20,context:16,trueFalse:6,speak:12,sentence:900};
 function makeQ(w,kind,prev,r){
   kind=kind||chooseKind(w,prev,r);
   const cs=kind==='context'?ctxOptions(w):null;
@@ -837,17 +994,18 @@ function makeQ(w,kind,prev,r){
   const q={kind,w,niq:showNiq(w),t0:now()};
   if(kind==='recognize'||kind==='listen')q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}));
   else if(kind==='pickHebrew')q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:q.niq?x.he:unv(x),he:true}));
-  else if(kind==='context'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:x.id===w.id?q.cl.answer:unv(x),he:true}))}
+  else if(kind==='context'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.clForm=pick.form;q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:x.id===w.id&&!pick.form?q.cl.answer:unv(x),he:true}))}
   else if(kind==='trueFalse'){const o=distract(w,1,'en',r);q.truth=!o.length||r()<.5;q.stmt=q.truth?w.en:o[0].en}
   else if(kind==='build'){const L=lettersOf(w);q.target=L;q.tiles=shuffle(L.concat(decoys(w,L.length<=4?2:3,r)),r).map((l,i)=>({i,l}));q.placed=[]}
   else if(kind==='type'){q.typed=''}
   else if(kind==='speak'){q.heard='';q.listening=false;q.revealed=false;q.micErr='';q.micOff=!SR}
+  else if(kind==='sentence'){q.text='';q.written=false}
   return q;
 }
 function isRight(q,a){
   const w=q.w;
   if(q.kind==='trueFalse')return a===q.truth;
-  if(q.kind==='speak')return a===true;
+  if(q.kind==='speak'||q.kind==='sentence')return a===true;
   if(q.kind==='build'){const t=q.target.map(fin).join('');return a.map(fin).join('')===t}
   if(q.kind==='type'){const k=fin(keyOf(a)).replace(/\s/g,'');return!!k&&(k===fin(wkey(w)).replace(/\s/g,'')||k===fin(keyOf(w.he)).replace(/\s/g,''))}
   return a===w.id;
@@ -871,7 +1029,7 @@ function refreshMissions(){
   if(META.mday===day&&META.missions.length)return;
   const r=rng(seedOf(day));
   // Words you've started but don't own yet: learning and young ones, least used first.
-  let cand=active().filter(w=>w.c.ph!=='new').sort((a,b)=>(a.uses-b.uses)||(maturity(a)==='known')-(maturity(b)==='known')||(recall(a)-recall(b)));
+  let cand=active().filter(w=>w.c.ph!=='new'&&!w.m.knew).sort((a,b)=>(!!a.m.u-!!b.m.u)||(a.uses-b.uses)||(isM(a)-isM(b))||(recall(a)-recall(b)));
   cand=cand.slice(0,12);shuffle(cand,r);
   const kinds=['say',r()<.5?'write':'sentence',r()<.6?'spot':'teach'];
   META.missions=cand.slice(0,3).map((w,i)=>({id:day+'-'+i,w:w.id,k:kinds[i],sit:kinds[i]==='say'?(SITS.find(s=>inSit(w,s.id)&&w.tags.length)||{}).id||null:null,done:false}));
@@ -884,7 +1042,7 @@ function completeMission(id,sentence){
   if(w){
     w.uses++;
     if(sentence&&HEB.test(sentence)){w.mine.unshift(sentence.slice(0,300));w.mine=w.mine.slice(0,10)}
-    if(w.c.ph!=='new')record(w,3,true,'mission');else saveWord(w);
+    if(w.c.ph!=='new')record(w,3,true,'mission',{use:true});else saveWord(w);
   }
   saveMeta();
 }
@@ -909,7 +1067,7 @@ function forecast(days){
   for(const w of active()){if(w.c.ph==='new')continue;const i=Math.max(0,Math.floor((w.c.due-t0)/DAY));if(i<days)out[i]++}
   return out;
 }
-function counts(){const c={new:0,learning:0,young:0,known:0};for(const w of active())c[maturity(w)]++;return c}
+function counts(){const c={new:0,learning:0,mastered:0,knew:0};for(const w of active())c[mstate(w)]++;return c}
 
 /* ---------- lock screen ---------- */
 let wid={id:null,shown:false,res:null},pop={id:null,opts:null,res:null};
@@ -965,7 +1123,7 @@ document.querySelector('.phone').addEventListener('click',e=>{
   }
   if(a==='pop'){
     const w=byId(pop.id);if(!w)return;const ok=b.dataset.id===w.id;
-    record(w,ok?3:1,ok,'notification');
+    record(w,ok?3:1,ok,'notification',{kind:'recognize'});
     pop={id:null,opts:null,res:{ok,he:w.he,en:w.en,due:w.c.due}};
     if(!ok)speak(unv(w));
     paintNotif();render();clearTimeout(popT);popT=setTimeout(()=>{pop.res=null;paintNotif()},4500);
@@ -975,11 +1133,11 @@ document.querySelector('.phone').addEventListener('click',e=>{
 /* ---------- session ---------- */
 let SS=null;
 const ov=$('#ov'),ovb=$('#ovbody'),fbw=$('#fbwrap');
-const MODES={standard:'30 seconds',extra:'Extra practice',situation:'Situation',words:'Practice'};
+const MODES={standard:'30 seconds',all:'Everything waiting',extra:'Extra practice',situation:'Situation',words:'Practice',sort:'Sort'};
 function openSession(mode,arg){
   const ids=plan(mode,arg);
   SS={mode,arg,queue:ids,results:[],cur:null,phase:'ask',met:new Set(),comeback:[],asked:0,last:{},end:now()+S.secs*1000,timeUp:false,
-      timed:!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now())))};
+      timed:mode!=='all'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now())))};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
   if(!ids.length){paintEmpty();return}
   nextQ();tick();
@@ -1007,7 +1165,7 @@ function nextQ(){
   const s=SS;fbw.innerHTML='';stopRec();
   if(s.timeUp&&s.timed){summary();return}
   let q=null;
-  const ask=(w,kind)=>{q=makeQ(w,kind,s.last[w.id],s.r);if(q.kind!=='meet')s.asked++;s.last[w.id]=q.kind};
+  const ask=(w,kind)=>{q=makeQ(w,kind,s.last[w.id],s.r);if(q.kind!=='meet')s.asked++;s.last[w.id]=q.kind;if(q.kind==='sentence')w.m.sd=dayNum(now())};
   const ci=s.comeback.findIndex(c=>c.after<=s.asked);
   if(ci>-1){const id=s.comeback.splice(ci,1)[0].id,w=byId(id);if(w)ask(w,w.c.ph==='new'?'recognize':null)}
   while(!q&&s.queue.length){
@@ -1065,11 +1223,11 @@ function paintQ(){
   $('#score').textContent=s.results.filter(r=>r.ok).length;
   let h=`<div class="qin"><div class="qk">${QTITLE[q.kind]}</div>`;
   if(q.kind==='meet'){
-    h+=`<div class="meet"><span class="pill">${w.own?'From your practice':'New word'}</span><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}${spkBtn(unv(w))}<div class="en">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>`;
+    h+=`<div class="meet"><span class="pill">${w.own?'From your practice':w.rank?'#'+w.rank+' most common':'New word'}</span><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}${spkBtn(unv(w))}<div class="en">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>`;
     h+=hookHtml(w);
-    const ex=w.mine[0]||w.ex;
-    if(ex)h+=`<div class="ex"><div class="he">${esc(ex)}</div>${w.mine[0]?'<div class="mute small">Your sentence</div>':w.exEn?`<div class="mute small">${esc(w.exEn)}</div>`:''}</div>`;
-    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked this word in a moment, then again over the next days, each time a little later.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
+    const ex=firstEx(w);
+    if(ex)h+=`<div class="ex"><div class="he">${esc(ex[0])}</div>${ex[1]?`<div class="mute small">${esc(ex[1])}</div>`:''}</div>`;
+    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment. It's mastered once you get it right in 3 kinds of question on 3 different days, and use it in a sentence.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
   }else if(q.kind==='speak'){
     const mic=!q.micOff;
     h+=`<div class="prompt-en">${esc(w.en)}</div><p class="mute" style="text-align:center;margin:-10px 0 0">Say the Hebrew word out loud.</p>`;
@@ -1082,6 +1240,14 @@ function paintQ(){
       h+=`<button class="btn ${mic?'ghost':''} wide" data-a="reveal">${mic?'Check myself instead':'I said it. Show me the answer'}</button>`;
     }else{
       h+=`<div class="reveal"><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}${spkBtn(unv(w))}</div><p style="text-align:center;margin:0;font-weight:600">Did you say it right?</p><div class="two"><button class="opt" style="justify-content:center" data-a="selfno">${ic('x')} Not yet</button><button class="opt" style="justify-content:center" data-a="selfyes">${ic('check')} Yes</button></div>`;
+    }
+  }else if(q.kind==='sentence'){
+    h+=`<div class="reveal"><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>`;
+    if(!q.written){
+      h+=`<p class="mute" style="text-align:center;margin:0">Write a short sentence of your own with this word. Any form of it is fine.</p><textarea class="he" id="sentin" rows="2" placeholder="כתבו משפט קצר…" aria-label="Your sentence">${esc(q.text)}</textarea><button class="btn wide" data-a="sentdone">Check my sentence</button><button class="link" style="color:var(--mute)" data-a="sentskip">Skip for now</button>`;
+    }else{
+      const ex=firstEx(w);
+      h+=`<div class="ex"><div class="mute small">Your sentence</div><div class="he">${esc(q.text)}</div></div>${ex&&ex[0]!==q.text?`<div class="ex"><div class="mute small">An example to compare</div><div class="he">${esc(ex[0])}</div>${ex[1]&&ex[1]!=='Your sentence'?`<div class="mute small">${esc(ex[1])}</div>`:''}</div>`:''}<p style="text-align:center;margin:0;font-weight:600">Is your sentence right?</p><div class="two"><button class="opt" style="justify-content:center" data-a="sentunsure">Not sure</button><button class="opt" style="justify-content:center" data-a="sentyes">${ic('check')} Yes</button></div><button class="link" data-a="sentclaude">Copy it to check with Claude first</button>`;
     }
   }else if(q.kind==='trueFalse'){
     h+=`<div class="prompt-he">${esc(q.niq?w.he:unv(w))}</div><div class="prompt-en" style="font-size:16px;color:var(--mute)">means</div><div class="prompt-en">${esc(q.stmt)}</div>`;
@@ -1102,7 +1268,7 @@ function paintQ(){
   }else{
     if(q.kind==='listen')h+=`<button class="bigspk" data-a="say" data-t="${esc(unv(w))}" aria-label="Play the word again">${ic('spk')}</button>${done?`<div class="prompt-he" style="font-size:36px">${esc(w.he)}</div>`:'<p class="mute small" style="text-align:center;margin:0">Tap to hear it again</p>'}`;
     else if(q.kind==='pickHebrew')h+=`<div class="prompt-en">${esc(w.en)}</div>${done&&w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}`;
-    else if(q.kind==='context'){const ex=q.clMine?'Your sentence':q.clEn||'';h+=`<div class="cloze"><div class="he">${esc(q.cl.before)}${done?`<b style="color:var(--ok)">${esc(q.cl.answer)}</b>`:'<span class="gap"></span>'}${esc(q.cl.after)}</div>${ex?`<div class="mute small">${esc(ex)}</div>`:''}</div>`}
+    else if(q.kind==='context'){const ex=q.clMine?'Your sentence':q.clEn||'';h+=`<div class="cloze"><div class="he">${esc(q.cl.before)}${done?`<b style="color:var(--ok)">${esc(q.cl.answer)}</b>`:'<span class="gap"></span>'}${esc(q.cl.after)}</div>${ex?`<div class="mute small">${esc(ex)}</div>`:''}</div>${q.clForm&&!done?'<p class="mute small" style="text-align:center;margin:0">The word may be in another form in this sentence.</p>':''}`}
     else h+=`<div class="prompt-he">${esc(q.niq?w.he:unv(w))}</div><div style="text-align:center">${spkBtn(unv(w))}</div>`;
     h+=`<div class="opts">${q.opts.map((o,i)=>{const st=done?(o.id===w.id?'ok':o.id===q.ans?'no':'dim'):'';return`<button class="opt ${st}" data-a="opt" data-id="${esc(o.id)}" ${done?'disabled':''}><span class="n">${i+1}</span>${o.he?`<span class="he">${esc(o.text)}</span>`:`<span>${esc(o.text)}</span>`}</button>`}).join('')}</div>`;
   }
@@ -1113,21 +1279,23 @@ function answer(a){
   const s=SS,q=s.cur;if(!q||s.phase!=='ask')return;
   q.ans=a;
   const secs=((q.tReveal||now())-q.t0)/1000,ok=isRight(q,a),g=gradeOf(ok,secs,s.hinted,q.kind);
-  const info=record(q.w,g,ok,s.mode==='situation'?'situation':s.mode==='extra'?'extra':'session');
+  const info=record(q.w,g,ok,s.mode==='situation'?'situation':s.mode==='extra'?'extra':'session',{kind:q.kind,hint:s.hinted});
   if(!ok&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
-  s.results.push({w:q.w,ok,g,due:q.w.c.due,known:info.becameKnown,wasNew:info.wasNew});
+  // Right today, and it only lacks a sentence: a gap-fill follow-up a couple of questions later.
+  else if(ok&&KC[q.kind]&&needsUse(q.w)&&(ctxOptions(q.w).length||ck(q.w)>=2)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
+  s.results.push({w:q.w,ok,g,due:q.w.c.due,mastered:info.mastered,wasNew:info.wasNew});
   s.phase='fb';paintQ();paintFb(ok,g,info);
-  if(ok){clearTimeout(s.auto);s.auto=setTimeout(()=>{if(SS===s&&s.phase==='fb'&&s.cur===q)nextQ()},info.becameKnown?1800:1100)}
+  if(ok){clearTimeout(s.auto);s.auto=setTimeout(()=>{if(SS===s&&s.phase==='fb'&&s.cur===q)nextQ()},info.mastered?2400:1100)}
   else speak(unv(q.w));
 }
 function paintFb(ok,g,info){
   const w=SS.cur.w;
   const q=SS.cur,said=q.kind==='speak'&&q.auto;
-  const head=info.becameKnown?'You know this word now':!ok?(info.wasNew?"Not yet. Normal for a new word":'Not quite'):said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
-  const ex=!ok&&(w.mine[0]||w.ex);
+  const head=info.mastered?'Mastered!':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":'Not quite'):said?'Said it right!':q.kind==='context'&&w.m.u===dayNum(now())&&!w.m.knew?'Right! Used in a sentence':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
+  const exa=!ok&&firstEx(w);
   const slips=!ok&&!w.hook&&(w.c.lapses>=2||SS.results.filter(r=>r.w.id===w.id&&!r.ok).length>=2);
   const hk=!ok?(w.hook?hookHtml(w):slips?`<div class="hook">${ic('bulb')}<div class="grow" style="display:grid;gap:8px"><span>This one keeps slipping. A memory hook helps it stick: a sound-alike or a funny picture.</span><input type="text" id="hookin" maxlength="200" placeholder="${esc((w.tr||unv(w))+' sounds like…')}" aria-label="Memory hook"><div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn ghost" data-a="hooksave">Save hook</button><button class="link" data-a="hookclaude">Ask Claude for one</button></div></div></div>`:''):'';
-  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div>${hk}${ex?`<div class="he" style="font-size:18px;text-align:right">${esc(ex)}</div>${w.exEn&&!w.mine[0]?`<div class="mute small">${esc(w.exEn)}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
+  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
 }
 function summary(){
   const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);
@@ -1137,9 +1305,9 @@ function summary(){
   const missed=[...new Set(res.filter(r=>!r.ok).map(r=>r.w.id))];
   const tomorrow=forecast(2)[1];
   ovb.innerHTML=`<div class="sum"><h2>${title}</h2>${res.length?`<p class="mute" style="text-align:center;margin:-8px 0 0">${ok} of ${res.length} right</p>`:''}
-  <div class="tiles"><div class="tile">${ic('flame')}<b>${streak()}</b><span>day streak</span></div><div class="tile"><b>${res.filter(r=>r.wasNew).length}</b><span>new words</span></div><div class="tile"><b>${res.filter(r=>r.known).length}</b><span>now known</span></div></div>
-  ${last.size?`<div class="list">${[...last.values()].map(r=>`<div class="res">${ic(r.ok?'check':'x')}<div><div style="font-weight:500">${esc(r.w.en)}</div><div class="mute small">Back ${esc(rel(r.due))}</div></div><span class="he">${esc(r.w.he)}</span></div>`).join('')}</div>`:''}
-  <p class="mute small" style="text-align:center;margin:0">Tomorrow: about ${tomorrow} words to review.</p>
+  <div class="tiles"><div class="tile">${ic('flame')}<b>${streak()}</b><span>day streak</span></div><div class="tile"><b>${res.filter(r=>r.wasNew).length}</b><span>new words</span></div><div class="tile"><b>${res.filter(r=>r.mastered).length}</b><span>mastered now</span></div></div>
+  ${last.size?`<div class="list">${[...last.values()].map(r=>`<div class="res">${ic(r.ok?'check':'x')}<div><div style="font-weight:500">${esc(r.w.en)}</div><div class="mute small">${esc(mline(r.w))} · back ${esc(rel(r.due))}</div></div><span class="he">${esc(r.w.he)}</span></div>`).join('')}</div>`:''}
+  <p class="mute small" style="text-align:center;margin:0">Mastered so far: ${goalStats().done.toLocaleString()}. Tomorrow: about ${tomorrow} words to review.</p>
   ${s.timed?`<button class="btn red wide" data-a="more">Another ${S.secs} seconds</button>`:''}
   ${missed.length?`<button class="btn ghost wide" data-a="missed" data-ids="${esc(missed.join(','))}">Practise the ${missed.length} missed ${missed.length===1?'word':'words'} again</button>`:''}
   <button class="link" data-a="close">Done</button></div>`;
@@ -1160,6 +1328,59 @@ function keepGoing(){
   if(!s.queue.length&&!s.comeback.length){paintEmpty();return}
   nextQ();
 }
+/* ---------- sort the 4,000: mark the words you already know ---------- */
+const sortable=()=>W.filter(w=>w.rank&&!w.alias&&!w.hidden&&w.c.ph==='new'&&!w.m.s).sort((a,b)=>a.rank-b.rank);
+function openSort(){
+  SS={mode:'sort',queue:sortable().map(w=>w.id),results:[],cur:null,phase:'ask',timed:false,hist:[],last:null,spot:{n:0,ok:0},
+      r:rng(seedOf(String(now()))),met:new Set(),comeback:[],asked:0};
+  ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
+  tick();sortNext();
+}
+function sortNext(){
+  const s=SS;
+  while(s.queue.length){const w=byId(s.queue[0]);if(w&&w.c.ph==='new'&&!w.m.s&&!w.m.knew)break;s.queue.shift()}
+  if(!s.queue.length){sortDone();return}
+  s.cur={kind:'sort',w:byId(s.queue[0]),check:null};s.phase='ask';paintSort();
+}
+function paintSort(){
+  const s=SS,q=s.cur,w=q.w,g=goalStats();
+  $('#score').textContent=g.k;
+  let h=`<div class="qin sortq"><div class="qk">${q.check?'Quick check: what does it mean?':'Do you know this word?'}</div><div class="mute small" style="text-align:center;margin-top:-8px">#${w.rank} of the 4,000 most common</div><div class="prompt-he">${esc(w.he)}</div>`;
+  if(s.last){const l=s.last,lw=byId(l.id);if(lw)h+=`<div class="sortlast ${l.ok?'':'no'}">${ic(l.ok?'check':l.missed?'x':'bulb')}<div class="grow"><b class="he">${esc(lw.he)}</b> <span>${esc(lw.en)}</span><div class="mute small">${esc(l.msg)}</div></div><button class="link" data-a="sundo">Undo</button></div>`}
+  h+=`<p class="mute small" style="text-align:center;margin:0">${g.k.toLocaleString()} known · ${g.unsorted.toLocaleString()} left to sort${s.spot.n?` · quick checks: ${s.spot.ok} of ${s.spot.n} right`:''}</p>`;
+  if(!s.hist.length)h+=`<p class="mute small" style="text-align:center;margin:0">Words you know count as mastered and skip the lessons. About 1 in 4 gets a quick check to keep it honest. Stop any time: it saves as you go.</p>`;
+  // The buttons sit at the bottom, in reach of your thumb.
+  if(q.check)h+=`<div class="opts sortfoot">${q.check.map((o,i)=>`<button class="opt" data-a="scheck" data-id="${esc(o.id)}"><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
+  else h+=`<div class="two sortbtns sortfoot"><button class="opt" data-a="sno">Don't know</button><button class="opt yes" data-a="syes">${ic('check')} I know it</button></div>`;
+  ovb.innerHTML=h+'</div>';
+}
+function sortAct(a,b){
+  const s=SS,q=s.cur;
+  if(a==='sundo'){
+    const last=s.hist.pop();if(!last)return;const w=byId(last.id);
+    if(w){restoreW(w,last.snap);s.queue.unshift(w.id)}
+    if(last.spot){s.spot.n--;if(last.spot==='ok')s.spot.ok--}
+    s.last=null;sortNext();return;
+  }
+  if(!q||s.phase!=='ask')return;
+  const w=q.w,snap=snapW(w);
+  const done=(msg,ok,spot,missed)=>{s.hist.push({id:w.id,snap,spot});if(s.hist.length>50)s.hist.shift();s.last={id:w.id,ok,msg,missed};s.queue.shift();sortNext()};
+  if(a==='sno'){w.m.s=1;saveWord(w);done('Goes into your lessons, in order.',false)}
+  else if(a==='syes'){
+    const opts=distract(w,3,'en',s.r);
+    if(opts.length===3&&s.r()<.25){q.check=shuffle([w,...opts],s.r).map(x=>({id:x.id,text:x.en}));paintSort();return}
+    markKnew(w);done('Known: it skips the lessons.',true);
+  }else if(a==='scheck'){
+    s.spot.n++;
+    if(b.dataset.id===w.id){s.spot.ok++;markKnew(w);done('Quick check right. Known.',true,'ok')}
+    else{w.m.s=1;saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
+  }
+}
+function sortDone(){
+  const s=SS,g=goalStats();s.phase='sum';
+  ovb.innerHTML=`<div class="sum" style="text-align:center"><h2>All sorted</h2><p class="mute">${g.k.toLocaleString()} words you knew count as mastered. ${(g.top-g.done).toLocaleString()} are left to learn, in order, ${S.newPerDay} a day.</p><button class="btn wide" data-a="close">Done</button></div>`;
+}
+
 ov.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||!SS)return;
   const a=b.dataset.a,s=SS,q=s.cur;
@@ -1172,13 +1393,18 @@ ov.addEventListener('click',e=>{
   if(a==='missed'){const ids=b.dataset.ids.split(',');closeSession();openSession('words',ids);return}
   if(a==='extra'){closeSession();openSession('extra');return}
   if(a==='toadd'){closeSession();location.hash='add';return}
+  if(s.mode==='sort'){sortAct(a,b);return}
   if(!q||s.phase!=='ask')return;
+  if(a==='sentdone'){const v=(($('#sentin')||{}).value||'').trim();if(!HEB.test(v)||v.split(/\s+/).length<2){toast('Write a short sentence in Hebrew: at least two words.');return}q.text=v.slice(0,300);q.written=true;paintQ();return}
+  if(a==='sentskip'||a==='sentunsure'){q.w.m.sd=dayNum(now());nextQ();return}
+  if(a==='sentclaude'){copy(`Check my Hebrew sentence with the word ${unv(q.w)} (${q.w.en}). Correct it if needed and explain briefly:\n\n${q.text}`,b);return}
+  if(a==='sentyes'){const w=q.w;w.mine=[q.text,...w.mine.filter(x=>x!==q.text)].slice(0,10);answer(true);return}
   if(a==='meetok'){nextQ();return}
   if(a==='mic'){if(q.listening){stopRec();q.listening=false;paintQ()}else listenFor(q);return}
   if(a==='reveal'){stopRec();q.listening=false;q.revealed=true;q.tReveal=now();paintQ();speak(unv(q.w));return}
   if(a==='selfyes'){answer(true);return}
   if(a==='selfno'){answer(false);return}
-  if(a==='known'){record(q.w,4,true,'session');s.queue=s.queue.filter(id=>id!==q.w.id);toast('Marked as known. It will still come back to check.');nextQ();return}
+  if(a==='known'){markKnew(q.w);s.queue=s.queue.filter(id=>id!==q.w.id);toast('Mastered: you already knew it.');nextQ();return}
   if(a==='opt'){answer(b.dataset.id);return}
   if(a==='tf'){answer(b.dataset.v==='true');return}
   if(a==='tile'){const t=q.tiles[+b.dataset.i];if(q.placed.length<q.target.length&&!q.placed.includes(t)){q.placed.push(t);afterPlace()}return}
@@ -1206,7 +1432,16 @@ document.addEventListener('keydown',e=>{
   if(!SS||ov.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
   const s=SS,q=s.cur;
   if(e.target&&e.target.id==='hookin'){if(e.key==='Enter'){e.preventDefault();const b=ov.querySelector('[data-a=hooksave]');if(b)b.click()}return}
+  if(e.target&&e.target.id==='sentin')return;
   if(e.key==='Escape'){e.preventDefault();$('#ovx').click();return}
+  if(s.mode==='sort'){
+    if(!q||s.phase!=='ask')return;
+    if(q.check){if(/^[1-4]$/.test(e.key)){const o=q.check[+e.key-1];if(o){e.preventDefault();sortAct('scheck',{dataset:{id:o.id}})}}return}
+    if(e.key==='ArrowLeft'||e.key==='1'){e.preventDefault();sortAct('sno')}
+    else if(e.key==='ArrowRight'||e.key==='2'){e.preventDefault();sortAct('syes')}
+    else if(e.key==='Backspace'){e.preventDefault();sortAct('sundo')}
+    return;
+  }
   if(s.phase==='fb'&&e.key==='Enter'){e.preventDefault();clearTimeout(s.auto);nextQ();return}
   if(s.phase!=='ask'||!q)return;
   if(q.kind==='meet'&&e.key==='Enter'){e.preventDefault();nextQ();return}
@@ -1242,18 +1477,23 @@ function ring(done,total,size=84,col='var(--sun)'){
 }
 let sentenceFor=null;
 function paintToday(){
-  const due=dueWords().length,nl=Math.min(newLeft(),newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet();
+  const due=dueWords().length,nl=Math.min(newLeft(),newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet(),gs=goalStats();
   const nextW=active().filter(w=>w.c.ph!=='new').sort((a,b)=>a.c.due-b.c.due)[0];
+  const pct=gs.top?gs.done/gs.top*100:0;
   let h=`<div class="greet"><div><div class="he">${g[0]}</div><div class="mute small">${g[1]} · ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</div></div><span class="streak ${today?'on':''}" aria-label="${st}-day streak">${ic('flame')}${st}</span></div>`;
-  h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' words waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Add words to get started.'}</div></div></div>
-  ${waiting?`<button class="btn red wide" data-a="start">${ic('play')} Start · ${S.secs} seconds</button>`:`<button class="btn wide" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`}</div>`;
-  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Meet a few words</b>, then answer them in 30-second rounds: meaning, sound, spelling, speaking.</li><li><b>Each word comes back just before you'd forget it</b>: in minutes, then days, then weeks. Many short rounds beat one long one.</li><li><b>Use them for real.</b> Three small missions a day: say one in line, text one, spot one on a sign.</li></ol><p class="mute small" style="margin:0">Starter words are ready. Add the words from your Claude practice in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
+  h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Sort or add words to get started.'}</div></div></div>
+  ${waiting?`<button class="btn red wide" data-a="start">${ic('play')} Start · ${S.secs} seconds</button>${waiting>6?`<button class="btn wide" style="background:rgba(255,255,255,.16)" data-a="all">Do all ${waiting}, no timer</button>`:''}`:`<button class="btn wide" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`}
+  ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
+  if(gs.unsorted)h+=`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button></div>`;
+  const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=3);
+  if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word needs':'words need'} only a sentence</b><div class="mute small">Right on 3 days already. Use ${needS.length===1?'it':'them'} in a sentence to master ${needS.length===1?'it':'them'}.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,20).map(w=>w.id).join(','))}">Go</button></div>`;
+  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you get it right in 3 different kinds of question on 3 different days, and use it in a sentence. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
   h+=installCard();
   if(!S.remindAdded&&Object.keys(DAYS).length&&!hideNudge('remind'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('cal')}</span><div class="grow"><b>Make it a habit</b><div class="mute small">Words stick when you see them several times a day. Let your calendar nudge you for a 30-second quiz.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="toremind" style="text-decoration:none;display:inline-flex;align-items:center">Set reminders</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="remind">Not now</button></div></div></div>`;
   // Missions
   const ms=META.missions.filter(m=>byId(m.w));
   if(ms.length){
-    h+=`<h3 class="t">Use it today <span>${ms.filter(m=>m.done).length} of ${ms.length} done</span></h3><p class="mute small" style="margin:-10px 0 0">A word you use in real life sticks far better than one you only tap.</p>`;
+    h+=`<h3 class="t">Use it today <span>${ms.filter(m=>m.done).length} of ${ms.length} done</span></h3><p class="mute small" style="margin:-10px 0 0">A word you use in real life sticks far better than one you only tap. A done mission counts as using it in a sentence.</p>`;
     for(const m of ms){
       const w=byId(m.w),k=MK[m.k];
       h+=`<div class="mission ${m.done?'done':''}"><span class="ic">${ic(k[1])}</span><div class="grow"><div class="kind">${k[0]}</div><div class="txt">${esc(missionText(m,w))}</div><div class="mute small">${esc(w.en)}${w.tr?' · '+esc(w.tr):''}</div>
@@ -1264,7 +1504,7 @@ function paintToday(){
     h+=`<div class="card"><h3 class="t">Use it today</h3><p class="mute" style="margin:6px 0 0">Answer a few quizzes first. Then you get three small missions a day to use your words for real: say one in line, text one to a friend, spot one on a sign.</p></div>`;
   }
   // Situations
-  h+=`<h3 class="t">Where are you?</h3><p class="mute small" style="margin:-10px 0 0">Practise the words for the place you're in.</p><div class="sits">${SITS.map(s=>{const n=active().filter(w=>inSit(w,s.id)).length;return`<button class="sit" data-a="sit" data-id="${s.id}" ${n?'':'disabled'}>${ic(s.ic)}<b>${s.t}</b><span class="mute small">${n?n+' words':'Add a pack'}</span></button>`}).join('')}</div>`;
+  h+=`<h3 class="t">Where are you?</h3><p class="mute small" style="margin:-10px 0 0">Practise the phrases for the place you're in.</p><div class="sits">${SITS.map(s=>{const n=active().filter(w=>inSit(w,s.id)).length;return`<button class="sit" data-a="sit" data-id="${s.id}" ${n?'':'disabled'}>${ic(s.ic)}<b>${s.t}</b><span class="mute small">${n?n+' words':'Add a pack'}</span></button>`}).join('')}</div>`;
   // Forecast
   const fc=forecast(7),mx=Math.max(1,...fc);
   h+=`<div class="card"><h3 class="t">Coming up <span>next 7 days</span></h3><div class="bars" style="margin-top:12px" role="img" aria-label="Reviews coming up: ${fc.map((n,i)=>(i?'day '+i:'today')+' '+n).join(', ')}">${fc.map((n,i)=>`<div><span>${n}</span><i style="height:${Math.max(3,70*n/mx)}px"></i><span>${i?new Date(now()+i*DAY).toLocaleDateString([], {weekday:'short'}):'Today'}</span></div>`).join('')}</div><p class="mute small" style="margin:8px 0 0">Words come back just before you'd forget them, so most days stay light.</p></div>`;
@@ -1283,6 +1523,9 @@ $('#v-today').addEventListener('click',async e=>{
   if(a==='install'){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}return}
   if(a==='toremind'){setTimeout(()=>{const c=$('#remindcard');if(c)c.scrollIntoView({block:'start'})},60);return}
   if(a==='start')openSession('standard');
+  else if(a==='all')openSession('all');
+  else if(a==='sort')openSort();
+  else if(a==='sentences')openSession('words',b.dataset.ids.split(','));
   else if(a==='extra')openSession('extra');
   else if(a==='sit')openSession('situation',b.dataset.id);
   else if(a==='mtoggle'){
@@ -1299,13 +1542,13 @@ $('#v-today').addEventListener('click',async e=>{
   }
 });
 
-const FILTERS=[['all','All'],['due','Due'],['own','Yours'],['new','New'],['learning','Learning'],['known','Known'],['hard','Tricky'],['paused','Paused']];
+const FILTERS=[['all','All'],['due','Due'],['learning','Learning'],['almost','Almost'],['mastered','Mastered'],['knew','Knew'],['new','Not started'],['own','Yours'],['hard','Tricky'],['paused','Paused']];
 let filt='all';
 function matches(w,f,t){
-  const m=maturity(w),vis=!w.hidden&&(packOn(w)||w.c.ph!=='new');
-  if(f==='paused')return w.hidden&&(w.own||w.c.ph!=='new');
+  const m=mstate(w),vis=!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new');
+  if(f==='paused')return w.hidden&&!w.alias&&(w.own||w.rank>0||w.c.ph!=='new');
   if(!vis)return false;
-  return f==='all'||(f==='due'&&w.c.ph!=='new'&&w.c.due<=t)||(f==='own'&&w.own)||(f==='new'&&m==='new')||(f==='learning'&&(m==='learning'||m==='young'))||(f==='known'&&m==='known')||(f==='hard'&&(w.c.lapses>=2||(w.c.ph!=='new'&&w.c.D>7)));
+  return f==='all'||(f==='due'&&w.c.ph!=='new'&&w.c.due<=t)||(f==='own'&&w.own)||(f==='new'&&m==='new')||(f==='learning'&&m==='learning')||(f==='almost'&&m==='learning'&&ck(w)>=2)||(f==='mastered'&&m==='mastered')||(f==='knew'&&m==='knew')||(f==='hard'&&(w.c.lapses>=2||(w.c.ph!=='new'&&w.c.D>7)));
 }
 function paintWords(){
   const t=now();
@@ -1313,9 +1556,9 @@ function paintWords(){
   const q=$('#q').value.trim(),qk=keyOf(q),ql=q.toLowerCase();
   let list=W.filter(w=>matches(w,filt,t));
   if(q)list=list.filter(w=>(qk&&HEB.test(q)&&wkey(w).includes(qk))||w.en.toLowerCase().includes(ql)||w.tr.toLowerCase().includes(ql));
-  list.sort((a,b)=>((a.c.ph==='new')-(b.c.ph==='new'))||(a.c.ph==='new'?(b.own-a.own)||(packIndex(a)-packIndex(b)):a.c.due-b.c.due));
+  list.sort((a,b)=>((a.c.ph==='new')-(b.c.ph==='new'))||(a.c.ph==='new'?(b.own-a.own)||((a.rank||1e6)-(b.rank||1e6))||(packIndex(a)-packIndex(b)):a.c.due-b.c.due));
   const shown=list.slice(0,200);
-  $('#wlist').innerHTML=shown.length?shown.map(w=>{const m=maturity(w);return`<button class="wrow ${w.hidden?'off':''}" data-id="${esc(w.id)}"><span class="dot" style="background:${MCOL[m]}" title="${MLABEL[m]}"></span><span><div class="en">${esc(w.en)}</div><div class="sub">${w.tr?'<i>'+esc(w.tr)+'</i> · ':''}${MLABEL[m]}${w.c.ph!=='new'?' · '+(w.c.due<=t?'due now':'back '+esc(rel(w.c.due))):''}${w.uses?' · used '+w.uses+'×':''}</div></span><span class="he">${esc(disp(w))}</span></button>`}).join('')+(list.length>200?`<div class="wrow mute">${list.length-200} more. Search to find them.</div>`:''):`<div class="wrow mute" style="justify-content:center">${q?'No matches. Try the word without niqqud, or its meaning.':filt==='own'?'Paste the words from your Claude practice in Add, and they show up here first.':'No words here yet.'}</div>`;
+  $('#wlist').innerHTML=shown.length?shown.map(w=>{const m=mstate(w);return`<button class="wrow ${w.hidden?'off':''}" data-id="${esc(w.id)}"><span class="dot" style="background:${MCOL[m]}" title="${MLABEL[m]}"></span><span><div class="en">${esc(w.en)}</div><div class="sub">${w.rank?'#'+w.rank+' · ':''}${w.tr?'<i>'+esc(w.tr)+'</i> · ':''}${m==='learning'?mdots(w):MLABEL[m]}${w.c.ph!=='new'&&m!=='knew'?' · '+(w.c.due<=t?'due now':'back '+esc(rel(w.c.due))):''}</div></span><span class="he">${esc(disp(w))}</span></button>`}).join('')+(list.length>200?`<div class="wrow mute">${list.length-200} more. Search to find them.</div>`:''):`<div class="wrow mute" style="justify-content:center">${q?'No matches. Try the word without niqqud, or its meaning.':filt==='own'?'Paste the words from your Claude practice in Add, and they show up here first.':'No words here yet.'}</div>`;
 }
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;paintWords()}});
 $('#q').addEventListener('input',paintWords);
@@ -1343,19 +1586,30 @@ function openWord(id,editing){
     const first=dr.querySelector('input');if(first)first.focus();
     return;
   }
-  const t=now(),m=maturity(w),r=recall(w,t);
-  const exs=[...w.mine.map(s=>[s,'Your sentence']),...(w.ex&&!w.mine.includes(w.ex)?[[w.ex,w.exEn]]:[])];
-  dr.innerHTML=`<div class="drin" role="dialog" aria-modal="true" aria-label="${esc(w.en)}"><div class="row"><span class="pill" style="background:${MCOL[m]};color:${m==='known'||m==='young'?'#fff':'inherit'}">${MLABEL[m]}</span><span class="grow"></span><button class="x" data-a="dclose" aria-label="Close">${ic('x')}</button></div>
+  const t=now(),m=mstate(w),r=recall(w,t);
+  const exs=[...w.mine.map(s=>[s,'Your sentence']),...(w.ex&&!w.mine.includes(w.ex)?[[w.ex,w.exEn]]:[]),...(w.exs||[]).filter(x=>Array.isArray(x)&&!w.mine.includes(x[0])).map(x=>[x[0],x[1]])];
+  dr.innerHTML=`<div class="drin" role="dialog" aria-modal="true" aria-label="${esc(w.en)}"><div class="row"><span class="pill" style="background:${MCOL[m]};color:${m==='mastered'||m==='knew'?'#fff':'inherit'}">${MLABEL[m]}</span>${w.rank?`<span class="mute small">#${w.rank} most common</span>`:''}<span class="grow"></span><button class="x" data-a="dclose" aria-label="Close">${ic('x')}</button></div>
   <div style="text-align:center;display:grid;gap:6px;justify-items:center"><div class="he" style="font-size:56px;font-weight:700;line-height:1.15">${esc(w.he)}</div>${w.tr?`<div class="mute"><i>${esc(w.tr)}</i></div>`:''}${spkBtnD(unv(w))}${unv(w)!==w.he?`<div class="mute small">Written without niqqud: <span class="he">${esc(unv(w))}</span></div>`:''}<div style="font-size:24px;font-weight:700">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>
+  ${masteryHtml(w)}
   ${hookHtml(w)}
   <div class="two"><button class="btn" data-a="dprac">${ic('play')} Practise now</button><button class="btn ghost" data-a="dedit">${ic('edit')} Edit</button></div>
-  ${w.c.ph!=='new'?`<div class="card" style="display:grid;gap:10px"><div class="row"><span class="grow">Chance you'd remember it now</span><b>${Math.round(r*100)}%</b></div><div class="gauge"><i style="width:${Math.round(r*100)}%"></i></div><dl class="kv"><dt>Comes back</dt><dd>${w.c.due<=t?'Now':esc(rel(w.c.due))}</dd><dt>Memory lasts about</dt><dd>${w.c.S<1?'less than a day':Math.round(w.c.S)+' days'}</dd><dt>Reviews</dt><dd>${w.c.reps}</dd><dt>Forgotten</dt><dd>${w.c.lapses} ${w.c.lapses===1?'time':'times'}</dd><dt>Used in real life</dt><dd>${w.uses} ${w.uses===1?'time':'times'}</dd><dt>Niqqud</dt><dd>${showNiq(w)?'Shown while it’s new':'Faded: you read it like a native'}</dd></dl></div>`:'<p class="mute" style="margin:0">New: you\'ll meet it in a coming session.</p>'}
+  ${w.c.ph!=='new'?`<div class="card" style="display:grid;gap:10px"><div class="row"><span class="grow">Chance you'd remember it now</span><b>${Math.round(r*100)}%</b></div><div class="gauge"><i style="width:${Math.round(r*100)}%"></i></div><dl class="kv"><dt>Comes back</dt><dd>${w.c.due<=t?'Now':esc(rel(w.c.due))}</dd><dt>Memory lasts about</dt><dd>${w.c.S<1?'less than a day':Math.round(w.c.S)+' days'}</dd><dt>Reviews</dt><dd>${w.c.reps}</dd><dt>Forgotten</dt><dd>${w.c.lapses} ${w.c.lapses===1?'time':'times'}</dd><dt>Used in real life</dt><dd>${w.uses} ${w.uses===1?'time':'times'}</dd><dt>Niqqud</dt><dd>${showNiq(w)?'Shown while it’s new':'Faded: you read it like a native'}</dd></dl></div>`:`<p class="mute" style="margin:0">${w.m.s?'Sorted as new: you\'ll meet it in order.':'Not started: you\'ll meet it in order, or sort it now.'}</p>`}
   ${exs.length?`<h3 class="t">Examples</h3>${exs.map(([he,en])=>`<div class="ex"><div class="he">${esc(he)}</div>${en?`<div class="mute small">${esc(en)}</div>`:''}</div>`).join('')}`:''}
   <div class="two"><button class="btn ghost" data-a="dclaude">Ask Claude for examples</button><button class="btn ghost" data-a="dhook">Ask Claude for a memory hook</button></div>
-  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-a="dpause">${w.hidden?'Resume this word':'Pause this word'}</button>${w.c.ph!=='new'?'<button class="btn ghost" data-a="dreset">Start this word over</button>':''}${w.own?'<button class="btn ghost" style="color:var(--red)" data-a="ddel">Delete</button>':''}</div>
-  <p class="mute small" style="margin:0">${w.own?'From your practice.':'From the '+esc((PACKS.find(p=>p.id===w.pack)||{}).t||'starter')+' pack.'}</p></div>`;
+  <div class="row" style="flex-wrap:wrap">${m==='knew'?'<button class="btn ghost" data-a="dunknew">I don’t really know it</button>':m!=='mastered'?'<button class="btn ghost" data-a="dknew">I already know it</button>':''}<button class="btn ghost" data-a="dpause">${w.hidden?'Resume this word':'Pause this word'}</button>${w.c.ph!=='new'?'<button class="btn ghost" data-a="dreset">Start this word over</button>':''}${w.own?'<button class="btn ghost" style="color:var(--red)" data-a="ddel">Delete</button>':''}</div>
+  <p class="mute small" style="margin:0">${w.own?'From your practice.':w.pack==='top'?'From the 4,000 most common words.':'From the '+esc((PACKS.find(p=>p.id===w.pack)||{}).t||'starter')+' pack.'}${w.pos?' · '+esc(w.pos):''}</p></div>`;
   dr.hidden=false;dr.dataset.id=id;document.body.style.overflow='hidden';
   dr.querySelector('[data-a=dclose]').focus();
+}
+function masteryHtml(w){
+  const st=mstate(w),fd=n=>new Date(dayOf(n)).toLocaleDateString([], {day:'numeric',month:'short'});
+  if(st==='knew')return`<div class="card mcard"><h3 class="t">Mastered <span>you knew it</span></h3><p class="mute small" style="margin:6px 0 0">It comes back ${esc(rel(w.c.due))} for one quick check. Miss it then, and it goes back to learning.</p></div>`;
+  const set=checkSet(w);
+  const li=(on,txt)=>`<li class="${on?'on':''}"><span class="b">${on?ic('check'):''}</span><span>${txt}</span></li>`;
+  const rows=[0,1,2].map(i=>set[i]?li(true,`${KNAME[set[i][1]]} · ${fd(set[i][0])}`):li(false,['Right on a first day','Right on a second day, in a different kind of question','Right on a third day, in yet another kind'][i])).join('');
+  const use=w.m.u?li(true,`Used in a sentence · ${fd(w.m.u)}`):li(false,'Use it in a sentence: a gap-fill question, your own sentence, or a mission');
+  const head=st==='mastered'?`Mastered <span>${new Date(w.m.at).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})}</span>`:w.m.lost?'Slipped <span>right on another day restores it</span>':`Mastery <span>${set.length+(w.m.u?1:0)} of 4 steps</span>`;
+  return`<div class="card mcard"><h3 class="t">${head}</h3><ul class="steps">${rows}${use}</ul></div>`;
 }
 const spkBtnD=t=>heVoice?`<button class="spk" data-a="dsay" data-t="${esc(t)}" aria-label="Say it">${ic('spk')}</button>`:'';
 function closeWord(){dr.hidden=true;dr.innerHTML='';document.body.style.overflow=''}
@@ -1369,7 +1623,9 @@ dr.addEventListener('click',async e=>{
   else if(a==='dhook')await copy(hookPrompt(w),b);
   else if(a==='dprac'){closeWord();openSession('words',[w.id])}
   else if(a==='dpause'){w.hidden=!w.hidden;saveWord(w);openWord(w.id);render()}
-  else if(a==='dreset'){w.c=NEWCARD();saveWord(w);openWord(w.id);render();toast('This word starts over.')}
+  else if(a==='dreset'){w.c=NEWCARD();w.m=MNEW();w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('This word starts over.')}
+  else if(a==='dknew'){markKnew(w);openWord(w.id);render();toast('Mastered: you already knew it.')}
+  else if(a==='dunknew'){w.m.knew=0;w.m.at=0;w.m.s=1;if(!w.m.e.length)w.c=NEWCARD();else w.c={...w.c,due:now()};w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('Back in your lessons.')}
   else if(a==='ddel'){
     const snap={...w,c:{...w.c}};W=W.filter(x=>x!==w);put(w.id);saveLocal();closeWord();render();
     toast('Word deleted.',()=>{W.push(snap);saveWord(snap);render()});
@@ -1446,11 +1702,12 @@ function parse(text){
   return{words:out,skipped};
 }
 function hash(s){let h=5381;for(const ch of s)h=((h<<5)+h+ch.codePointAt(0))>>>0;return h.toString(36)}
-const existing=it=>W.find(w=>wkey(w)===keyOf(it.plain||it.he));
+const existing=it=>{const k=keyOf(it.plain||it.he);return W.find(w=>!w.alias&&w.own&&wkey(w)===k)||W.find(w=>!w.alias&&wkey(w)===k)};
 function addItems(items,tag){
   let added=0,dup=0;const t=now();
   items.forEach((it,i)=>{
     const ex=existing(it);
+    if(ex&&!ex.hidden&&!ex.own&&ex.c.ph==='new'&&ex.rank){ex.own=true;ex.pack=null;ex.added=t-i;if(it.hook&&!ex.hook)ex.hook=it.hook;if(it.ex&&!ex.ex){ex.ex=it.ex;ex.exEn=it.exEn||''}if(tag&&!ex.tags.includes(tag))ex.tags.push(tag);saveWord(ex);added++;return}
     if(ex&&!ex.hidden&&(packOn(ex)||ex.c.ph!=='new')){if(it.hook&&!ex.hook){ex.hook=it.hook;saveWord(ex)}dup++;return}
     if(ex){ex.hidden=false;if(!packOn(ex)){ex.own=true;ex.pack=null;ex.added=t-i}if(tag&&!ex.tags.includes(tag))ex.tags.push(tag);saveWord(ex);added++;return}
     let id='c'+hash(keyOf(it.plain||it.he));while(byId(id))id+='x';
@@ -1464,7 +1721,7 @@ let prevT=null;
 function paintPreview(){
   const v=$('#paste').value;
   if(!v.trim()){$('#preview').innerHTML='';$('#addbtn').disabled=true;$('#addbtn').textContent='Add words';return}
-  const r=parse(v),fresh=r.words.filter(it=>{const e=existing(it);return!e||e.hidden||(!packOn(e)&&e.c.ph==='new')});
+  const r=parse(v),fresh=r.words.filter(it=>{const e=existing(it);return!e||e.hidden||(e.c.ph==='new'&&(!packOn(e)||(e.rank&&!e.own)))});
   $('#preview').innerHTML=(r.words.length?`<p class="small" style="margin:0 0 8px"><b>${fresh.length} new</b>${r.words.length-fresh.length?` · ${r.words.length-fresh.length} already in your list`:''}</p><div class="prev">${r.words.map(it=>`<div class="${fresh.includes(it)?'':'dup'}"><span><b style="font-weight:500">${esc(it.en)}</b>${it.tr?` <span class="mute small"><i>${esc(it.tr)}</i></span>`:''}${it.ex?' <span class="mute small">· example</span>':''}</span><span class="he">${esc(it.he)}</span></div>`).join('')}</div>`:'<p class="mute small" style="margin:0">No words found yet. Each line needs Hebrew and a meaning.</p>')+(r.skipped.length?`<p class="small" style="margin:8px 0 0;color:var(--red)">${r.skipped.length} ${r.skipped.length===1?'line has':'lines have'} Hebrew but no meaning I could read. Add “– meaning”.</p>`:'');
   $('#addbtn').disabled=!fresh.length;
   $('#addbtn').textContent=fresh.length>1?`Add ${fresh.length} words`:'Add word';
@@ -1495,17 +1752,25 @@ $('#copyp').addEventListener('click',e=>copy($('#cprompt').textContent,e.current
 /* progress */
 const SRC={session:'Quick sessions',situation:'Situations',extra:'Extra practice',widget:'Lock-screen widget',notification:'Pop quizzes',mission:'Real-life missions'};
 function paintProgress(){
-  const c=counts(),known=c.known,st=streak(),ret=retention30(),today=(DAYS[dayKey(now())]||{n:0}).n,uses=W.reduce((a,w)=>a+w.uses,0);
-  const kHist=[];let lastK=0;
-  for(let i=29;i>=0;i--){const d=DAYS[dayKey(now()-i*DAY)];if(d&&d.k)lastK=d.k;kHist.push(i===0?known:lastK)}
-  const pace=(kHist[29]-kHist[15])/14,left=S.goal-known;
-  const paceTxt=left<=0?'Goal reached. Raise it in Settings!':pace>0.05?'At this pace: '+new Date(now()+Math.ceil(left/pace)*DAY).toLocaleDateString([], {month:'long',year:'numeric'}):'Keep practising for a few days to see your pace.';
-  const total=c.learning+c.young+c.known;
-  let h=`<h2 class="vt">Progress</h2><div class="goal"><div style="position:relative;width:96px;height:96px;flex:none">${ring(Math.min(known,S.goal),S.goal,96)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700">${Math.floor(known/S.goal*100)}%</div></div><div><div class="big">${known.toLocaleString()} known words</div><div style="opacity:.85">Goal: ${S.goal.toLocaleString()}, enough for most everyday conversations.</div><div style="color:var(--sun);font-weight:600;margin-top:4px">${paceTxt}</div></div></div>`;
+  const gs=goalStats(),st=streak(),ret=retention30(),today=(DAYS[dayKey(now())]||{n:0}).n,uses=W.reduce((a,w)=>a+(w.alias?0:w.uses),0);
+  const kHist=[],eHist=[];let lm=0,le=0;
+  for(let i=29;i>=0;i--){const d=DAYS[dayKey(now()-i*DAY)];if(d&&(d.m||d.e||d.n)){lm=d.m;le=d.e}kHist.push(i===0?masteredCount():lm);eHist.push(i===0?masteredCount(true):le)}
+  const pace=(eHist[29]-eHist[15])/14,left=gs.top-gs.done,notStarted=gs.unsorted+gs.learn;
+  const fmtM=d=>new Date(now()+d*DAY).toLocaleDateString([], {month:'long',year:'numeric'});
+  // A new word takes 1–2 weeks to master, so the pace only means something after two weeks of practice.
+  let practised=0;for(let i=0;i<30;i++)if((DAYS[dayKey(now()-i*DAY)]||{n:0}).n>0)practised++;
+  const paceTxt=!gs.top?'':left<=0?'Every word mastered!':practised>=14&&pace>0.05?`At your pace, ${pace.toFixed(1)} mastered a day: all of them by ${fmtM(Math.ceil(left/pace))}.`:gs.unsorted>gs.top/2?'Sort the list first: words you already know count right away.':`New words take 1–2 weeks to master. Your pace shows after 2 weeks of practice (${practised} so far).`;
+  const meetTxt=notStarted&&S.newPerDay?`At ${S.newPerDay} new words a day, you'll have started all ${notStarted.toLocaleString()} left by ${fmtM(Math.ceil(notStarted/S.newPerDay))}${gs.unsorted?', sooner once you sort them':''}.`:'';
+  const pct=gs.top?gs.done/gs.top*100:0;
+  const lw=active().filter(w=>mstate(w)==='learning'),byN=[0,0,0,0];let needS=0;
+  for(const w of lw){const n=ck(w);byN[n]++;if(n>=3&&!w.m.u)needS++}
+  let h=`<h2 class="vt">Progress</h2><div class="goal"><div style="position:relative;width:96px;height:96px;flex:none">${ring(gs.done,gs.top||1,96)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700">${pct>0&&pct<10?pct.toFixed(1):Math.floor(pct)}%</div></div><div><div class="big">${gs.done.toLocaleString()} mastered</div><div style="opacity:.85">of the ${gs.top.toLocaleString()} most common words: ${gs.m.toLocaleString()} learned here, ${gs.k.toLocaleString()} you already knew.${gs.own?` Plus ${gs.ownM} of your ${gs.own} own words.`:''}</div>${paceTxt?`<div style="color:var(--sun);font-weight:600;margin-top:6px">${esc(paceTxt)}</div>`:''}${meetTxt?`<div style="opacity:.85;margin-top:4px" class="small">${esc(meetTxt)}</div>`:''}</div></div>`;
   h+=`<div class="tiles"><div class="tile"><b>${st}</b><span>day streak</span></div><div class="tile"><b>${ret===null?'–':Math.round(ret*100)+'%'}</b><span>remembered when asked (30 days)</span></div><div class="tile"><b>${today}</b><span>answers today</span></div><div class="tile"><b>${uses}</b><span>times used in real life</span></div></div>`;
-  h+=`<div class="card"><h3 class="t">Words by stage <span>${total} started · ${c.new} new waiting</span></h3>${total?`<div class="stage" style="margin-top:12px" role="img" aria-label="Learning ${c.learning}, young ${c.young}, known ${c.known}">${[['learning',c.learning],['young',c.young],['known',c.known]].filter(x=>x[1]).map(([k,n])=>`<i style="width:${n/total*100}%;background:${MCOL[k]}" title="${MLABEL[k]} ${n}"></i>`).join('')}</div><div class="legend"><span><i style="background:var(--s1)"></i>Learning ${c.learning}</span><span><i style="background:var(--s2)"></i>Young ${c.young}</span><span><i style="background:var(--s3)"></i>Known ${c.known}</span></div>`:'<p class="mute">Your first answers will show up here.</p>'}
-  <p class="mute small" style="margin:10px 0 0">Words move from learning to young to known as the gaps between reviews grow. Known means you'd still remember it after 3 weeks.</p>
-  ${kHist.some(x=>x)?`<svg class="known-chart" id="kchart" role="img" aria-label="Known words over the last 30 days, from ${kHist[0]} to ${known}"></svg>`:''}</div>`;
+  const segs=[['knew',gs.k,'Knew it'],['mastered',gs.m,'Mastered'],['learning',gs.l,'Learning'],['new',notStarted,'Not started']];
+  h+=`<div class="card"><h3 class="t">The ${gs.top.toLocaleString()} words <span>${gs.unsorted.toLocaleString()} not sorted yet</span></h3><div class="stage" style="margin-top:12px" role="img" aria-label="${segs.map(x=>x[2]+' '+x[1]).join(', ')}">${segs.filter(x=>x[1]).map(([k,n,l])=>`<i style="width:${n/Math.max(1,gs.top)*100}%;background:${MCOL[k]}" title="${l} ${n}"></i>`).join('')}</div><div class="legend">${segs.map(([k,n,l])=>`<span><i style="background:${MCOL[k]}"></i>${l} ${n.toLocaleString()}</span>`).join('')}</div>
+  ${lw.length?`<div class="mrows"><div><span>Right on 1 day</span><b>${byN[1]}</b></div><div><span>Right on 2 days</span><b>${byN[2]}</b></div><div><span>3 days, needs a sentence</span><b>${needS}</b></div><div><span>Met, not right yet</span><b>${byN[0]}</b></div></div>`:''}
+  <p class="mute small" style="margin:10px 0 0">Mastered means right in 3 different kinds of question on 3 different days, and used in a sentence; or you already knew it. Miss a mastered word later and it slips until you get it right on another day.</p>
+  ${kHist.some(x=>x)?`<svg class="known-chart" id="kchart" role="img" aria-label="Mastered words over the last 30 days, from ${kHist[0]} to ${kHist[29]}"></svg>`:''}</div>`;
   // Heatmap: 17 weeks, a column per week (Sunday on top), today in the last column.
   const weeks=Math.max(12,Math.min(52,Math.floor(((progW||700)-40)/17))),t0=startOfDay(now()),pad=new Date(t0).getDay(),N=weeks*7,cells=[];
   for(let i=0;i<N;i++){const t=t0+(i-(N-1)+(6-pad))*DAY;cells.push([t,t>t0?-1:(DAYS[dayKey(t)]||{n:0}).n])}
@@ -1533,7 +1798,7 @@ function drawKnown(hist){
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   svg.innerHTML=ticks.map(v=>`<line x1="${p.l}" x2="${w-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${p.l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`).join('')
     +`<polygon points="${p.l},${y(0)} ${pts} ${x(hist.length-1)},${y(0)}" fill="var(--s3)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>`
-    +`<circle cx="${x(hist.length-1)}" cy="${y(hist[hist.length-1])}" r="4" fill="var(--s3)"/><text x="${p.l}" y="${h-4}" font-size="12" fill="var(--mute)">30 days ago</text><text x="${w-p.r}" y="${h-4}" font-size="12" fill="var(--mute)" text-anchor="end">Known words today: ${hist[hist.length-1]}</text>`;
+    +`<circle cx="${x(hist.length-1)}" cy="${y(hist[hist.length-1])}" r="4" fill="var(--s3)"/><text x="${p.l}" y="${h-4}" font-size="12" fill="var(--mute)">30 days ago</text><text x="${w-p.r}" y="${h-4}" font-size="12" fill="var(--mute)" text-anchor="end">All mastered words, yours included: ${hist[hist.length-1]}</text>`;
 }
 let progW=0;const progRO=new ResizeObserver(()=>{const w=$('#v-progress').clientWidth;if(w&&w!==progW&&!$('#v-progress').hidden){progW=w;paintProgress()}});progRO.observe($('#v-progress'));
 $('#v-progress').addEventListener('click',e=>{const b=e.target.closest('[data-a=hardgo]');if(b)openSession('words',b.dataset.ids.split(','))});
@@ -1545,16 +1810,16 @@ function paintSetup(){
   <label class="f">New words a day ${sel('s-new',[3,5,8,10,15,20,30].map(n=>[n,n]),S.newPerDay)}</label>
   <label class="f">Quick session length ${sel('s-secs',[20,30,45,60,90,120].map(n=>[n,n+' seconds']),S.secs)}</label>
   <label class="f">Remember target ${sel('s-ret',[[0.85,'85%: fewer reviews'],[0.9,'90%: balanced'],[0.95,'95%: more reviews']],S.ret)}</label>
-  <label class="f">Goal ${sel('s-goal',[500,1000,2000,3000,4000,6000,8000].map(n=>[n,n.toLocaleString()+' known words']),S.goal)}</label>
   <label class="f">Rest day (keeps your streak) ${sel('s-rest',[['','None'],...[0,1,2,3,4,5,6].map(d=>[d,new Date(2024,0,7+d).toLocaleDateString([], {weekday:'long'})])],S.rest===null?'':S.rest)}</label>
-  <p class="mute small" style="margin:0">Each new word adds about 5 short reviews over the next weeks.</p></div>
+  <p class="mute small" style="margin:0">Each new word adds about 5 short reviews over the next weeks. More than 15 a day piles up reviews fast.</p>
+  <button class="btn ghost" id="s-sort">Sort the 4,000: mark the words you know</button></div>
   <div class="card" style="display:grid;gap:14px"><h3 class="t">Questions</h3>
   <label class="f">Niqqud fades after ${sel('s-fade',[[100000,'Never'],[3,'3 days of memory'],[7,'1 week of memory'],[21,'3 weeks of memory']],S.fade)}</label>
   <label class="row"><input type="checkbox" id="s-typing" ${S.typing?'checked':''} style="width:22px;height:22px"> Typing questions (on-screen Hebrew keyboard)</label>
   <label class="row"><input type="checkbox" id="s-listen" ${S.listen?'checked':''} style="width:22px;height:22px" ${heVoice?'':'disabled'}> Listening questions${heVoice?'':' (no Hebrew voice in this browser)'}</label>
   <label class="row"><input type="checkbox" id="s-speak" ${S.speak?'checked':''} style="width:22px;height:22px"> Speaking questions: say the word out loud${SR?'':' (you check yourself here)'}</label>
   <p class="mute small" style="margin:0">Israelis write without niqqud. It shows while a word is new, then fades so you learn to read the real thing.</p></div>
-  <div class="card" style="display:grid;gap:10px"><h3 class="t">Starter packs</h3><p class="mute small" style="margin:0">Your own words always come before pack words.</p>
+  <div class="card" style="display:grid;gap:10px"><h3 class="t">Situation phrases</h3><p class="mute small" style="margin:0">Everyday phrases for places, mixed in with the 4,000: one after every four new words. Your own words always come first.</p>
   ${PACKS.map(p=>`<label class="row"><input type="checkbox" data-pack="${p.id}" ${S.packs.includes(p.id)?'checked':''} style="width:22px;height:22px"><span class="grow">${esc(p.t)} <span class="mute small">· ${p.w.length} words</span></span><span class="he mute">${esc(p.h)}</span></label>`).join('')}</div>
   <div class="card" style="display:grid;gap:12px" id="remindcard"><h3 class="t">Reminders</h3><p class="mute small" style="margin:0">Short quizzes spread over the day beat one long session. Pick your moments and your phone's calendar will nudge you, every day.</p>
   <div class="times">${REMIND.map(([t,l])=>`<label><input type="checkbox" data-time="${t}" ${S.remind.includes(t)?'checked':''}>${l} <span class="mute small">${fmtTime(t)}</span></label>`).join('')}</div>
@@ -1563,7 +1828,8 @@ function paintSetup(){
   <div class="card" style="display:grid;gap:10px"><h3 class="t">Your data</h3><p class="mute small" style="margin:0">${W.filter(w=>w.own).length} of your own words, ${Object.values(DAYS).reduce((a,d)=>a+d.n,0)} answers saved. ${esc($('#store').textContent)}</p>
   <p class="mute small" style="margin:0">A backup file moves your words and progress to another phone or browser, or keeps them safe.</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-backup">Save a backup</button><button class="btn ghost" id="s-restore">Restore a backup</button><input type="file" id="s-file" accept="application/json,.json" hidden></div>
-  <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div></div>`;
+  <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div></div>
+  <div class="card" style="display:grid;gap:6px"><h3 class="t">Where the words come from</h3><p class="mute small" style="margin:0">The 4,000 most common words are ranked by how often they're used in Hebrew film and TV subtitles (OpenSubtitles, via the FrequencyWords list, CC BY-SA 4.0), grouped by dictionary form with the Universal Dependencies Hebrew treebanks, with meanings from Wiktionary (CC BY-SA). Example sentences come from Tatoeba (CC BY 2.0 FR).</p></div>`;
 }
 $('#v-setup').addEventListener('change',e=>{
   const t=e.target;
@@ -1624,11 +1890,12 @@ async function restoreBackup(file){
   if(m.META&&typeof m.META==='object')META=sanMeta(m.META);
   if(m.DAYS&&typeof m.DAYS==='object')for(const [k,v] of Object.entries(sanDays(m.DAYS))){const l=DAYS[k];if(!l||v.n>l.n)DAYS[k]=v}
   for(const [id,b] of Object.entries(m.W)){const w=applyBody(id,b);if(w){w.at=t;w.migrated=null;put(w.id);n++}}
-  saveMeta();saveDays();saveLocal();refreshMissions();render();
+  linkTop();saveMeta();saveDays();saveLocal();refreshMissions();render();
   toast(`Restored ${n} ${n===1?'word':'words'} and your progress.`);
 }
 let resetArm=null;
 $('#v-setup').addEventListener('click',e=>{
+  if(e.target.closest('#s-sort')){openSort();return}
   if(e.target.closest('#s-backup')){saveBackup();return}
   if(e.target.closest('#s-restore')){$('#s-file').click();return}
   if(e.target.closest('#s-ics')){
@@ -1642,7 +1909,7 @@ $('#v-setup').addEventListener('click',e=>{
   const b=e.target.closest('#s-reset');if(!b)return;
   if(!resetArm){b.textContent='Tap again to erase all progress';resetArm=setTimeout(()=>{resetArm=null;b.textContent='Start over'},4000);return}
   clearTimeout(resetArm);resetArm=null;
-  for(const w of W)if(w.c.ph!=='new'||w.hidden||w.uses){w.c=NEWCARD();w.hidden=false;w.uses=0;saveWord(w)}
+  for(const w of W)if(w.c.ph!=='new'||w.hidden||w.uses||w.at){w.c=NEWCARD();w.m=MNEW();w._ck=undefined;w.hidden=false;w.uses=0;saveWord(w)}
   DAYS={};META={missions:[],mday:'',intro:{}};saveDays();saveMeta();render();toast('Progress erased. Your own words are still here.');
 });
 
@@ -1674,7 +1941,7 @@ function toast(msg,undo){
 }
 
 function start(data){
-  loadLocal();
+  loadLocal();linkTop();
   refreshMissions();
   if(data&&typeof data.draft==='string'&&data.draft){$('#paste').value=data.draft;paintPreview()}
   paintClock();route();showStore();
@@ -1692,7 +1959,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,makeQ,paintQ,openSession,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions};
+if(/[?&]test\b/.test(location.search))window.__ht={W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }
