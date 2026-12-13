@@ -1,0 +1,15 @@
+[package]
+name = "hebrew-core"
+version = "0.1.0"
+edition = "2021"
+description = "The Hebrew trainer's engine in Rust: memory scheduling (FSRS-4.5), the mastery rule, the 4,000-word list, sorting and saving. Reads and writes the same files as the iPhone app."
+license = "MIT"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1

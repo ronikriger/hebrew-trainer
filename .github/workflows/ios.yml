@@ -25,6 +25,16 @@ jobs:
         working-directory: Packages/HebrewCore
         run: swift test
 
+  rust-tests:
+    # The Rust port of the engine must give the same answers as the Swift one.
+    name: Rust engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run hebrew-core tests (rules, and every answer compared with Swift)
+        working-directory: rust/hebrew-core
+        run: cargo test --release
+
   build:
     name: Build app and widgets
     runs-on: macos-15
