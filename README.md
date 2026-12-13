@@ -103,8 +103,10 @@ web/                        The phone web app (GitHub Pages)
   manifest.webmanifest, sw.js, icons/   Home Screen install and offline support
 project.yml                 XcodeGen spec (the .xcodeproj is generated from it)
 HebrewTrainer.xcodeproj     Ready to open in Xcode
-Packages/HebrewCore/        All the learning logic, pure Swift, with 45 unit tests
+Packages/HebrewCore/        All the learning logic, pure Swift, with 72 unit tests
   FSRS.swift, Scheduler.swift   Memory model and review timing
+  Mastery.swift, WordList.swift Your mastery rule, sorting, and the 4,000 words
+  Store.swift                   Saving: progress only, every answer appended
   QuizEngine.swift              Question ladder, distractors, grading, speaking
   Session.swift                 30-second sessions; missed words come back
   Missions.swift                Situations, missions, starter packs
@@ -115,6 +117,7 @@ Packages/HebrewCore/        All the learning logic, pure Swift, with 45 unit tes
 App/                        SwiftUI app (iOS 17+)
 Widgets/                    WidgetKit extension: lock-screen and home-screen widgets
 Shared/                     Code used by both: App Group storage, theme, widget intents
+rust/hebrew-core/           The same engine in Rust, checked answer for answer against Swift
 .github/workflows/          Web publishing, iPhone build, tests
 ```
 
@@ -128,7 +131,11 @@ cd Packages/HebrewCore
 swift test
 ```
 
-They cover the memory model, the question builder (speaking included), the importer, sessions, missions, streaks, notifications, storage, loading older saved data, and a 30-day simulation that keeps the daily review load reasonable.
+They cover the memory model, the mastery rule, sorting, the question builder (speaking included), the importer, sessions, missions, streaks, notifications, saving (including a phone that dies mid-save), loading older saved data, and a 30-day simulation that keeps the daily review load reasonable. `swift test -c release --filter SpeedTests` prints timings.
+
+### The engine in Rust
+
+[`rust/hebrew-core`](rust/hebrew-core) is the same engine rewritten in Rust, with the Swift and Rust code side by side in its README. It replays 40 days of practice and matches Swift on every one of 1,002 answers, and each engine opens the other's save files. It's 4 to over 100 times faster, but the Swift app already responds in under 40 ms, so the app stays on Swift for now.
 
 ## Word list sources
 
@@ -141,7 +148,8 @@ They cover the memory model, the question builder (speaking included), the impor
 
 ## Status
 
-- `HebrewCore` builds and its 45 tests pass.
+- `HebrewCore` builds and its 72 tests pass. The Rust engine's tests pass too, on every push.
+- The iPhone app, with the 4,000 words, the mastery rule and sorting, compiles with Xcode on GitHub's Mac. It hasn't run on a real iPhone yet.
 - The web app was tested on an emulated iPhone 13 and on desktop:
   - every question type, including speaking with the self-check;
   - adding words with memory hooks;
@@ -152,4 +160,4 @@ They cover the memory model, the question builder (speaking included), the impor
   - dark mode;
   - five simulated days of learning, sorting and mastery, with a reload in between;
   - sync between a phone and a computer against a stand-in for GitHub: connecting, working on both at once, offline changes, restarting while offline, deleting a word. The real GitHub calls are made only from your devices.
-- The SwiftUI and WidgetKit code passes a syntax check. The "iPhone app" workflow compiles it with Xcode on every push; check the **Actions** tab for the result.
+- Speed, on a simulated phone with the CPU slowed 4× and 1,800 words started: every tap under 40 ms, opening about 0.3 s.
