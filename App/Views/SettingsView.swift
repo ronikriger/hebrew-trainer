@@ -12,6 +12,11 @@ struct SettingsView: View {
     @State private var backup: BackupDocument? = nil
     @State private var importError: String? = nil
     @State private var speechRate = 0.42
+    @State private var syncInput = ""
+    @State private var syncMessage: String? = nil
+    @State private var connecting = false
+    @State private var pasting = false
+    @State private var pasteText = ""
 
     var body: some View {
         NavigationStack {
@@ -21,6 +26,7 @@ struct SettingsView: View {
                 packsSection
                 displaySection
                 widgetSection
+                syncSection
                 dataSection
                 aboutSection
             }
@@ -37,6 +43,13 @@ struct SettingsView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(importError ?? "")
+            }
+            .alert("Paste progress", isPresented: $pasting) {
+                TextField("Paste the copied progress here", text: $pasteText)
+                Button("Restore") { if !pasteProgress(pasteText) { importError = "That isn't progress copied from this app." } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Copy it in the web app (Settings › Copy progress), then paste it here. Each word keeps its newer copy.")
             }
             .confirmationDialog("Start all words over?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Reset all progress", role: .destructive) {
@@ -197,6 +210,84 @@ struct SettingsView: View {
         }
     }
 
+    private var syncSection: some View {
+        Section {
+            if model.sync.isOn {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: syncIcon).foregroundStyle(syncOK ? Theme.sea : .orange)
+                    Text(model.sync.statusText)
+                }
+                Button {
+                    Task { await model.sync.syncNow() }
+                } label: {
+                    Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(model.sync.status == .syncing)
+                Button {
+                    UIPasteboard.general.string = model.sync.codeForAnotherDevice
+                    model.flash("Code copied. Paste it in Settings on your other device.")
+                } label: {
+                    Label("Copy code for another device", systemImage: "key")
+                }
+                Button(role: .destructive) {
+                    model.sync.disconnect()
+                    model.flash("Sync is off on this iPhone. Your progress stays here.")
+                } label: {
+                    Label("Turn off sync on this iPhone", systemImage: "icloud.slash")
+                }
+            } else {
+                Link(destination: URL(string: "https://github.com/settings/tokens/new?scopes=gist&description=Hebrew%20trainer%20sync")!) {
+                    Label("Make a GitHub token", systemImage: "arrow.up.forward.square")
+                }
+                SecureField("Paste the token, or a code from another device", text: $syncInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button {
+                    connecting = true
+                    syncMessage = nil
+                    Task {
+                        syncMessage = await model.sync.connect(syncInput)
+                        if model.sync.isOn { syncInput = "" }
+                        connecting = false
+                    }
+                } label: {
+                    HStack {
+                        Text("Turn on sync")
+                        if connecting { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(syncInput.trimmingCharacters(in: .whitespaces).isEmpty || connecting)
+                if let syncMessage {
+                    Text(syncMessage).font(.footnote).foregroundStyle(.red)
+                }
+            }
+        } header: {
+            Text("Sync with your phone's browser and computer")
+        } footer: {
+            if model.sync.isOn {
+                Text("Your progress goes to a private file on your GitHub that only you can see. The web app on your phone and computer uses the same file, so practice anywhere counts everywhere.")
+            } else {
+                Text("On GitHub's page only “gist” is ticked. Set Expiration to No expiration, tap Generate token, copy it and paste it here. If sync is already on in the web app, paste the code from its Copy code for another device instead.")
+            }
+        }
+    }
+
+    private var syncOK: Bool {
+        switch model.sync.status {
+        case .synced, .syncing: return true
+        default: return false
+        }
+    }
+
+    private var syncIcon: String {
+        switch model.sync.status {
+        case .synced: return "checkmark.icloud"
+        case .syncing: return "arrow.triangle.2.circlepath.icloud"
+        case .offline: return "icloud.slash"
+        default: return "exclamationmark.icloud"
+        }
+    }
+
     private var dataSection: some View {
         Section {
             Button {
@@ -210,6 +301,19 @@ struct SettingsView: View {
             } label: {
                 Label("Restore from a backup", systemImage: "square.and.arrow.down")
             }
+            Button {
+                UIPasteboard.general.string = model.sync.progressText(model.library)
+                model.flash("Copied. In the web app, open Settings › Paste progress.")
+            } label: {
+                Label("Copy progress", systemImage: "doc.on.doc")
+            }
+            Button {
+                if let text = UIPasteboard.general.string, pasteProgress(text) { return }
+                pasteText = ""
+                pasting = true
+            } label: {
+                Label("Paste progress", systemImage: "doc.on.clipboard")
+            }
             Button(role: .destructive) {
                 confirmReset = true
             } label: {
@@ -218,7 +322,9 @@ struct SettingsView: View {
         } header: {
             Text("Your data")
         } footer: {
-            Text("Everything stays on this iPhone. Nothing is sent anywhere. \(model.library.words.count) words, \(model.library.logs.count) answers saved.")
+            Text(model.sync.isOn
+                 ? "Saved on this iPhone as you go, and synced to your GitHub. \(model.library.words.count) words, \(model.library.logs.count) answers here."
+                 : "Saved on this iPhone as you go; nothing is sent anywhere. Copy progress and Paste progress move it to and from the web app without sync. \(model.library.words.count) words, \(model.library.logs.count) answers saved.")
         }
     }
 
@@ -246,16 +352,29 @@ struct SettingsView: View {
         return Calendar.current.date(from: c)!.formatted(date: .omitted, time: .shortened)
     }
 
+    /// Progress copied from the web app or another iPhone: merged, each word keeping its newer copy.
+    private func pasteProgress(_ text: String) -> Bool {
+        guard let n = model.sync.merge(progress: text, into: model) else { return false }
+        model.flash(n == 0 ? "Nothing new: this iPhone already has it all." : "Progress added: \(n) changes.")
+        return true
+    }
+
     private func restore(_ result: Result<URL, Error>) {
         do {
             let url = try result.get()
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let lib = try LibraryStore.restore(from: Data(contentsOf: url))
-            model.mutate { $0 = lib }
-            model.flash("Restored \(lib.words.count) words")
+            let data = try Data(contentsOf: url)
+            if let lib = try? LibraryStore.restore(from: data) {
+                model.mutate { $0 = lib }
+                model.flash("Restored \(lib.words.count) words")
+            } else if pasteProgress(String(decoding: data, as: UTF8.self)) {
+                // A backup saved by the web app.
+            } else {
+                importError = "That file isn't a Hebrew Trainer backup."
+            }
         } catch {
-            importError = "That file isn't a Hebrew Trainer backup."
+            importError = "That file couldn't be opened."
         }
     }
 }

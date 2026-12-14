@@ -137,10 +137,25 @@ final class WebSyncTests: XCTestCase {
         let before = sync.state.changed["t10"]
         sync.stamp(lib, now: t0.addingTimeInterval(10_000))
         XCTAssertEqual(sync.state.changed["t10"], before)
-        // A change that isn't an answer (hiding the word) is dated now.
+        // A change that isn't an answer (hiding the word) is dated now, once this device has synced.
+        sync.state.lastSync = 1
         lib.words[i].suspended = true
         sync.stamp(lib, now: t0.addingTimeInterval(20_000))
         XCTAssertEqual(sync.state.changed["t10"], WebFormat.ms(t0.addingTimeInterval(20_000)))
+    }
+
+    func testAJoiningDeviceDoesNotOutrankSyncedPractice() throws {
+        var sync = WebSync(), lib = freshLibrary()
+        let i = try XCTUnwrap(lib.index(of: "t1"))
+        lib.words[i].memoryHook = "set before sync was on"
+        let id = lib.words[i].id
+        sync.stamp(lib)
+        XCTAssertEqual(sync.state.changed[id], 1)
+        let m = try webFile()
+        sync.merge(m, into: &lib)
+        XCTAssertEqual(lib.words[i].card.reps, 1, "the practice synced from the web app is kept")
+        // Words only this device has still go up.
+        XCTAssertTrue(sync.remoteLacks(["app": "hebrew-trainer", "v": 2, "W": [String: Any]()], library: lib))
     }
 
     func testSendsAgainWhenTheOtherCopyLacksSomething() throws {

@@ -34,12 +34,15 @@ final class AppModel {
 
     let store = SharedStore.store
     let speech = Speech()
+    /// Sync with the web app and your other devices, when you've turned it on.
+    let sync = GistSync()
 
     init() {
         let lib = SharedStore.store.load()
         library = lib
         stats = lib.stats(at: Date(), scheduler: Scheduler(settings: lib.settings))
         mastery = lib.masteryStats()
+        sync.model = self
     }
 
     private func refreshNumbers() {
@@ -103,6 +106,7 @@ final class AppModel {
     }
 
     private func didChange() {
+        sync.noteChange()
         WidgetCenter.shared.reloadAllTimelines()
         Notifications.shared.rescheduleSoon(library: library)
     }
@@ -117,6 +121,7 @@ final class AppModel {
 
     func becameActive() {
         reload()
+        sync.appOpened()
         if let url = PendingRoute.take() { handle(url: url) }
         Notifications.shared.rescheduleSoon(library: library)
         WidgetCenter.shared.reloadAllTimelines()

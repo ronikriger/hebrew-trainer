@@ -64,7 +64,8 @@ enum JSONValue {
 public enum WebFormat {
     public static let fileName = "hebrew-trainer-progress.json"
 
-    static func ms(_ d: Date?) -> Double {
+    /// A time as the web app writes it: milliseconds since 1970 (0 for none).
+    public static func ms(_ d: Date?) -> Double {
         guard let d, d > Date(timeIntervalSince1970: 0) else { return 0 }
         return (d.timeIntervalSince1970 * 1000).rounded()
     }
@@ -346,7 +347,15 @@ public struct WebSync {
             // Dated by its latest answer when that explains the change, otherwise now.
             let activity = max(WebFormat.ms(w.card.lastReview), WebFormat.ms(w.mastery.knewAt), WebFormat.ms(w.mastery.masteredAt))
             let prev = state.changed[w.id] ?? 0
-            state.changed[w.id] = activity > prev ? min(activity, nowMs) : max(nowMs, prev + 1)
+            if activity > prev {
+                state.changed[w.id] = min(activity, nowMs)
+            } else if state.lastSync == 0 {
+                // Before this device's first sync, a change with no answer behind it (a hidden word,
+                // a hook) doesn't outrank practice already synced from your other devices.
+                state.changed[w.id] = max(prev, 1)
+            } else {
+                state.changed[w.id] = max(nowMs, prev + 1)
+            }
             state.prints[w.id] = fp
         }
         let own = Set(lib.words.lazy.filter(\.isOwn).map(\.id))

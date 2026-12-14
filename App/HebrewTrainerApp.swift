@@ -19,6 +19,8 @@ struct HebrewTrainerApp: App {
             if phase == .active { model.becameActive() }
             // Make sure the last answers are on disk before iOS suspends the app.
             if phase != .active { model.flush() }
+            // And sent to your other devices, if sync is on.
+            if phase == .background { model.sync.appHidden() }
         }
     }
 }
