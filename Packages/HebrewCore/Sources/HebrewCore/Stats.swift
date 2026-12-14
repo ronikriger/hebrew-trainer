@@ -55,7 +55,8 @@ public extension Library {
     /// Days in a row with at least one review. The rest weekday never breaks it,
     /// and today doesn't break it until it's over.
     func streak(at now: Date, calendar: Calendar = .current) -> Int {
-        let days = Set(MasteryDay.numbers(of: logs.lazy.map(\.date), calendar: calendar))
+        // Days with answers on any of your devices.
+        let days = Set(answersByDay(calendar: calendar).filter { $0.value > 0 }.keys)
         var day = calendar.startOfDay(for: now)
         var count = 0
         var number = MasteryDay.number(of: day, calendar: calendar)
@@ -95,8 +96,7 @@ public extension Library {
 
     /// Reviews per day for the last `days` days, oldest first.
     func heatmap(days: Int, at now: Date, calendar: Calendar = .current) -> [(date: Date, count: Int)] {
-        var counts: [Int: Int] = [:]
-        for n in MasteryDay.numbers(of: logs.lazy.map(\.date), calendar: calendar) { counts[n, default: 0] += 1 }
+        let counts = answersByDay(calendar: calendar)
         let start = calendar.startOfDay(for: now)
         let today = MasteryDay.number(of: start, calendar: calendar)
         return (0..<days).reversed().map { back in

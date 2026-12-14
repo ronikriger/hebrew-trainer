@@ -750,7 +750,7 @@ function loadLocal(){
       if(m.S&&typeof m.S==='object')Object.assign(S,sanS(m.S));
       if(m.META&&typeof m.META==='object')META=sanMeta(m.META);
       if(m.DAYS&&typeof m.DAYS==='object')DAYS=sanDays(m.DAYS);
-      metaAt=num(m.mAt,0);daysAt=num(m.dAt,0);dirtyAt=num(m.dirty,0);
+      metaAt=num(m.mAt,0);setAt=num(m.sAt,metaAt);daysAt=num(m.dAt,0);dirtyAt=num(m.dirty,0);
       if(m.DEL&&typeof m.DEL==='object')for(const [k,v] of Object.entries(m.DEL))if(typeof v==='number')DEL[k]=v;
       for(const [id,b] of Object.entries(m.W||{}))applyBody(id,b);
     }else{
@@ -790,7 +790,7 @@ function sanDays(o){
 }
 let localT=null,dirtyAt=0;
 // Every change is written to this device within a moment, and right away when the app is closed or hidden.
-function snapshot(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return{S,META,DAYS,W:m,mAt:metaAt,dAt:daysAt,DEL,dirty:dirtyAt}}
+function snapshot(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return{S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,dAt:daysAt,DEL,dirty:dirtyAt}}
 function writeLocal(){
   localT=null;
   const snap=snapshot();let ok=false;
@@ -833,12 +833,12 @@ const flushLocal=()=>{if(localT)writeLocal();idbNow()};
 addEventListener('pagehide',()=>{flushLocal();syncNow('leave')});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();syncNow('leave')}});
 function docBody(id){
-  if(id==='meta')return{v:2,S,META,at:metaAt};
+  if(id==='meta')return{v:2,S,META,at:metaAt,sAt:setAt};
   if(id==='days')return{v:2,DAYS:trimDays(),at:daysAt};
   const w=byId(id);return w?wbody(w):null;
 }
 function trimDays(){const keys=Object.keys(DAYS).sort().slice(-400);const o={};for(const k of keys)o[k]=DAYS[k];return o}
-let metaAt=0,daysAt=0,DEL={};
+let metaAt=0,setAt=0,daysAt=0,DEL={};
 function writeOnce(id){const b=docBody(id);return b?col.doc(id).set(b):col.doc(id).delete()}
 function put(id){
   if(backend!=='db'||!col)return;
@@ -854,6 +854,10 @@ function put(id){
 }
 function saveWord(w){w.at=now();saveLocal();put(w.id)}
 function saveMeta(){metaAt=now();saveLocal();put('meta')}
+// A change you made to the settings (missions and daily counts use saveMeta only).
+function saveSet(){setAt=now();saveMeta()}
+// Another device's daily notes: the newer copy, keeping the larger count of new words for each day.
+function takeMeta(r){r=sanMeta(r);for(const [k,v] of Object.entries(META.intro||{}))if((r.intro[k]||0)<v)r.intro[k]=v;META=r}
 function saveDays(){daysAt=now();saveLocal();put('days')}
 function showStore(){
   $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':gh&&gh.token?(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Saved on this device and synced to your GitHub'+(gh.last?' ('+ago(gh.last)+')':'')+'.'):backend==='local'?'Saved on this device. Turn on sync in Settings to share it with your other devices.':"Progress isn't saved in this view.";
@@ -919,19 +923,22 @@ async function unpack(text){
 // Whether another copy is missing anything this device has, so this device should send its copy.
 function remoteLacks(m){
   if(!m||!m.W||typeof m.W!=='object')return true;
-  if(metaAt>num(m.mAt,0))return true;
+  if(metaAt>num(m.mAt,0)||setAt>num(m.sAt,num(m.mAt,0)))return true;
   const rd=m.DAYS&&typeof m.DAYS==='object'?m.DAYS:{};
   for(const [k,v] of Object.entries(DAYS)){const r=rd[k];if(!r||num(r.n,0)<v.n)return true}
   for(const w of W){if(!(w.own||w.at))continue;const b=m.W[w.id];if(!b||num(b.at,0)<(w.at||0))return true}
   for(const [id,t] of Object.entries(DEL))if(!m.DEL||num(m.DEL[id],0)<t)return true;
   return false;
 }
-function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,DEL})}
+function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 // Merge another device's copy into this one. Returns how many words changed here.
 function mergeIn(m){
   if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object')return 0;
   let n=0;
-  if(num(m.mAt,0)>metaAt){if(m.S)S=sanS(m.S);if(m.META)META=sanMeta(m.META);metaAt=num(m.mAt,0);n++}
+  // Settings: the newer change wins. A device where they were never changed takes the other's.
+  const rs=num(m.sAt,num(m.mAt,0));
+  if(rs>setAt&&m.S&&typeof m.S==='object'){S=sanS(m.S);setAt=rs;n++}
+  if(num(m.mAt,0)>metaAt){if(m.META&&typeof m.META==='object')takeMeta(m.META);metaAt=num(m.mAt,0);n++}
   for(const [k,v] of Object.entries(sanDays(m.DAYS||{}))){const l=DAYS[k];if(!l||v.n>l.n||(v.n===l.n&&v.m>l.m)){DAYS[k]=v;n++}}
   if(m.DEL&&typeof m.DEL==='object')for(const [id,t] of Object.entries(m.DEL)){
     if(typeof t!=='number')continue;DEL[id]=Math.max(DEL[id]||0,t);
@@ -999,7 +1006,9 @@ async function connect(){
       if(!d.exists)continue;
       const b=d.data()||{};seen.add(d.id);
       if(d.id==='meta'){
-        if(num(b.at,0)>metaAt){if(b.S)S=sanS(b.S);if(b.META)META=sanMeta(b.META);metaAt=num(b.at,0)}else push.add('meta');
+        const rs=num(b.sAt,num(b.at,0));
+        if(rs>setAt&&b.S){S=sanS(b.S);setAt=rs}else if(setAt>rs)push.add('meta');
+        if(num(b.at,0)>metaAt){if(b.META)takeMeta(b.META);metaAt=num(b.at,0)}else push.add('meta');
         continue;
       }
       if(d.id==='days'){
@@ -2207,7 +2216,7 @@ $('#v-setup').addEventListener('change',e=>{
     case's-new':S.newPerDay=+v;break;case's-secs':S.secs=+v;break;case's-ret':S.ret=+v;break;case's-goal':S.goal=+v;break;
     case's-rest':S.rest=v===''?null:+v;break;case's-fade':S.fade=+v;break;case's-typing':S.typing=t.checked;break;case's-listen':S.listen=t.checked;break;case's-speak':S.speak=t.checked;break;
     case's-file':if(t.files&&t.files[0])restoreBackup(t.files[0]);t.value='';return}}
-  saveMeta();render();
+  saveSet();render();
 });
 const REMIND=[['08:30','Morning'],['13:00','Lunch'],['17:30','On the way home'],['19:30','Evening'],['21:30','Before bed']];
 const fmtTime=t=>{const [h,m]=t.split(':').map(Number);return new Date(2024,0,1,h,m).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
@@ -2241,7 +2250,7 @@ function download(text,name,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
-function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,DEL})}
+function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 async function saveBackup(){
   const name='hebrew-trainer-backup-'+dayKey(now())+'.json',text=backupText();
   try{
@@ -2263,7 +2272,9 @@ async function restoreText(text){
 const blank=w=>w.c.ph==='new'&&!w.m.e.length&&!w.m.knew&&!w.m.s&&!w.hidden&&!w.uses&&!w.mine.length;
 function restoreFrom(m){
   let n=0;
-  if(m.S&&typeof m.S==='object'&&(!metaAt||num(m.mAt,0)>metaAt)){S=sanS(m.S);if(m.META&&typeof m.META==='object')META=sanMeta(m.META);metaAt=Math.max(metaAt,num(m.mAt,0))}
+  const rs=num(m.sAt,num(m.mAt,0));
+  if(m.S&&typeof m.S==='object'&&(!setAt||rs>setAt)){S=sanS(m.S);setAt=Math.max(setAt,rs)}
+  if(m.META&&typeof m.META==='object'&&(!metaAt||num(m.mAt,0)>metaAt))takeMeta(m.META);
   if(m.DAYS&&typeof m.DAYS==='object')for(const [k,v] of Object.entries(sanDays(m.DAYS))){const l=DAYS[k];if(!l||v.n>l.n)DAYS[k]=v}
   for(const [id,b] of Object.entries(m.W)){
     if(!b||typeof b!=='object')continue;
@@ -2299,7 +2310,7 @@ $('#v-setup').addEventListener('click',e=>{
   if(e.target.closest('#s-ics')){
     if(!S.remind.length)return;
     saveFile(icsText(S.remind),'hebrew-quiz-reminders.ics','text/calendar').then(ok=>{
-      if(!ok)return;S.remindAdded=true;saveMeta();render();
+      if(!ok)return;S.remindAdded=true;saveSet();render();
       toast(isIOS&&!inFrame?'Tap “Add All” to put the reminders in your calendar.':'Open the file to add the reminders to your calendar.');
     });
     return;

@@ -364,6 +364,8 @@ public struct Library: Codable, Sendable {
     public var missionsDay: String?
     /// Day key ("2026-12-11") -> number of new words introduced that day.
     public var newIntroduced: [String: Int] = [:]
+    /// Day key -> answers that day on all your devices, as last synced (see WebSync). Nil before any sync.
+    public var syncedDays: [String: Int]?
 
     public init() {}
 
