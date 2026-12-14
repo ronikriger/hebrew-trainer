@@ -52,6 +52,7 @@ pub enum QuestionKind {
     TrueFalse,
     PickHebrew,
     Context,
+    Read,
     Build,
     Type,
     Speak,

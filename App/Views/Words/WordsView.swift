@@ -169,8 +169,8 @@ struct WordsView: View {
         switch filter {
         case .due: return "Nothing is due. Words come back just before you'd forget them."
         case .own: return "Paste the words from your Claude practice and they'll show up here, first in line."
-        case .mastered: return "A word is mastered when it's right in 3 kinds of question on 3 different days and you've used it in a sentence."
-        case .almost: return "Words right on 2 of the 3 days show up here."
+        case .mastered: return "A word is mastered when it has shown its meaning, understood in a sentence and produced by you, each on a different day, still right a week later, and you've written your own sentence with it."
+        case .almost: return "Words that have shown 2 or 3 of the 3 ways show up here."
         case .knew: return "Words you marked as already known while sorting or learning."
         case .learning: return "Words you've started and not mastered yet."
         case .hard: return "No tricky words yet: these are the ones you miss more than once."

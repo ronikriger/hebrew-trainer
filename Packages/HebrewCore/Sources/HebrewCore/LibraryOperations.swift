@@ -20,6 +20,10 @@ public struct ReviewOutcome: Sendable {
     public var becameMastered: Bool = false
     /// Set when a mastered or "knew it" word was missed.
     public var slipped: Slip? = nil
+    /// The way of knowing this answer showed for the first time.
+    public var gained: Side? = nil
+    /// The way a miss wiped.
+    public var wiped: Side? = nil
 }
 
 public extension Library {
@@ -29,8 +33,9 @@ public extension Library {
     /// Applies a graded review to a word, logs it, counts new-word introductions, and moves the
     /// word towards mastery.
     ///
-    /// A right answer without a hint counts as a check for its kind on that day. A right gap-fill,
-    /// your own sentence (`.sentence`) or `use` (a real-life mission) counts as using it in context.
+    /// A right answer without a hint counts as a check for its kind on that day, unless its way is
+    /// blocked that day (missed today, or the day you met the word). A miss wipes that way's checks.
+    /// Your own sentence (`.sentence`) or `use` (a real-life mission) counts as using it.
     /// Self-reports (`kind: nil`) only reschedule.
     @discardableResult
     mutating func review(
@@ -63,30 +68,48 @@ public extension Library {
         let day = MasteryDay.number(of: now, calendar: calendar)
         var m = words[i].mastery
         var slipped: Slip?
+        var wiped: Side?
+        let side = kind.flatMap(Mastery.side(of:))
+        let sidesBefore = m.sides
+        let learning = m.masteredAt == nil && !m.knew
+        // The day you meet a word, you've just seen the answer: that day's answers don't count yet.
+        if before.phase == .new && learning { m.block("mcr", on: day) }
         if correct && !hinted {
-            if let kind, Mastery.checkKinds.contains(kind), !m.checks.contains(where: { $0.day == day && $0.kind == kind }) {
+            if let kind, let side, !m.isBlocked(side, on: day), !m.checks.contains(where: { $0.day == day && $0.kind == kind }) {
                 m.checks.append(MasteryCheck(day: day, kind: kind))
                 if m.checks.count > Mastery.maxChecks { m.checks.removeFirst(m.checks.count - Mastery.maxChecks) }
             }
-            if kind == .context || kind == .sentence || use, m.usedOn == nil { m.usedOn = day }
+            if kind == .sentence || use, m.usedOn == nil { m.usedOn = day }
             if let s = m.slippedOn, day > s { m.slippedOn = nil }
-        } else if !correct && before.phase == .review {
-            if m.knew {
-                m.knewAt = nil
-                m.masteredAt = nil
-                slipped = .knew
-            } else if m.masteredAt != nil && m.slippedOn == nil {
-                m.slippedOn = day
-                slipped = .mastered
+        } else if !correct {
+            // A miss shows this way isn't solid yet: its earlier right answers stop counting, and so do more today.
+            if let side, learning {
+                if m.checks.contains(where: { Mastery.side(of: $0.kind) == side }) {
+                    m.checks.removeAll { Mastery.side(of: $0.kind) == side }
+                    wiped = side
+                }
+                m.block(side.rawValue, on: day)
+            }
+            if before.phase == .review {
+                if m.knew {
+                    m.knewAt = nil
+                    m.masteredAt = nil
+                    slipped = .knew
+                } else if m.masteredAt != nil && m.slippedOn == nil {
+                    m.slippedOn = day
+                    slipped = .mastered
+                }
             }
         }
+        let gained = side.flatMap { !sidesBefore.contains($0) && m.sides.contains($0) ? $0 : nil }
         m.sortedUnknown = m.sortedUnknown && words[i].card.phase == .new
         m.update(at: now)
         words[i].mastery = m
 
         let isKnown = words[i].maturity(knownThreshold: settings.knownThresholdDays) == .known
         return ReviewOutcome(wordID: id, grade: grade, correct: correct, phaseBefore: before.phase, card: words[i].card,
-                             becameKnown: isKnown && !wasKnown, becameMastered: !wasMastered && words[i].isMastered, slipped: slipped)
+                             becameKnown: isKnown && !wasKnown, becameMastered: !wasMastered && words[i].isMastered, slipped: slipped,
+                             gained: gained, wiped: wiped)
     }
 
     // MARK: queues

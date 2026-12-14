@@ -50,6 +50,8 @@ final class ParityTests: XCTestCase {
                     "id": s.id, "phase": c.phase.rawValue, "step": c.step, "stability": c.stability,
                     "difficulty": c.difficulty, "due": c.due.timeIntervalSince1970, "reps": c.reps, "lapses": c.lapses,
                     "checks": w.mastery.checks.count, "usedOn": w.mastery.usedOn ?? -1,
+                    "ways": w.mastery.checkCount, "week": w.mastery.spansWeek, "blocked": w.mastery.blocked.map { "\($0.day)\($0.sides)" } ?? "",
+                    "gained": o.gained?.rawValue ?? "", "wiped": o.wiped?.rawValue ?? "",
                     "mastered": w.isMastered, "knew": w.mastery.knew,
                     "becameMastered": o.becameMastered, "slipped": o.slipped != nil,
                 ])

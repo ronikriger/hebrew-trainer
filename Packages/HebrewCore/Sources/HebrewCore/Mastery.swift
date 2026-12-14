@@ -4,9 +4,11 @@ import Foundation
 //
 // A word is mastered when either:
 //   - you say you already knew it, or
-//   - you got it right in 3 different kinds of question, on 3 different days,
-//     and used it correctly in context (picked it to complete a real sentence, wrote your
-//     own sentence with it, or used it in a real-life mission).
+//   - you showed you understand it three ways: its meaning, inside a sentence, and producing it
+//     yourself. Each way on a different day, and still right a week or more after the first time.
+//     And you used it in a sentence of your own (or in a real-life mission).
+// Answers on the day you meet a word don't count yet. A miss in one way wipes that way's earlier
+// right answers, and more right answers in it that day don't count.
 // A mastered word that you then miss is "slipped" until you get it right again on a later day.
 
 /// Whole days counted from 1 Jan 2024 in the learner's calendar, so "different days" means
@@ -33,6 +35,71 @@ public enum MasteryDay {
     public static func date(of number: Int, calendar: Calendar = .current) -> Date {
         let utcNoon = Date(timeIntervalSince1970: Double(number + epochDay) * 86_400 + 43_200)
         return utcNoon.addingTimeInterval(-Double(calendar.timeZone.secondsFromGMT(for: utcNoon)))
+    }
+}
+
+/// The three ways of knowing a word.
+public enum Side: String, CaseIterable, Sendable {
+    case meaning = "m"
+    case context = "c"
+    case produce = "r"
+
+    public var name: String {
+        switch self {
+        case .meaning: return "Meaning"
+        case .context: return "In a sentence"
+        case .produce: return "Producing it"
+        }
+    }
+
+    /// Which questions show it, for the word page.
+    public var howTo: String {
+        switch self {
+        case .meaning: return "Its meaning: pick the meaning, hear it, or pick the Hebrew"
+        case .context: return "In a sentence: fill the gap, or read it in a real sentence"
+        case .produce: return "Producing it: build it, type it or say it"
+        }
+    }
+
+    /// Feedback when an answer first shows this way.
+    public var gained: String {
+        switch self {
+        case .meaning: return "You know its meaning"
+        case .context: return "You understand it in a sentence"
+        case .produce: return "You can produce it yourself"
+        }
+    }
+
+    /// Feedback when a miss wipes this way.
+    public var wiped: String {
+        switch self {
+        case .meaning: return "Its meaning has to be shown again on another day"
+        case .context: return "Understanding it in a sentence has to be shown again on another day"
+        case .produce: return "Producing it has to be shown again on another day"
+        }
+    }
+
+    /// For "next: …" in the mastery line.
+    public var short: String {
+        switch self {
+        case .meaning: return "its meaning"
+        case .context: return "in a sentence"
+        case .produce: return "producing it"
+        }
+    }
+}
+
+/// Ways that don't count for the rest of a day: missed that day, or every way on the day you met the word.
+public struct BlockedSides: Codable, Hashable, Sendable {
+    public var day: Int
+    /// Side letters, like "mc".
+    public var sides: String
+
+    enum CodingKeys: String, CodingKey { case day = "d", sides = "s" }
+
+    public init(day: Int, sides: String) {
+        self.day = day
+        self.sides = sides
     }
 }
 
@@ -63,12 +130,16 @@ public struct Mastery: Codable, Hashable, Sendable {
     public var sentenceAskedOn: Int?
     /// How the quick check went when you sorted it as known: right, missed, or none.
     public var spotCheck: Bool?
+    /// Ways that don't count for the rest of a day.
+    public var blocked: BlockedSides?
+    /// Words you mixed this one up with, newest first (at most 4). They come back as its wrong options.
+    public var confusedWith: [String] = []
 
     public init() {}
 
     // Saved compactly: checks as "1023p" (day and a letter for the kind), empty fields left out.
-    enum Keys: String, CodingKey { case c, u, k, m, s, n, a, q }
-    static let letters: [QuestionKind: Character] = [.recognize: "r", .trueFalse: "f", .listen: "l", .pickHebrew: "p", .build: "b", .type: "t", .speak: "s", .context: "c", .sentence: "x"]
+    enum Keys: String, CodingKey { case c, u, k, m, s, n, a, q, x, f }
+    static let letters: [QuestionKind: Character] = [.recognize: "r", .trueFalse: "f", .listen: "l", .pickHebrew: "p", .build: "b", .type: "t", .speak: "s", .context: "c", .read: "d", .sentence: "x"]
     static let kindsByLetter: [Character: QuestionKind] = Dictionary(uniqueKeysWithValues: letters.map { ($0.value, $0.key) })
 
     public func encode(to encoder: Encoder) throws {
@@ -81,6 +152,8 @@ public struct Mastery: Codable, Hashable, Sendable {
         if sortedUnknown { try c.encode(1, forKey: .n) }
         try c.encodeIfPresent(sentenceAskedOn, forKey: .a)
         try c.encodeIfPresent(spotCheck.map { $0 ? 1 : 0 }, forKey: .q)
+        try c.encodeIfPresent(blocked, forKey: .x)
+        if !confusedWith.isEmpty { try c.encode(confusedWith, forKey: .f) }
     }
 
     public init(from decoder: Decoder) throws {
@@ -96,40 +169,84 @@ public struct Mastery: Codable, Hashable, Sendable {
         sortedUnknown = (try c.decodeIfPresent(Int.self, forKey: .n) ?? 0) != 0
         sentenceAskedOn = try c.decodeIfPresent(Int.self, forKey: .a)
         spotCheck = try c.decodeIfPresent(Int.self, forKey: .q).map { $0 != 0 }
+        blocked = try? c.decodeIfPresent(BlockedSides.self, forKey: .x)
+        confusedWith = Array((try? c.decodeIfPresent([String].self, forKey: .f) ?? []) ?? [])
     }
 
     public static let maxChecks = 40
 
     /// Kinds of question that count as a check.
-    public static let checkKinds: [QuestionKind] = [.recognize, .trueFalse, .listen, .pickHebrew, .build, .type, .speak]
+    public static let checkKinds: [QuestionKind] = [.recognize, .trueFalse, .listen, .pickHebrew, .context, .read, .build, .type, .speak]
 
-    /// How hard each kind is: recognising (0), hearing or producing by choice (1), producing it yourself (2).
+    /// Days between the first right answer and a later one that shows it lasted.
+    public static let week = 7
+
+    /// Which way of knowing a kind of question shows.
+    public static func side(of kind: QuestionKind) -> Side? {
+        switch kind {
+        case .recognize, .trueFalse, .listen, .pickHebrew: return .meaning
+        case .context, .read: return .context
+        case .build, .type, .speak: return .produce
+        case .meet, .sentence: return nil
+        }
+    }
+
+    /// How hard each kind is: recognising (0), hearing, picking or reading it (1), producing it yourself (2).
     public static func tier(_ kind: QuestionKind) -> Int {
         switch kind {
         case .recognize, .trueFalse: return 0
-        case .listen, .pickHebrew: return 1
+        case .listen, .pickHebrew, .context, .read: return 1
         default: return 2
         }
     }
 
-    /// The largest set of right answers with all-different days and all-different kinds (3 is enough).
+    /// One right answer for each way, all on different days: as many ways as possible.
     public var bestChecks: [MasteryCheck] {
+        var by: [[MasteryCheck]] = [[], [], []]
+        for c in checks {
+            guard let s = Self.side(of: c.kind), let si = Side.allCases.firstIndex(of: s) else { continue }
+            if !by[si].contains(where: { $0.day == c.day }) { by[si].append(c) }
+        }
         var best: [MasteryCheck] = []
         func go(_ i: Int, _ path: [MasteryCheck]) {
             if path.count > best.count { best = path }
-            guard best.count < 3 else { return }
-            var j = i
-            while j < checks.count, best.count < 3 {
-                let c = checks[j]
-                if !path.contains(where: { $0.day == c.day || $0.kind == c.kind }) { go(j + 1, path + [c]) }
-                j += 1
-            }
+            if i == 3 || best.count == 3 { return }
+            for c in by[i] where !path.contains(where: { $0.day == c.day }) { go(i + 1, path + [c]) }
+            go(i + 1, path)
         }
         go(0, [])
-        return Array(best.prefix(3)).sorted { $0.day < $1.day }
+        return best.sorted { $0.day < $1.day }
     }
 
+    /// How many of the three ways it has shown, each on its own day.
     public var checkCount: Int { bestChecks.count }
+
+    /// The ways it has shown.
+    public var sides: Set<Side> { Set(bestChecks.compactMap { Self.side(of: $0.kind) }) }
+
+    /// The first day it was right (since its last miss in each way).
+    public var firstRightDay: Int? { checks.map(\.day).min() }
+
+    /// Still right a week or more after the first time.
+    public var spansWeek: Bool {
+        guard let lo = checks.map(\.day).min(), let hi = checks.map(\.day).max() else { return false }
+        return hi - lo >= Self.week
+    }
+
+    /// All three ways, a week apart, and used in your own sentence.
+    public var meetsRule: Bool { checkCount >= 3 && spansWeek && usedOn != nil }
+
+    public func isBlocked(_ side: Side, on day: Int) -> Bool {
+        guard let b = blocked, b.day == day else { return false }
+        return b.sides.contains(side.rawValue)
+    }
+
+    mutating func block(_ sides: String, on day: Int) {
+        let have = blocked?.day == day ? blocked!.sides : ""
+        var out = ""
+        for ch in have + sides where !out.contains(ch) { out.append(ch) }
+        blocked = BlockedSides(day: day, sides: out)
+    }
 
     public var knew: Bool { knewAt != nil }
 
@@ -137,16 +254,22 @@ public struct Mastery: Codable, Hashable, Sendable {
 
     public func checked(on day: Int) -> Bool { checks.contains { $0.day == day } }
 
-    /// Right on an earlier day but not yet used in context: time to use it in a sentence.
-    public func needsUse(today: Int) -> Bool {
-        usedOn == nil && !knew && masteredAt == nil && checks.contains { $0.day < today }
+    /// Still learning and not yet used in a sentence of your own.
+    public var needsUse: Bool { usedOn == nil && !knew && masteredAt == nil }
+
+    /// Time to ask for your own sentence: it has shown two ways (or one, when there's no sentence
+    /// to practise it in), and you haven't been asked today.
+    public func wantsSentence(today: Int, hasContext: Bool) -> Bool {
+        guard needsUse, sentenceAskedOn != today else { return false }
+        let n = checkCount
+        return n >= 2 || (n >= 1 && !hasContext)
     }
 
     /// Sets the mastered date when the rule is met. Returns true when it just became mastered.
     @discardableResult
     public mutating func update(at now: Date) -> Bool {
         guard masteredAt == nil else { return false }
-        if knew || (checkCount >= 3 && usedOn != nil) {
+        if knew || meetsRule {
             masteredAt = now
             return true
         }
@@ -178,17 +301,20 @@ public extension Word {
 
     var isMastered: Bool { mastery.isMastered }
 
-    /// "Right on 2 of 3 days · used in a sentence", for lists and the word page.
+    /// "Right in 2 of 3 ways · next: producing it · no sentence yet", for lists and the word page.
     var masteryLine: String {
         switch masteryState {
         case .knew: return "You already knew it"
         case .mastered: return "Mastered"
         case .new: return mastery.sortedUnknown ? "Waiting for your lessons" : "Not started"
         case .learning:
-            let n = mastery.checkCount
-            return (mastery.slippedOn != nil ? "Slipped · " : "")
-                + "Right on \(n) of 3 days"
-                + (mastery.usedOn != nil ? " · used in a sentence" : " · no sentence yet")
+            let m = mastery
+            let have = m.sides
+            let missing = Side.allCases.first { !have.contains($0) }
+            return (m.slippedOn != nil ? "Slipped · " : "")
+                + "Right in \(have.count) of 3 ways"
+                + (missing.map { " · next: \($0.short)" } ?? (m.spansWeek ? "" : " · needs a week"))
+                + (m.usedOn != nil ? " · own sentence done" : " · no sentence yet")
         }
     }
 }
@@ -198,7 +324,7 @@ public extension Word {
 public struct MasteryStats: Sendable, Hashable {
     /// Words on the 4,000 list (yours included when they're on it).
     public var top = 0
-    /// Mastered by the rule (3 kinds, 3 days, used in context).
+    /// Mastered by the rule (three ways on different days, a week apart, and your own sentence).
     public var mastered = 0
     /// Said "I already knew it".
     public var knew = 0
@@ -210,7 +336,7 @@ public struct MasteryStats: Sendable, Hashable {
     /// Your own words outside the list.
     public var own = 0
     public var ownMastered = 0
-    /// Learning words that are 2 of 3 days in.
+    /// Learning words that have shown 2 or 3 ways.
     public var almost = 0
 
     public var done: Int { mastered + knew }
@@ -308,7 +434,17 @@ public extension Library {
         words[i].mastery.sortedUnknown = true
     }
 
-    /// Marks a word as used correctly in context today (a gap-fill, your own sentence, a mission).
+    /// Remembers that you mixed up two words. Both remember it (the other only once you've started it),
+    /// so each brings the other back as a wrong option.
+    mutating func noteConfusion(_ id: String, with other: String) {
+        guard id != other, let i = index(of: id), let j = index(of: other) else { return }
+        words[i].mastery.confusedWith = Array(([other] + words[i].mastery.confusedWith.filter { $0 != other }).prefix(4))
+        if words[j].card.phase != .new {
+            words[j].mastery.confusedWith = Array(([id] + words[j].mastery.confusedWith.filter { $0 != id }).prefix(4))
+        }
+    }
+
+    /// Marks a word as used in a sentence of your own today (your sentence, or a mission).
     mutating func markUsed(_ id: String, at now: Date, calendar: Calendar = .current) {
         guard let i = index(of: id) else { return }
         if words[i].mastery.usedOn == nil { words[i].mastery.usedOn = MasteryDay.number(of: now, calendar: calendar) }

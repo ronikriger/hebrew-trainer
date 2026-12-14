@@ -95,7 +95,7 @@ private struct GoalCard: View {
             }
             .font(.caption)
             if stats.almost > 0 {
-                Text("\(stats.almost) words are 2 of 3 days in.")
+                Text("\(stats.almost) words have shown 2 or 3 of the 3 ways.")
                     .font(.caption)
                     .opacity(0.85)
             }
@@ -116,8 +116,8 @@ private struct GoalCard: View {
     private var paceText: String {
         if daysToGoal == 0 { return "All 4,000 mastered. Remarkable." }
         guard let d = daysToGoal else {
-            return practisedDays < 14
-                ? "Your pace shows after two weeks of practice (\(practisedDays) so far)."
+            return practisedDays < 21
+                ? "Words take about 3 weeks to master. Your pace shows after 3 weeks of practice (\(practisedDays) so far)."
                 : "Master a few words a day to see when you'll finish."
         }
         let date = Calendar.current.date(byAdding: .day, value: d, to: Date()) ?? Date()

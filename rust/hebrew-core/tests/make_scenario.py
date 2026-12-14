@@ -7,7 +7,7 @@ import json, random
 rng = random.Random(4000)
 t0 = 1_765_000_000  # 6 Dec 2025, UTC
 DAY = 86_400
-kinds = ["recognize", "trueFalse", "listen", "pickHebrew", "build", "type", "speak", "context", "sentence", None]
+kinds = ["recognize", "trueFalse", "listen", "pickHebrew", "build", "type", "speak", "context", "read", "sentence", None]
 steps = []
 for r in range(31, 41):
     steps.append({"op": "knew", "id": f"t{r}", "t": t0 + r})

@@ -175,12 +175,13 @@ public extension Library {
     }
 
     /// Days until every word on the 4,000 list is mastered, at the pace of the last `window` days.
-    /// nil until there are two weeks of practice: an early guess would be wild.
+    /// nil until there are three weeks of practice: a word takes about that long to master, so an
+    /// earlier guess would be wild.
     func daysToGoal(at now: Date, scheduler: Scheduler, window: Int = 14, calendar: Calendar = .current) -> Int? {
         let g = masteryStats()
         let left = g.top - g.done
         guard left > 0 else { return 0 }
-        guard practisedDays(calendar: calendar) >= window else { return nil }
+        guard practisedDays(calendar: calendar) >= max(window, 21) else { return nil }
         let since = now.addingTimeInterval(-Double(window) * Scheduler.day)
         let earned = words.reduce(0) { n, w in
             w.isMastered && !w.mastery.knew && (w.mastery.masteredAt ?? .distantPast) >= since ? n + 1 : n

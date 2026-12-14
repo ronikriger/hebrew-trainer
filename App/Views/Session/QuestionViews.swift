@@ -40,7 +40,7 @@ struct QuestionContainer: View {
         switch question.kind {
         case .meet:
             MeetCard(word: question.word, onDone: onMeetDone, onAlreadyKnown: onAlreadyKnown)
-        case .recognize, .listen, .pickHebrew, .context:
+        case .recognize, .listen, .pickHebrew, .context, .read:
             ChoiceQuestionView(question: question, answered: answered) { onAnswer($0, false) }
         case .trueFalse:
             TrueFalseView(question: question, answered: answered) { onAnswer($0, false) }
@@ -197,6 +197,28 @@ struct ChoiceQuestionView: View {
                 if answered, !question.word.transliteration.isEmpty {
                     Text(question.word.transliteration).font(.callout.italic()).foregroundStyle(.secondary)
                 }
+            }
+        case .read:
+            if let cloze = question.cloze {
+                VStack(spacing: 12) {
+                    (Text(cloze.before) + Text(cloze.answer).bold().underline(true, color: Theme.sun) + Text(cloze.after))
+                        .font(Theme.hebrew(26, weight: .regular))
+                        .multilineTextAlignment(.center)
+                        .hebrewText()
+                        .accessibilityLabel("\(cloze.full). The marked word: \(cloze.answer)")
+                    if answered {
+                        if !cloze.translation.isEmpty {
+                            Text(cloze.translation)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        SpeakButton(text: cloze.full)
+                    }
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
             }
         case .context:
             if let cloze = question.cloze {

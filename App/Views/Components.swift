@@ -139,7 +139,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Where a word stands towards mastery: three dots for the three days, one ring for using it.
+/// Where a word stands towards mastery: three dots for the three ways, one ring for your own sentence.
 struct MasteryDots: View {
     var word: Word
 
@@ -160,11 +160,11 @@ struct MasteryDots: View {
                 .padding(.leading, 2)
         }
         .accessibilityElement()
-        .accessibilityLabel("Right on \(n) of 3 days, sentence \(used ? "done" : "not yet")")
+        .accessibilityLabel("Right in \(n) of 3 ways, own sentence \(used ? "done" : "not yet")")
     }
 }
 
-/// "Right on 2 of 3 days · no sentence yet", with the dots.
+/// "Right in 2 of 3 ways · next: producing it · no sentence yet", with the dots.
 struct MasteryLine: View {
     var word: Word
 

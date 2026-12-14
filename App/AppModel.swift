@@ -71,10 +71,9 @@ final class AppModel {
     }
     @ObservationIgnored private var searchCache: (rev: Int, keys: [String: WordSearch.Keys])?
 
-    /// Words right on an earlier day that only need to be used in a sentence to count.
+    /// Learning words that have shown 2 or more ways and still need a sentence of your own.
     var wordsNeedingUse: [String] {
-        let today = MasteryDay.number(of: Date())
-        return library.words.filter { !$0.suspended && $0.mastery.needsUse(today: today) }.map(\.id)
+        library.words.filter { !$0.suspended && $0.mastery.needsUse && $0.mastery.checkCount >= 2 }.map(\.id)
     }
 
     var settings: LearnerSettings { library.settings }
@@ -140,6 +139,7 @@ final class AppModel {
         case .extra: title = "Extra practice"
         case .situation(let id): title = Situation.find(id)?.title ?? "Situation"
         case .words(let ids): title = ids.count == 1 ? "One word" : "Practice"
+        case .sentences: title = "Your sentences"
         case .all: title = "Everything due"
         }
         activeSession = SessionRequest(mode: mode, title: title)

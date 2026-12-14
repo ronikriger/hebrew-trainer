@@ -2,9 +2,12 @@
 //!
 //! A word is mastered when either:
 //! - you say you already knew it, or
-//! - you got it right in 3 different kinds of question, on 3 different days, and used it
-//!   correctly in context (a gap in a real sentence, your own sentence, or a real-life mission).
+//! - you showed you understand it three ways (its meaning, inside a sentence, and producing it
+//!   yourself), each on a different day, still right a week or more after the first time, and
+//!   you used it in a sentence of your own (or a real-life mission).
 //!
+//! Answers on the day you meet a word don't count. A miss in one way wipes that way's earlier right
+//! answers, and more right answers in it that day don't count.
 //! A mastered word you then miss is "slipped" until you get it right again on a later day.
 
 use serde::{Deserialize, Serialize};
@@ -27,26 +30,73 @@ pub struct MasteryCheck {
 }
 
 /// Kinds of question that count as a check.
-pub const CHECK_KINDS: [QuestionKind; 7] = [
+pub const CHECK_KINDS: [QuestionKind; 9] = [
     QuestionKind::Recognize,
     QuestionKind::TrueFalse,
     QuestionKind::Listen,
     QuestionKind::PickHebrew,
+    QuestionKind::Context,
+    QuestionKind::Read,
     QuestionKind::Build,
     QuestionKind::Type,
     QuestionKind::Speak,
 ];
 
-/// How hard each kind is: recognising (0), hearing or choosing the Hebrew (1), producing it (2).
+/// The three ways of knowing a word (Swift: `enum Side: String`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Side {
+    Meaning,
+    Context,
+    Produce,
+}
+
+impl Side {
+    pub const ALL: [Side; 3] = [Side::Meaning, Side::Context, Side::Produce];
+
+    /// The letter saved for it.
+    pub fn letter(self) -> char {
+        match self {
+            Side::Meaning => 'm',
+            Side::Context => 'c',
+            Side::Produce => 'r',
+        }
+    }
+}
+
+/// Which way of knowing a kind of question shows. A `match` with several patterns per arm, where
+/// Swift has `case .a, .b: return`.
+pub fn side_of(kind: QuestionKind) -> Option<Side> {
+    match kind {
+        QuestionKind::Recognize | QuestionKind::TrueFalse | QuestionKind::Listen | QuestionKind::PickHebrew => Some(Side::Meaning),
+        QuestionKind::Context | QuestionKind::Read => Some(Side::Context),
+        QuestionKind::Build | QuestionKind::Type | QuestionKind::Speak => Some(Side::Produce),
+        QuestionKind::Meet | QuestionKind::Sentence => None,
+    }
+}
+
+/// How hard each kind is: recognising (0), hearing, picking or reading it (1), producing it (2).
 pub fn tier(kind: QuestionKind) -> usize {
     match kind {
         QuestionKind::Recognize | QuestionKind::TrueFalse => 0,
-        QuestionKind::Listen | QuestionKind::PickHebrew => 1,
+        QuestionKind::Listen | QuestionKind::PickHebrew | QuestionKind::Context | QuestionKind::Read => 1,
         _ => 2,
     }
 }
 
 pub const MAX_CHECKS: usize = 40;
+
+/// Days between the first right answer and a later one that shows it lasted.
+pub const WEEK: i32 = 7;
+
+/// Ways that don't count for the rest of a day: missed that day, or every way on the day you met the word.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlockedSides {
+    #[serde(rename = "d")]
+    pub day: i32,
+    /// Side letters, like "mc".
+    #[serde(rename = "s")]
+    pub sides: String,
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mastery {
@@ -66,6 +116,10 @@ pub struct Mastery {
     pub sentence_asked_on: Option<i32>,
     /// How the quick check went when you sorted it as known: right, missed, or none.
     pub spot_check: Option<bool>,
+    /// Ways that don't count for the rest of a day.
+    pub blocked: Option<BlockedSides>,
+    /// Words you mixed this one up with, newest first (at most 4).
+    pub confused_with: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,40 +147,95 @@ impl Mastery {
         self.checks.iter().any(|c| c.day == day)
     }
 
-    /// The largest set of right answers with all-different days and all-different kinds, up to 3.
+    /// One right answer for each way, all on different days: as many ways as possible.
     ///
-    /// A small depth-first search. With at most 40 checks and a target of 3 it's instant; Rust
-    /// writes it the same way as Swift, with a nested function that borrows the list.
+    /// A small depth-first search over the three ways, like Swift's: for each way, try each of its
+    /// days, then try skipping the way. The nested function borrows the lists instead of capturing them.
     pub fn best_checks(&self) -> Vec<MasteryCheck> {
-        fn go(checks: &[MasteryCheck], i: usize, path: &mut Vec<MasteryCheck>, best: &mut Vec<MasteryCheck>) {
+        let mut by: [Vec<MasteryCheck>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+        for c in &self.checks {
+            let Some(s) = side_of(c.kind) else { continue };
+            let list = &mut by[Side::ALL.iter().position(|x| *x == s).unwrap()];
+            if !list.iter().any(|x| x.day == c.day) {
+                list.push(*c);
+            }
+        }
+        fn go(by: &[Vec<MasteryCheck>; 3], i: usize, path: &mut Vec<MasteryCheck>, best: &mut Vec<MasteryCheck>) {
             if path.len() > best.len() {
                 *best = path.clone();
             }
-            let mut j = i;
-            while j < checks.len() && best.len() < 3 {
-                let c = checks[j];
-                if !path.iter().any(|p| p.day == c.day || p.kind == c.kind) {
-                    path.push(c);
-                    go(checks, j + 1, path, best);
+            if i == 3 || best.len() == 3 {
+                return;
+            }
+            for c in &by[i] {
+                if !path.iter().any(|p| p.day == c.day) {
+                    path.push(*c);
+                    go(by, i + 1, path, best);
                     path.pop();
                 }
-                j += 1;
             }
+            go(by, i + 1, path, best);
         }
         let mut best = Vec::new();
-        go(&self.checks, 0, &mut Vec::new(), &mut best);
-        best.truncate(3);
+        go(&by, 0, &mut Vec::new(), &mut best);
         best.sort_by_key(|c| c.day);
         best
     }
 
+    /// How many of the three ways it has shown, each on its own day.
     pub fn check_count(&self) -> usize {
         self.best_checks().len()
     }
 
-    /// Right on an earlier day but not used in context yet.
-    pub fn needs_use(&self, today: i32) -> bool {
-        self.used_on.is_none() && !self.knew() && self.mastered_at.is_none() && self.checks.iter().any(|c| c.day < today)
+    /// The ways it has shown.
+    pub fn sides(&self) -> Vec<Side> {
+        let set: Vec<Side> = self.best_checks().iter().filter_map(|c| side_of(c.kind)).collect();
+        Side::ALL.into_iter().filter(|s| set.contains(s)).collect()
+    }
+
+    /// Still right a week or more after the first time.
+    pub fn spans_week(&self) -> bool {
+        let lo = self.checks.iter().map(|c| c.day).min();
+        let hi = self.checks.iter().map(|c| c.day).max();
+        matches!((lo, hi), (Some(lo), Some(hi)) if hi - lo >= WEEK)
+    }
+
+    /// All three ways, a week apart, and used in your own sentence.
+    pub fn meets_rule(&self) -> bool {
+        self.check_count() >= 3 && self.spans_week() && self.used_on.is_some()
+    }
+
+    pub fn is_blocked(&self, side: Side, day: i32) -> bool {
+        matches!(&self.blocked, Some(b) if b.day == day && b.sides.contains(side.letter()))
+    }
+
+    pub(crate) fn block(&mut self, sides: &str, day: i32) {
+        let have = match &self.blocked {
+            Some(b) if b.day == day => b.sides.clone(),
+            _ => String::new(),
+        };
+        let mut out = String::new();
+        for ch in have.chars().chain(sides.chars()) {
+            if !out.contains(ch) {
+                out.push(ch);
+            }
+        }
+        self.blocked = Some(BlockedSides { day, sides: out });
+    }
+
+    /// Still learning and not yet used in a sentence of your own.
+    pub fn needs_use(&self) -> bool {
+        self.used_on.is_none() && !self.knew() && self.mastered_at.is_none()
+    }
+
+    /// Time to ask for your own sentence: two ways shown (or one, when there's no sentence to
+    /// practise it in), and not asked today.
+    pub fn wants_sentence(&self, today: i32, has_context: bool) -> bool {
+        if !self.needs_use() || self.sentence_asked_on == Some(today) {
+            return false;
+        }
+        let n = self.check_count();
+        n >= 2 || (n >= 1 && !has_context)
     }
 
     /// Sets the mastered date when the rule is met. Returns true when it just became mastered.
@@ -134,7 +243,7 @@ impl Mastery {
         if self.mastered_at.is_some() {
             return false;
         }
-        if self.knew() || (self.check_count() >= 3 && self.used_on.is_some()) {
+        if self.knew() || self.meets_rule() {
             self.mastered_at = Some(now);
             return true;
         }
@@ -154,6 +263,7 @@ fn letter(kind: QuestionKind) -> char {
         QuestionKind::Type => 't',
         QuestionKind::Speak => 's',
         QuestionKind::Context => 'c',
+        QuestionKind::Read => 'd',
         QuestionKind::Sentence => 'x',
         QuestionKind::Meet => 'r',
     }
@@ -169,6 +279,7 @@ fn kind_of(letter: char) -> Option<QuestionKind> {
         't' => QuestionKind::Type,
         's' => QuestionKind::Speak,
         'c' => QuestionKind::Context,
+        'd' => QuestionKind::Read,
         'x' => QuestionKind::Sentence,
         _ => return None,
     })
@@ -192,6 +303,10 @@ struct MasteryWire {
     a: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     q: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    x: Option<BlockedSides>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    f: Vec<String>,
 }
 
 impl Serialize for Mastery {
@@ -205,6 +320,8 @@ impl Serialize for Mastery {
             n: if self.sorted_unknown { Some(1) } else { None },
             a: self.sentence_asked_on,
             q: self.spot_check.map(u8::from),
+            x: self.blocked.clone(),
+            f: self.confused_with.clone(),
         }
         .serialize(s)
     }
@@ -231,6 +348,8 @@ impl<'de> Deserialize<'de> for Mastery {
             sorted_unknown: w.n.unwrap_or(0) != 0,
             sentence_asked_on: w.a,
             spot_check: w.q.map(|q| q != 0),
+            blocked: w.x,
+            confused_with: w.f,
         })
     }
 }

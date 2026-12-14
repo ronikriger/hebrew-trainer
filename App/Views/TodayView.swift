@@ -568,20 +568,20 @@ private struct UseItCard: View {
     var ids: [String]
 
     var body: some View {
-        if ids.count >= 3 {
+        if !ids.isEmpty {
             Card {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Use them in a sentence").font(.title3.bold())
+                    Text("Ready for your own sentence").font(.title3.bold())
                     Spacer()
                     Text("\(ids.count)").font(Theme.number(17)).foregroundStyle(.secondary)
                 }
-                Text("These words are right on earlier days. Fill a gap in a real sentence, or write your own, to move them towards mastered.")
+                Text("These words have shown 2 or more ways already. Writing a sentence of your own is the step that makes a word yours.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Button {
-                    model.startSession(.words(Array(ids.prefix(20))))
+                    model.startSession(.sentences(Array(ids.prefix(10))))
                 } label: {
-                    Label("Use \(min(ids.count, 20)) words", systemImage: "text.bubble")
+                    Label("Write \(min(ids.count, 10)) sentences", systemImage: "text.bubble")
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }

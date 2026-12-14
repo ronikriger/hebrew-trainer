@@ -40,6 +40,17 @@ struct FeedbackPanel: View {
                 MasteryLine(word: now)
             }
 
+            if let id = result.mixedUpWith, let other = model.library.word(id) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Mixed up with")
+                    Text(other.unvocalized).font(Theme.hebrew(17, weight: .semibold))
+                    Text("“\(other.meaning)”. It will come up next to this word.")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+            }
+
             if !result.correct {
                 if !word.memoryHook.isEmpty {
                     HookView(text: word.memoryHook)
@@ -75,10 +86,19 @@ struct FeedbackPanel: View {
     }
 
     private var headline: String {
-        if result.becameMastered { return "Mastered! 3 kinds, 3 days, used it 🎉" }
+        if result.becameMastered { return "Mastered! Three ways, a week apart, and your own sentence 🎉" }
         if result.slipped != nil { return "Slipped. Get it right on another day to master it again" }
+        if !result.correct {
+            if result.wasNew { return "Not yet. That's normal for a new word" }
+            if let s = result.wiped { return "Not quite. \(s.wiped)" }
+            return "Not quite. It comes back soon"
+        }
+        if result.question.kind == .sentence { return "Saved. Used in your own sentence" }
+        if let s = result.gained {
+            let n = model.library.word(result.question.word.id)?.mastery.checkCount ?? 0
+            return "Right! \(s.gained): \(n) of 3 ways"
+        }
         if result.becameKnown { return "You know this word now 🎉" }
-        if !result.correct { return result.wasNew ? "Not yet. That's normal for a new word" : "Not quite. It comes back soon" }
         switch result.grade {
         case .hard: return "Right, but slow. A little extra practice"
         case .easy: return "Fast and right!"

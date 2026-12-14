@@ -290,7 +290,7 @@ private struct StrengthChart: View {
 
 // MARK: - Mastery
 
-/// The rule, step by step: right on 3 days in 3 kinds of question, and used in a sentence.
+/// The rule, step by step: three ways of knowing it on different days, a week apart, and your own sentence.
 private struct MasterySection: View {
     @Environment(AppModel.self) private var model
     var word: Word
@@ -298,6 +298,8 @@ private struct MasterySection: View {
     var body: some View {
         let m = word.mastery
         let checks = m.bestChecks
+        let bySide = Dictionary(checks.compactMap { c in Mastery.side(of: c.kind).map { ($0, c) } }, uniquingKeysWith: { a, _ in a })
+        let fmt: (Int) -> String = { MasteryDay.date(of: $0).formatted(.dateTime.weekday(.abbreviated).day().month()) }
         Section {
             if word.masteryState == .knew {
                 Label("You said you already knew it. It counts as mastered, and comes back in a few months to check.", systemImage: "checkmark.seal.fill")
@@ -306,15 +308,41 @@ private struct MasterySection: View {
                     model.mutate { $0.unmarkKnew(word.id) }
                 }
             } else {
-                ForEach(0..<3, id: \.self) { i in
-                    step(done: i < checks.count || word.isMastered,
-                         title: i < checks.count ? "Right on \(MasteryDay.date(of: checks[i].day).formatted(.dateTime.weekday(.abbreviated).day().month()))" : "Right on a \(["first", "second", "third"][i]) day",
-                         detail: i < checks.count ? Self.kindName(checks[i].kind) : (i == checks.count ? nextKindHint : "A different kind of question"))
+                ForEach(Side.allCases, id: \.self) { side in
+                    let c = bySide[side]
+                    step(done: c != nil || word.isMastered,
+                         title: side.name,
+                         detail: c.map { "\(Self.kindName($0.kind)) · \(fmt($0.day))" } ?? side.howTo)
                 }
+                step(done: m.spansWeek || word.isMastered,
+                     title: "A week later",
+                     detail: m.spansWeek ? "Still right a week after the first time"
+                        : m.firstRightDay.map { "Right again on or after \(fmt($0 + Mastery.week))" } ?? "Still right a week after you first get it right")
                 step(done: m.usedOn != nil || word.isMastered,
-                     title: "Used in a sentence",
-                     detail: m.usedOn.map { "On \(MasteryDay.date(of: $0).formatted(.dateTime.weekday(.abbreviated).day().month()))" }
-                        ?? "Fill a gap in a real sentence, write your own, or use it in a mission")
+                     title: "Your own sentence",
+                     detail: m.usedOn.map { "On \(fmt($0))" } ?? "Write a sentence of your own with it, or use it in a mission")
+                if !word.isMastered {
+                    Text("Each way on a different day, not the day you met it. A miss means that way has to be shown again.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if !m.confusedWith.isEmpty {
+                    let others = m.confusedWith.compactMap { model.library.word($0) }
+                    if !others.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Mixed up with").font(.subheadline.weight(.semibold))
+                            ForEach(others) { o in
+                                HStack {
+                                    Text(o.unvocalized).font(Theme.hebrew(17, weight: .semibold))
+                                    Text(o.meaning).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                            Button("Practise them side by side") {
+                                model.startSession(.words([word.id] + others.map(\.id)))
+                            }
+                        }
+                    }
+                }
                 if m.slippedOn != nil {
                     Label("Missed after it was mastered. Get it right on another day to master it again.", systemImage: "arrow.uturn.backward")
                         .font(.footnote)
@@ -336,13 +364,6 @@ private struct MasterySection: View {
         }
     }
 
-    private var nextKindHint: String {
-        let have = Set(word.mastery.checks.map(\.kind))
-        let n = word.mastery.checkCount
-        let next = Mastery.checkKinds.filter { !have.contains($0) }.min { abs(Mastery.tier($0) - n) < abs(Mastery.tier($1) - n) }
-        return next.map { "Next: \(Self.kindName($0).lowercased())" } ?? "A different kind of question"
-    }
-
     private func step(done: Bool, title: String, detail: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
@@ -359,7 +380,7 @@ private struct MasterySection: View {
 
     static func kindName(_ kind: QuestionKind) -> String {
         switch kind {
-        case .recognize: return "Meaning"
+        case .recognize: return "Pick the meaning"
         case .trueFalse: return "True or false"
         case .listen: return "Listening"
         case .pickHebrew: return "Pick the Hebrew"
@@ -367,6 +388,7 @@ private struct MasterySection: View {
         case .type: return "Type it"
         case .speak: return "Say it"
         case .context: return "Fill the gap"
+        case .read: return "Read it in a sentence"
         case .sentence: return "Your sentence"
         case .meet: return "First meeting"
         }

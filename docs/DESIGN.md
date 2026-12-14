@@ -43,10 +43,25 @@ The same word gets harder questions as it gets stronger. Variety is the point: e
 | 3 | **True or false**: "תּוֹר = line?" | fast recognition | widgets, notifications, warm-ups |
 | 4 | **Pick the Hebrew**: meaning → pick the Hebrew | recall | young words |
 | 5 | **In context**: a sentence with a gap → pick the word | usage | when the word has an example |
+| 5b | **Read it**: a real sentence with the word marked → pick what it means there | reading in context | when the word has an example |
 | 6 | **Build it**: meaning → tap letter tiles in order | spelling, production | young and mature |
 | 7 | **Type it**: meaning → type in Hebrew | full production | mature, if you have a Hebrew keyboard |
 
-Distractors get harder too: early on they're random; for strong words they share a topic or first letter with the answer.
+Distractors get harder too: early on they're random; for strong words they share a topic or first letter with the answer, or look nearly the same. Words you've mixed this one up with always come first.
+
+### When a word counts as mastered
+
+Getting a word right once shows little; getting it right in different ways, on different days, after a gap, shows you know it. A word is mastered when you say you already knew it, or when:
+
+- it's right in **three ways**, each on its own day: its **meaning** (recognize, listen, pick the Hebrew), **in a sentence** (fill the gap, read it) and **producing it** (build, type, say);
+- it's still right **a week or more** after the first time;
+- you've written **a sentence of your own** with it (or used it in a mission).
+
+Answers on the day you meet a word don't count. A miss in one way wipes that way's earlier right answers, and more right answers in it that day don't count. True or false can be guessed half the time, so it's never used to show a way.
+
+Each day a word is due, the question targets the first way it hasn't shown. Once it has shown two ways, it asks for your own sentence, at most two per round; the rest wait in an untimed sentence round.
+
+When you pick a wrong option, both words remember the mix-up (up to four each), and each comes back as a wrong option next to the other.
 
 ### Fading niqqud
 Vowel marks stay on while a word is young. Once its stability passes **7 days**, it's shown bare, the way Israelis write, with a "Show niqqud" peek (peeking makes the grade *Hard*).

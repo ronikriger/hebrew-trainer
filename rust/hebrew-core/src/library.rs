@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::mastery::{day_number, Mastery, MasteryCheck, MasteryState, CHECK_KINDS, MAX_CHECKS};
+use crate::mastery::{day_number, side_of, Mastery, MasteryCheck, MasteryState, Side, MAX_CHECKS};
 use crate::scheduler::{stable_seed, Scheduler, SplitMix64, DAY};
 use crate::word::{CardState, Grade, Phase, QuestionKind, ReviewLog, Source, Surface, Word};
 use crate::word_list;
@@ -80,6 +80,10 @@ pub struct ReviewOutcome {
     pub card: CardState,
     pub became_mastered: bool,
     pub slipped: bool,
+    /// The way of knowing this answer showed for the first time.
+    pub gained: Option<Side>,
+    /// The way a miss wiped.
+    pub wiped: Option<Side>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -290,8 +294,9 @@ impl Library {
     // MARK: reviewing
 
     /// Applies one answer: schedules the word, logs it, and moves it towards mastery.
-    /// A right answer without a hint is a check for its kind on that day; a right gap-fill, your
-    /// own sentence or `use_it` (a real-life mission) counts as using it in context.
+    /// A right answer without a hint is a check for its kind on that day, unless its way is blocked
+    /// that day (missed today, or the day you met the word). A miss wipes that way's checks.
+    /// Your own sentence or `use_it` (a real-life mission) counts as using it.
     #[allow(clippy::too_many_arguments)]
     pub fn review(
         &mut self,
@@ -334,9 +339,17 @@ impl Library {
         w.card = card;
         let m = &mut w.mastery;
         let mut slipped = false;
+        let mut wiped = None;
+        let side = kind.and_then(side_of);
+        let sides_before = m.sides();
+        let learning = m.mastered_at.is_none() && !m.knew();
+        // The day you meet a word, you've just seen the answer: that day's answers don't count yet.
+        if before.phase == Phase::New && learning {
+            m.block("mcr", day);
+        }
         if correct && !hinted {
-            if let Some(k) = kind {
-                if CHECK_KINDS.contains(&k) && !m.checks.iter().any(|c| c.day == day && c.kind == k) {
+            if let (Some(k), Some(s)) = (kind, side) {
+                if !m.is_blocked(s, day) && !m.checks.iter().any(|c| c.day == day && c.kind == k) {
                     m.checks.push(MasteryCheck { day, kind: k });
                     if m.checks.len() > MAX_CHECKS {
                         let extra = m.checks.len() - MAX_CHECKS;
@@ -344,25 +357,54 @@ impl Library {
                     }
                 }
             }
-            if (kind == Some(QuestionKind::Context) || kind == Some(QuestionKind::Sentence) || use_it) && m.used_on.is_none() {
+            if (kind == Some(QuestionKind::Sentence) || use_it) && m.used_on.is_none() {
                 m.used_on = Some(day);
             }
             if matches!(m.slipped_on, Some(s) if day > s) {
                 m.slipped_on = None;
             }
-        } else if !correct && before.phase == Phase::Review {
-            if m.knew() {
-                m.knew_at = None;
-                m.mastered_at = None;
-                slipped = true;
-            } else if m.mastered_at.is_some() && m.slipped_on.is_none() {
-                m.slipped_on = Some(day);
-                slipped = true;
+        } else if !correct {
+            // A miss shows this way isn't solid yet: its earlier right answers stop counting, and so do more today.
+            if let (Some(s), true) = (side, learning) {
+                if m.checks.iter().any(|c| side_of(c.kind) == Some(s)) {
+                    m.checks.retain(|c| side_of(c.kind) != Some(s));
+                    wiped = Some(s);
+                }
+                m.block(&s.letter().to_string(), day);
+            }
+            if before.phase == Phase::Review {
+                if m.knew() {
+                    m.knew_at = None;
+                    m.mastered_at = None;
+                    slipped = true;
+                } else if m.mastered_at.is_some() && m.slipped_on.is_none() {
+                    m.slipped_on = Some(day);
+                    slipped = true;
+                }
             }
         }
+        let gained = side.filter(|s| !sides_before.contains(s) && m.sides().contains(s));
         m.sorted_unknown = m.sorted_unknown && w.card.phase == Phase::New;
         m.update(now);
-        Some(ReviewOutcome { card: w.card.clone(), became_mastered: !was_mastered && w.mastery.is_mastered(), slipped })
+        Some(ReviewOutcome { card: w.card.clone(), became_mastered: !was_mastered && w.mastery.is_mastered(), slipped, gained, wiped })
+    }
+
+    /// Remembers that you mixed up two words. Both remember it (the other only once you've started
+    /// it), so each brings the other back as a wrong option.
+    pub fn note_confusion(&mut self, id: &str, other: &str) {
+        if id == other {
+            return;
+        }
+        let (Some(i), Some(j)) = (self.index_of(id), self.index_of(other)) else { return };
+        fn push(list: &mut Vec<String>, id: &str) {
+            list.retain(|x| x != id);
+            list.insert(0, id.to_string());
+            list.truncate(4);
+        }
+        push(&mut self.words[i].mastery.confused_with, other);
+        if self.words[j].card.phase != Phase::New {
+            push(&mut self.words[j].mastery.confused_with, id);
+        }
     }
 
     // MARK: sorting

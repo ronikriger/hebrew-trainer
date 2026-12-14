@@ -32,9 +32,10 @@ practice: about 1,000 answers, 10 words marked "I knew it" and 5 marked "don't k
 
 - Swift replayed it and wrote down every word after every answer
   (`ParityTests.testWriteSwiftResults`).
-- [`tests/parity.rs`](tests/parity.rs) replays it in Rust and compares all 1,002 answers: when the
-  word comes back, its memory strength and difficulty, its mastery steps, and whether it was
-  mastered or slipped.
+- [`tests/parity.rs`](tests/parity.rs) replays it in Rust and compares all 1,017 answers: when the
+  word comes back, its memory strength and difficulty, its mastery steps (the ways shown, the week,
+  the ways blocked for the day, what each answer gained or wiped), and whether it was mastered or
+  slipped.
 - The two engines then open each other's save files and get the same numbers.
 
 GitHub runs both sides on every push.
@@ -155,29 +156,66 @@ The Rust version returns `&str`, borrowed from the words, so no text is copied.
 
 ### A search that calls itself (the mastery rule)
 
+The rule needs one right answer for each of the three ways (meaning, in a sentence, producing it),
+all on different days. The search tries each day for the first way, then each day for the second,
+and so on, and also tries leaving a way out, keeping the biggest set it finds.
+
 ```swift
 func go(_ i: Int, _ path: [MasteryCheck]) {
     if path.count > best.count { best = path }
-    ...
-    if !path.contains(where: { $0.day == c.day || $0.kind == c.kind }) { go(j + 1, path + [c]) }
+    if i == 3 || best.count == 3 { return }
+    for c in by[i] where !path.contains(where: { $0.day == c.day }) { go(i + 1, path + [c]) }
+    go(i + 1, path)
 }
 ```
 
 ```rust
-fn go(checks: &[MasteryCheck], i: usize, path: &mut Vec<MasteryCheck>, best: &mut Vec<MasteryCheck>) {
+fn go(by: &[Vec<MasteryCheck>; 3], i: usize, path: &mut Vec<MasteryCheck>, best: &mut Vec<MasteryCheck>) {
     if path.len() > best.len() { *best = path.clone(); }
-    ...
-    if !path.iter().any(|p| p.day == c.day || p.kind == c.kind) {
-        path.push(c);
-        go(checks, j + 1, path, best);
-        path.pop();
+    if i == 3 || best.len() == 3 { return; }
+    for c in &by[i] {
+        if !path.iter().any(|p| p.day == c.day) {
+            path.push(*c);
+            go(by, i + 1, path, best);
+            path.pop();
+        }
+    }
+    go(by, i + 1, path, best);
+}
+```
+
+A Swift nested function can change `best` and read `by` from the outer function. A Rust nested
+`fn` can't capture anything, so `by`, `path` and `best` are passed in, the last two as `&mut`.
+Rust also reuses one `path` (push, then pop) where Swift builds a new array each step. Swift's
+`for … where …` becomes a `for` with an `if` inside.
+
+### One `match` arm for several cases (which way a question shows)
+
+```swift
+public static func side(of kind: QuestionKind) -> Side? {
+    switch kind {
+    case .recognize, .trueFalse, .listen, .pickHebrew: return .meaning
+    case .context, .read: return .context
+    case .build, .type, .speak: return .produce
+    case .meet, .sentence: return nil
     }
 }
 ```
 
-A Swift nested function can change `best` from the outer function. A Rust nested `fn` can't
-capture anything, so `best` and `path` are passed in as `&mut`. Rust also reuses one `path` (push,
-then pop) where Swift builds a new array each step.
+```rust
+pub fn side_of(kind: QuestionKind) -> Option<Side> {
+    match kind {
+        QuestionKind::Recognize | QuestionKind::TrueFalse | QuestionKind::Listen | QuestionKind::PickHebrew => Some(Side::Meaning),
+        QuestionKind::Context | QuestionKind::Read => Some(Side::Context),
+        QuestionKind::Build | QuestionKind::Type | QuestionKind::Speak => Some(Side::Produce),
+        QuestionKind::Meet | QuestionKind::Sentence => None,
+    }
+}
+```
+
+Swift's `case .a, .b:` is Rust's `A | B =>`, and Swift's `Side?` is Rust's `Option<Side>`. Both
+compilers refuse a `switch` or `match` that forgets a case, so adding the new "read it" question
+pointed to every place that had to handle it.
 
 ### A table lookup becomes a `match` (the quick-check rule)
 

@@ -33,12 +33,28 @@ The site is published to GitHub Pages from the `gh-pages` branch (the same setup
 
 The app holds the 4,000 most common words of spoken Israeli Hebrew, ranked by how often they appear in Hebrew subtitles, each with niqqud, transliteration, meaning and, for most words, a real example sentence.
 
-A word counts as **mastered** when either:
+A word counts as **mastered** when you say you already know it, or when all of these are true:
 
-- you say you already know it, or
-- you get it right **3 times, in 3 different kinds of question, on 3 different days**, and **use it correctly in context**: pick it to complete a real sentence, or write your own sentence with it.
+- **You understand it three ways, each on a different day:**
+  - **its meaning**: pick the meaning, hear it, or pick the Hebrew;
+  - **in a sentence**: fill the gap in a real sentence, or read it inside one and say what it means there;
+  - **producing it**: build it from letters, type it, or say it.
+- **It lasts:** you're still right a week or more after the first time.
+- **You use it:** you write a sentence of your own with it, or use it in a real-life mission.
 
-The word page shows which of these steps each word has passed. Mastered words still come back for review, months apart; if you miss one, it is unmastered until you get it right again on a later day.
+Some answers don't count:
+
+- Answers on the day you meet a word, because you've just seen the answer.
+- After a miss, the earlier right answers in that way. That way has to be shown again on another day.
+- True or false, because it can be guessed half the time.
+
+Each day a word is due, it's asked in a way it hasn't shown yet: meaning first, then in a sentence, then producing it. Once it has shown two ways, it asks for a sentence of your own. An ordinary round asks for at most two sentences; the rest wait in an untimed sentence round on Today.
+
+With normal spacing a word comes back about 1, 5 and 20 days after you meet it, so it's mastered about three weeks after you start it. After the first few weeks, words reach mastered at about the rate you start them.
+
+The word page shows each step: which ways are done and when, when the week is up, and your sentence. Mastered words still come back for review, months apart; if you miss one, it is unmastered until you get it right again on a later day.
+
+**Mix-ups:** when you pick a wrong answer, both words remember it. The feedback names the word you picked, that word comes back as a wrong option next to this one, and the word page offers to practise them side by side. For words you know well, wrong options also include look-alikes with nearly the same letters.
 
 **Sort the 4,000** goes through the list quickly: "I know it" or "Don't know". Some words you mark as known get a quick check first, so the count stays honest: harder words more often (rarer, longer, verbs and adjectives, several meanings: about 8% for a common little word, about 50% for a rare verb), and every word more often if your checks go wrong. Known words come back for a check months later; the rest are taught in order of frequency, with your own words first.
 
@@ -51,14 +67,14 @@ The 4,000-word list was checked entry by entry; `python3 scripts/check_words.py 
 | | |
 |---|---|
 | **Many short reviews** | Every word is reviewed again and again, each time a little later: in 1 minute, 10 minutes, an hour, then days and weeks. A word you miss comes back in the same session and on short gaps until it sticks. |
-| **Questions that get harder** | meet → pick the meaning → hear it → true or false → pick the Hebrew → fill the gap in a sentence → build it from letters → type it → **say it out loud**. Your answer and your speed set the next review. |
+| **Questions that get harder** | meet → pick the meaning → hear it → true or false → pick the Hebrew → fill the gap in a sentence → **read it in a sentence** → build it from letters → type it → **say it out loud**. Your answer and your speed set the next review. |
 | **Speaking** | "Say it in Hebrew" listens with speech recognition (where the phone allows it) or lets you say it, reveal it and check yourself. |
 | **Memory hooks** | A sound-alike or a funny picture for each word, shown when you meet it and whenever you miss it. When a word keeps slipping, the app asks you to write one, or copies a request for Claude to suggest one. |
-| **Your own sentences** | Sentences you write in missions become gap-fill questions for that word. |
+| **Your own sentences** | Every word asks for a sentence of your own before it's mastered. Sentences you write become gap-fill questions for that word. |
 | **Real life** | Three missions a day: say a word in line, text one to a friend, spot one on a sign, write your own sentence. "Where are you?" practises the words for the café, the bus, the base, the clinic… |
 | **Quizzes everywhere** | Lock-screen widget, pop-quiz notifications, Siri. In the web app: a quick check at the top of Today, and calendar reminders a few times a day that open straight into a quiz. |
 | **Niqqud fades** | Vowel marks show while a word is new, then disappear, because Israelis write without them. |
-| **Progress** | Mastered words out of 4,000 (learned vs already known), a projected date once you have two weeks of practice, words by stage, practice days, what's coming up, tricky words. |
+| **Progress** | Mastered words out of 4,000 (learned vs already known), a projected date once you have three weeks of practice, words by stage, practice days, what's coming up, tricky words. |
 
 ## Add your words from Claude
 
@@ -139,7 +155,7 @@ They cover the memory model, the mastery rule, sorting, the question builder (sp
 
 ### The engine in Rust
 
-[`rust/hebrew-core`](rust/hebrew-core) is the same engine rewritten in Rust, with the Swift and Rust code side by side in its README. It replays 40 days of practice and matches Swift on every one of 1,002 answers, and each engine opens the other's save files. It's 4 to over 100 times faster, but the Swift app already responds in under 40 ms, so the app stays on Swift for now.
+[`rust/hebrew-core`](rust/hebrew-core) is the same engine rewritten in Rust, with the Swift and Rust code side by side in its README. It replays 40 days of practice and matches Swift on every one of 1,017 answers, and each engine opens the other's save files. It's 4 to over 100 times faster, but the Swift app already responds in under 40 ms, so the app stays on Swift for now.
 
 ## Word list sources
 
@@ -152,7 +168,7 @@ They cover the memory model, the mastery rule, sorting, the question builder (sp
 
 ## Status
 
-- `HebrewCore` builds and its 81 tests pass. The Rust engine's tests pass too, on every push.
+- `HebrewCore` builds and its 86 tests pass (one more only writes the files Rust compares against). The Rust engine's tests pass too, on every push.
 - The iPhone app, with the 4,000 words, the mastery rule and sorting, compiles with Xcode on GitHub's Mac. It hasn't run on a real iPhone yet.
 - The web app was tested on an emulated iPhone 13 and on desktop:
   - every question type, including speaking with the self-check;
@@ -162,6 +178,7 @@ They cover the memory model, the mastery rule, sorting, the question builder (sp
   - the calendar reminder file;
   - offline start;
   - dark mode;
-  - five simulated days of learning, sorting and mastery, with a reload in between;
+  - twelve simulated days of learning, sorting and mastery, with a reload at the end;
+  - the mastery rule step by step: the day you meet a word, the three ways, the week, a miss wiping a way, mix-ups, the reading question, at most two sentences in a round, the sentence round, the word page, and a reload;
   - sync between a phone and a computer against a stand-in for GitHub: connecting, working on both at once, offline changes, restarting while offline, deleting a word. The real GitHub calls are made only from your devices.
 - Speed, on a simulated phone with the CPU slowed 4× and 1,800 words started: every tap under 40 ms, opening about 0.3 s.

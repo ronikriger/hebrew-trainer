@@ -221,6 +221,7 @@ label.f{display:grid;gap:6px;font-weight:500}
 .cloze{background:var(--card);border-radius:20px;padding:20px;text-align:center}
 .cloze .he{font-size:28px;font-weight:700;line-height:1.5}
 .cloze .gap{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--ok);margin:0 .15em}
+.cloze mark.hl{background:none;color:inherit;border-bottom:3px solid var(--sun);padding:0 .1em}
 .slots{display:flex;justify-content:center;gap:6px;direction:rtl;flex-wrap:wrap}
 .slot{width:44px;height:54px;border-radius:10px;background:var(--card);border:2px solid transparent;font:700 28px/1 var(--he);display:grid;place-items:center}
 .slot.cur{border-color:var(--ok)}
@@ -577,28 +578,53 @@ const showNiq=w=>w.c.ph!=='review'||w.c.S<S.fade;
 const disp=w=>showNiq(w)?w.he:unv(w);
 
 /* ---------- mastery: your rule ---------- */
-// Mastered = you said you already knew it, or you got it right in 3 different kinds of question
-// on 3 different days, and used it correctly in a sentence.
+// Mastered = you said you already knew it, or you showed you understand it three ways (its meaning,
+// inside a sentence, and producing it yourself), each on a different day, still right a week or more
+// after you first got it right, and you used it in a sentence of your own (or a real-life mission).
+// Answers on the day you meet a word don't count, and a miss wipes that way's earlier right answers.
 const DAY0=new Date(2024,0,1).getTime();
 const dayNum=t=>Math.round((startOfDay(t)-DAY0)/DAY);
 const dayOf=n=>{const d=new Date(2024,0,1);d.setDate(d.getDate()+n);d.setHours(12);return d.getTime()};
-const KC={recognize:'r',trueFalse:'f',listen:'l',pickHebrew:'p',build:'b',type:'t',speak:'s'};
-const TIER={r:0,f:0,l:1,p:1,b:2,t:2,s:2};
-const KNAME={r:'Meaning',f:'True or false',l:'Listening',p:'Pick the Hebrew',b:'Build it',t:'Type it',s:'Say it'};
-// The largest set of right answers with all-different days and all-different kinds (3 is enough).
+const KC={recognize:'r',trueFalse:'f',listen:'l',pickHebrew:'p',build:'b',type:'t',speak:'s',context:'c',read:'d'};
+const TIER={r:0,f:0,l:1,p:1,c:1,d:1,b:2,t:2,s:2};
+const KNAME={r:'Pick the meaning',f:'True or false',l:'Listening',p:'Pick the Hebrew',b:'Build it',t:'Type it',s:'Say it',c:'Fill the gap',d:'Read it in a sentence'};
+// The three ways of knowing a word, and which question shows which.
+const SIDE={r:'m',f:'m',l:'m',p:'m',c:'c',d:'c',b:'r',t:'r',s:'r'};
+const SIDES=['m','c','r'];
+const SNAME={m:'Meaning',c:'In a sentence',r:'Producing it'};
+const SLOW_NAME={m:'its meaning',c:'in a sentence',r:'producing it'};
+const WEEK=7;
+// One right answer for each way, all on different days: as many ways as possible.
 function checkSet(w){
-  const e=w.m.e;let best=[];
-  const go=(i,path)=>{if(path.length>best.length)best=path;for(let j=i;j<e.length&&best.length<3;j++){const [d,k]=e[j];if(!path.some(p=>p[0]===d||p[1]===k))go(j+1,path.concat([e[j]]))}};
-  go(0,[]);return best.slice(0,3).sort((a,b)=>a[0]-b[0]);
+  const by={m:[],c:[],r:[]};
+  for(const x of w.m.e){const sd=SIDE[x[1]];if(sd&&!by[sd].some(y=>y[0]===x[0]))by[sd].push(x)}
+  let best=[];
+  const go=(i,path)=>{
+    if(path.length>best.length)best=path;
+    if(i===3||best.length===3)return;
+    for(const x of by[SIDES[i]])if(!path.some(p=>p[0]===x[0]))go(i+1,path.concat([x]));
+    go(i+1,path);
+  };
+  go(0,[]);return best.slice().sort((a,b)=>a[0]-b[0]);
 }
-const ck=w=>w._ck===undefined?(w._ck=checkSet(w).length):w._ck;
+// What the word has shown so far: the set above, the ways in it, and whether it was still right a week on.
+function proof(w){
+  if(w._ck)return w._ck;
+  const set=checkSet(w);let lo=Infinity,hi=-Infinity;
+  for(const x of w.m.e){if(x[0]<lo)lo=x[0];if(x[0]>hi)hi=x[0]}
+  return w._ck={set,n:set.length,sides:new Set(set.map(x=>SIDE[x[1]])),first:w.m.e.length?lo:null,week:w.m.e.length>0&&hi-lo>=WEEK};
+}
+const ck=w=>proof(w).n;
+const readyM=w=>{const p=proof(w);return p.n>=3&&p.week&&!!w.m.u};
+// A way blocked for today: you missed it today, or you only met the word today.
+const blockedToday=(w,sd,day)=>!!w.m.x&&w.m.x.d===day&&w.m.x.s.includes(sd);
 const isM=w=>!!w.m.at&&!w.m.lost;
 function mstate(w){if(w.m.knew)return'knew';if(isM(w))return'mastered';return w.c.ph==='new'?'new':'learning'}
 const MLABEL={new:'Not started',learning:'Learning',mastered:'Mastered',knew:'Knew it'};
 const MCOL={new:'var(--h0)',learning:'var(--s1)',knew:'var(--s2)',mastered:'var(--s3)'};
 function updateMastery(w,t=now()){
   w._ck=undefined;
-  if(!w.m.at&&(w.m.knew||(ck(w)>=3&&w.m.u))){w.m.at=t;return true}
+  if(!w.m.at&&(w.m.knew||readyM(w))){w.m.at=t;return true}
   return false;
 }
 function masteredCount(earned){let n=0;for(const w of W)if(!w.alias&&isM(w)&&(!earned||!w.m.knew))n++;return n}
@@ -617,10 +643,10 @@ function mline(w){
   if(st==='knew')return'You already knew it';
   if(st==='mastered')return'Mastered';
   if(st==='new')return'Not started';
-  const n=ck(w);
-  return`${w.m.lost?'Slipped · ':''}Right on ${n} of 3 days${w.m.u?' · used in a sentence':' · no sentence yet'}`;
+  const p=proof(w),miss=SIDES.filter(x=>!p.sides.has(x));
+  return`${w.m.lost?'Slipped · ':''}Right in ${p.n} of 3 ways${miss.length?' · next: '+SLOW_NAME[miss[0]]:p.week?'':' · needs a week'}${w.m.u?' · own sentence done':' · no sentence yet'}`;
 }
-const mdots=w=>{const n=isM(w)?3:ck(w),u=isM(w)||!!w.m.u;return`<span class="mdots" role="img" title="Right on ${n} of 3 days · sentence ${u?'done':'not yet'}" aria-label="Right on ${n} of 3 days, sentence ${u?'done':'not yet'}">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}<i class="u ${u?'on':''}"></i></span>`};
+const mdots=w=>{const m=isM(w),p=proof(w),n=m?3:p.n,u=m||!!w.m.u,wk=m||p.week,t=`Right in ${n} of 3 ways · a week later ${wk?'done':'not yet'} · own sentence ${u?'done':'not yet'}`;return`<span class="mdots" role="img" title="${t}" aria-label="${t}">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}<i class="u ${u?'on':''}"></i></span>`};
 function goalStats(){
   const g={top:0,m:0,k:0,l:0,unsorted:0,learn:0,own:0,ownM:0,almost:[]};
   for(const w of W){
@@ -638,7 +664,7 @@ const LK='hebtrainer.v2',LK1='hebtrainer.v1';
 let backend='mem',col=null;const writing=new Map();
 function wbody(w){
   const b={v:2,c:w.c,at:w.at,hidden:!!w.hidden,uses:w.uses,mine:w.mine.slice(0,10)};
-  const m=w.m;if(m.e.length||m.u||m.knew||m.at||m.lost||m.s)b.m=m;
+  const m=w.m;if(m.e.length||m.u||m.knew||m.at||m.lost||m.s||m.x||(m.cf&&m.cf.length))b.m=m;
   if(w.hook)b.hook=w.hook;
   if(w.own) Object.assign(b,{own:true,he:w.he,plain:w.plain,tr:w.tr,en:w.en,ex:w.ex,exEn:w.exEn,notes:w.notes,tags:w.tags,added:w.added});
   else if(w.ex!==packEx(w)) Object.assign(b,{ex:w.ex,exEn:w.exEn});
@@ -651,6 +677,9 @@ function sanM(o){
   if(Array.isArray(o.e))m.e=o.e.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&typeof x[1]==='string'&&TIER[x[1]]!==undefined).slice(-40).map(x=>[x[0],x[1]]);
   for(const k of ['u','knew','at','lost','s'])m[k]=num(o[k],0);
   if(o.q===0||o.q===1)m.q=o.q;
+  if(Array.isArray(o.cf)){const cf=o.cf.filter(x=>typeof x==='string'&&x.length<80).slice(0,4);if(cf.length)m.cf=cf}
+  if(o.x&&typeof o.x==='object'&&typeof o.x.d==='number'&&typeof o.x.s==='string'){const s2=[...new Set(o.x.s)].filter(c=>SIDES.includes(c)).join('');if(s2)m.x={d:o.x.d,s:s2}}
+  if(typeof o.sd==='number')m.sd=o.sd;
   return m;
 }
 const str=(v,d,n=300)=>typeof v==='string'?v.slice(0,n):d;
@@ -958,7 +987,7 @@ function plan(mode,arg){
     push(weakest(t).filter(f));
     if(ids.length<6){push(dueWords(t));push(weakest(t))}
   }else if(mode==='extra'){push(weakest(t))}
-  else if(mode==='words'){push(arg.map(byId).filter(w=>w&&!w.hidden))}
+  else if(mode==='words'||mode==='sentences'){push(arg.map(byId).filter(w=>w&&!w.hidden))}
   return ids;
 }
 function spotlight(exclude){
@@ -974,21 +1003,30 @@ function record(w,g,ok,src,o={}){
   const t=o.t||now(),day=dayNum(t),wasNew=w.c.ph==='new',wasM=isM(w),wasReview=w.c.ph==='review';
   w.c=review(w.c,g,t,seedOf(w.id)+w.c.reps);
   if(wasNew){const k=dayKey(t);META.intro[k]=(META.intro[k]||0)+1;saveMeta()}
-  let slipped=null;
+  let slipped=null,gained=null,wiped=null;
+  const c=KC[o.kind],sd=c&&SIDE[c],before=proof(w).sides,learning=!w.m.at&&!w.m.knew;
+  const block=x=>{const b=w.m.x&&w.m.x.d===day?w.m.x.s:'';w.m.x={d:day,s:[...new Set(b+x)].join('')}};
+  // The day you meet a word, you've just seen the answer: today's answers don't count yet.
+  if(wasNew&&learning)block('mcr');
   if(ok&&!o.hint){
-    const c=KC[o.kind];
-    if(c&&!w.m.e.some(x=>x[0]===day&&x[1]===c)){w.m.e.push([day,c]);if(w.m.e.length>40)w.m.e.splice(0,w.m.e.length-40)}
-    if((o.kind==='context'||o.kind==='sentence'||o.use)&&!w.m.u)w.m.u=day;
+    if(c&&!blockedToday(w,sd,day)&&!w.m.e.some(x=>x[0]===day&&x[1]===c)){w.m.e.push([day,c]);if(w.m.e.length>40)w.m.e.splice(0,w.m.e.length-40)}
+    if((o.kind==='sentence'||o.use)&&!w.m.u)w.m.u=day;
     if(w.m.lost&&day>w.m.lost)w.m.lost=0;
-  }else if(!ok&&wasReview){
-    if(w.m.knew){w.m.knew=0;w.m.at=0;slipped='knew'}
-    else if(w.m.at&&!w.m.lost){w.m.lost=day;slipped='mastered'}
+  }else if(!ok){
+    // A miss shows this way isn't solid yet: its earlier right answers stop counting, and so do more today.
+    if(sd&&learning){const had=w.m.e.some(x=>SIDE[x[1]]===sd);if(had){w.m.e=w.m.e.filter(x=>SIDE[x[1]]!==sd);wiped=sd}block(sd)}
+    if(wasReview){
+      if(w.m.knew){w.m.knew=0;w.m.at=0;slipped='knew'}
+      else if(w.m.at&&!w.m.lost){w.m.lost=day;slipped='mastered'}
+    }
   }
+  w._ck=undefined;
+  if(sd&&!before.has(sd)&&proof(w).sides.has(sd))gained=sd;
   updateMastery(w,t);
   const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,src:{}});
   d.n++;if(ok)d.ok++;d.src[src]=(d.src[src]||0)+1;d.m=masteredCount();d.e=masteredCount(true);
   saveWord(w);saveDays();
-  return{mastered:!wasM&&isM(w),wasNew,slipped};
+  return{mastered:!wasM&&isM(w),wasNew,slipped,gained,wiped};
 }
 
 /* ---------- questions ---------- */
@@ -1043,29 +1081,44 @@ function ctxOptions(w){
 // The example to show with a word: your sentence, then the word's own example, then one from the list.
 function firstEx(w){if(w.mine[0])return[w.mine[0],'Your sentence'];if(w.ex)return[w.ex,w.exEn];const x=(w.exs||[])[0];return x?[x[0],x[1]]:null}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
-// Question kinds for a word. Until it's mastered, each day brings a kind you haven't got right yet,
-// a step harder each time (meaning → listening or picking the Hebrew → building, typing or saying it),
-// plus one gap-fill sentence to show you can use it.
-const needsUse=(w,day=dayNum(now()))=>!w.m.u&&!w.m.knew&&w.m.e.some(x=>x[0]<day);
-function kindsFor(w){
+// Question kinds for a word. Until it's mastered, each day asks for a way it hasn't shown yet:
+// its meaning first, then understanding it in a sentence, then producing it yourself.
+// Once it has shown two ways, it asks for a sentence of your own (once a day until you write one).
+const needsUse=w=>!w.m.u&&!w.m.knew&&!w.m.at;
+function wantsSentence(w,day=dayNum(now())){
+  if(!needsUse(w)||w.m.sd===day||w.c.ph==='new')return false;
+  const n=ck(w);return n>=2||(n>=1&&!ctxOptions(w).length);
+}
+// How useful each kind is as proof: true or false can be guessed half the time, so it rarely counts.
+const PROOFW={recognize:3,pickHebrew:3,listen:2,trueFalse:0,context:3,read:3,build:3,type:2,speak:2};
+function kindsFor(w,noSent){
   const c=w.c;
   if(c.ph==='new')return[['meet',1]];
   const ctx=ctxOptions(w).length>0,nl=lettersOf(w).length,build=nl>=2&&nl<=14,listen=canSpeak()&&S.listen;
-  const can={recognize:true,trueFalse:true,pickHebrew:true,listen,build,type:S.typing,speak:S.speak};
-  const day=dayNum(now()),n=ck(w),today=w.m.e.some(x=>x[0]===day),have=new Set(w.m.e.map(x=>x[1]));
+  const can={recognize:true,trueFalse:true,pickHebrew:true,listen,build,type:S.typing,speak:S.speak,context:ctx,read:ctx};
+  const day=dayNum(now()),p=proof(w),today=w.m.e.some(x=>x[0]===day),have=new Set(w.m.e.map(x=>x[1]));
   let k=[];
-  if(!w.m.at&&n<3&&!today){
-    for(const [kind,cc] of Object.entries(KC))if(can[kind]&&!have.has(cc)){const d=Math.abs(TIER[cc]-n);k.push([kind,d===0?8:d===1?2:1])}
-    if(k.length)return k;
+  if(!w.m.at&&!w.m.knew){
+    if(!today){
+      const pick=sd=>Object.keys(PROOFW).filter(x=>can[x]&&PROOFW[x]&&SIDE[KC[x]]===sd).map(x=>[x,PROOFW[x]*(have.has(KC[x])?1:2)]);
+      for(const sd of SIDES){
+        if(p.sides.has(sd))continue;
+        k=pick(sd);
+        // Producing it can always be typed on the on-screen keyboard.
+        if(sd==='r'&&!k.length)return[['type',1]];
+        if(k.length)return k;
+      }
+      // All three shown: it still needs to be right a week or more after the first time.
+      if(!p.week){k=pick('c').concat(pick('r'),pick('m').map(x=>[x[0],1]));if(k.length)return k}
+    }
+    if(!noSent&&wantsSentence(w,day))return[['sentence',1]];
   }
-  // Once it's been right on an earlier day: use it in a sentence (after today's check, as a follow-up).
-  if(needsUse(w,day)){if(ctx)return[['context',1]];if(n>=2&&w.m.sd!==day)return[['sentence',1]]}
-  if(isStep(w)){k=[['recognize',3],['pickHebrew',2],['trueFalse',1]];if(listen)k.push(['listen',2]);if(ctx)k.push(['context',2])}
-  else{k=[['pickHebrew',2],['recognize',1]];if(listen)k.push(['listen',1]);if(ctx)k.push(['context',3]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',2]);if(S.speak)k.push(['speak',2])}
+  if(isStep(w)){k=[['recognize',3],['pickHebrew',2],['trueFalse',1]];if(listen)k.push(['listen',2]);if(ctx)k.push(['context',2],['read',2])}
+  else{k=[['pickHebrew',2],['recognize',1]];if(listen)k.push(['listen',1]);if(ctx)k.push(['context',3],['read',2]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',2]);if(S.speak)k.push(['speak',2])}
   return k;
 }
-function chooseKind(w,prev,r){
-  let k=kindsFor(w);if(k.length>1&&prev)k=k.filter(x=>x[0]!==prev);
+function chooseKind(w,prev,r,noSent){
+  let k=kindsFor(w,noSent);if(k.length>1&&prev)k=k.filter(x=>x[0]!==prev);
   const tot=k.reduce((a,x)=>a+x[1],0);let roll=Math.floor(r()*tot);
   for(const [kind,wt] of k){if(roll<wt)return kind;roll-=wt}
   return'recognize';
@@ -1073,14 +1126,28 @@ function chooseKind(w,prev,r){
 const GSTOP=new Set('the and for with from someone something somebody one your his her their its into about out that this not very more less used make get'.split(' '));
 const gw=w=>w._gw||(w._gw=new Set((w.en.toLowerCase().replace(/\([^)]*\)/g,' ').match(/[a-z][a-z'-]{2,}/g)||[]).map(x=>x.replace(/(ing|ed|es|s)$/,'')).filter(x=>x.length>2&&!GSTOP.has(x))));
 const posOf=w=>w.pos||(/^to /.test(w.en)?'verb':'');
-// Wrong options: the same part of speech where possible, and never a word that shares a meaning (both could be right).
+// Words you mixed this one up with. Both words remember it, so each brings the other back as a wrong option.
+function noteConf(w,id){
+  const o=id&&id!==w.id&&byId(id);if(!o)return;
+  const add=(a,b)=>{a.m.cf=[b.id,...(a.m.cf||[]).filter(x=>x!==b.id)].slice(0,4)};
+  add(w,o);if(o.c.ph!=='new'){add(o,w);saveWord(o)}
+}
+// Wrong options: words you've mixed it up with first, then the same part of speech, and for words you know
+// well, look-alikes (nearly the same letters). Never a word that shares a meaning (both could be right).
 function distract(w,n,by,r){
   const hard=w.c.ph==='review'&&w.c.S>=7,own=by==='en'?keyOf(w.en):wkey(w),seen=new Set([own]),mine=gw(w),p=posOf(w);
-  let cand=shuffle(active().filter(x=>x.id!==w.id),r);
-  if(cand.length<n*3)cand=cand.concat(shuffle(W.filter(x=>x.id!==w.id&&!x.alias&&!cand.includes(x)),r).slice(0,40));
-  const L=lettersOf(w),f=fin(L[0]||''),len=L.length;
-  const sc=x=>{let v=p&&posOf(x)===p?3:0;if(hard){const xl=lettersOf(x);v+=(x.tags.some(t=>w.tags.includes(t))?2:0)+(fin(xl[0]||'')===f?1:0)+(Math.abs(xl.length-len)<=1?1:0)}return v};
-  cand=cand.slice(0,400).map((x,i)=>[x,sc(x),i]).sort((a,b)=>(b[1]-a[1])||(a[2]-b[2])).map(x=>x[0]);
+  const cf=(w.m.cf||[]).map(byId).filter(x=>x&&x.id!==w.id&&!x.alias);
+  let cand=shuffle(active().filter(x=>x.id!==w.id&&!cf.includes(x)),r);
+  if(cand.length<n*3)cand=cand.concat(shuffle(W.filter(x=>x.id!==w.id&&!x.alias&&!cand.includes(x)&&!cf.includes(x)),r).slice(0,40));
+  cand=cf.concat(cand);
+  const L=lettersOf(w),f=fin(L[0]||''),len=L.length,wk=hard?fin(wkey(w)):'';
+  const sc=x=>{
+    if(cf.includes(x))return 100;
+    let v=p&&posOf(x)===p?3:0;
+    if(hard){const xl=lettersOf(x);v+=(x.tags.some(t=>w.tags.includes(t))?2:0)+(fin(xl[0]||'')===f?1:0)+(Math.abs(xl.length-len)<=1?1:0);if(Math.abs(xl.length-len)<=2&&lev(fin(wkey(x)),wk)<=2)v+=3}
+    return v;
+  };
+  cand=cand.slice(0,400+cf.length).map((x,i)=>[x,sc(x),i]).sort((a,b)=>(b[1]-a[1])||(a[2]-b[2])).map(x=>x[0]);
   const out=[];
   for(const x of cand){
     const k=by==='en'?keyOf(x.en):wkey(x);if(!k||seen.has(k))continue;
@@ -1090,18 +1157,20 @@ function distract(w,n,by,r){
   }
   return out;
 }
-const QTITLE={meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew',sentence:'Use it in a sentence'};
-const SLOW={build:20,type:20,context:16,trueFalse:6,speak:12,sentence:900};
-function makeQ(w,kind,prev,r){
-  kind=kind||chooseKind(w,prev,r);
-  const cs=kind==='context'?ctxOptions(w):null;
+const QTITLE={meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',read:'What does the marked word mean here?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew',sentence:'Use it in a sentence'};
+const SLOW={build:20,type:20,context:16,read:14,trueFalse:6,speak:12,sentence:900};
+function makeQ(w,kind,prev,r,noSent){
+  kind=kind||chooseKind(w,prev,r,noSent);
+  const cs=kind==='context'||kind==='read'?ctxOptions(w):null;
   if(kind==='context'&&!cs.length)kind='pickHebrew';
+  if(kind==='read'&&!cs.length)kind='recognize';
   if(kind==='listen'&&!canSpeak())kind='recognize';
   const q={kind,w,niq:showNiq(w),t0:now()};
   if(kind==='recognize'||kind==='listen')q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}));
   else if(kind==='pickHebrew')q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:q.niq?x.he:unv(x),he:true}));
   else if(kind==='context'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.clForm=pick.form;q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:x.id===w.id&&!pick.form?q.cl.answer:unv(x),he:true}))}
-  else if(kind==='trueFalse'){const o=distract(w,1,'en',r);q.truth=!o.length||r()<.5;q.stmt=q.truth?w.en:o[0].en}
+  else if(kind==='read'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}))}
+  else if(kind==='trueFalse'){const o=distract(w,1,'en',r);q.truth=!o.length||r()<.5;q.stmt=q.truth?w.en:o[0].en;q.stmtId=q.truth?w.id:o[0].id}
   else if(kind==='build'){const L=lettersOf(w);q.target=L;q.tiles=shuffle(L.concat(decoys(w,L.length<=4?2:3,r)),r).map((l,i)=>({i,l}));q.placed=[]}
   else if(kind==='type'){q.typed=''}
   else if(kind==='speak'){q.heard='';q.listening=false;q.revealed=false;q.micErr='';q.micOff=!SR}
@@ -1244,7 +1313,7 @@ const MODES={standard:'30 seconds',all:'Everything waiting',extra:'Extra practic
 function openSession(mode,arg){
   const ids=plan(mode,arg);
   SS={mode,arg,queue:ids,results:[],cur:null,phase:'ask',met:new Set(),comeback:[],asked:0,last:{},end:now()+S.secs*1000,timeUp:false,
-      timed:mode!=='all'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now())))};
+      timed:mode!=='all'&&mode!=='sentences'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now())))};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
   if(!ids.length){paintEmpty();return}
   nextQ();tick();
@@ -1272,7 +1341,7 @@ function nextQ(){
   const s=SS;fbw.innerHTML='';stopRec();
   if(s.timeUp&&s.timed){summary();return}
   let q=null;
-  const ask=(w,kind)=>{q=makeQ(w,kind,s.last[w.id],s.r);if(q.kind!=='meet')s.asked++;s.last[w.id]=q.kind;if(q.kind==='sentence')w.m.sd=dayNum(now())};
+  const ask=(w,kind)=>{q=makeQ(w,kind,s.last[w.id],s.r,s.mode!=='sentences'&&(s.sentN||0)>=2);if(q.kind!=='meet')s.asked++;s.last[w.id]=q.kind;if(q.kind==='sentence'){w.m.sd=dayNum(now());s.sentN=(s.sentN||0)+1}};
   const ci=s.comeback.findIndex(c=>c.after<=s.asked);
   if(ci>-1){const id=s.comeback.splice(ci,1)[0].id,w=byId(id);if(w)ask(w,w.c.ph==='new'?'recognize':null)}
   while(!q&&s.queue.length){
@@ -1280,7 +1349,7 @@ function nextQ(){
     if(w.c.ph==='new'){
       if(s.met.has(id))ask(w,'recognize');
       else{s.met.add(id);s.queue.unshift(id);ask(w,'meet')}
-    }else ask(w,null);
+    }else ask(w,s.mode==='sentences'&&needsUse(w)?'sentence':null);
   }
   if(!q&&s.comeback.length){const w=byId(s.comeback.shift().id);if(w)ask(w,w.c.ph==='new'?'recognize':null)}
   if(!q){summary();return}
@@ -1334,7 +1403,7 @@ function paintQ(){
     h+=hookHtml(w);
     const ex=firstEx(w);
     if(ex)h+=`<div class="ex"><div class="he">${esc(ex[0])}</div>${ex[1]?`<div class="mute small">${esc(ex[1])}</div>`:''}</div>`;
-    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment. It's mastered once you get it right in 3 kinds of question on 3 different days, and use it in a sentence.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
+    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment, and again on later days. It's mastered once you know its meaning, understand it in a sentence and can produce it, on different days over a week, and use it in a sentence of your own.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
   }else if(q.kind==='speak'){
     const mic=!q.micOff;
     h+=`<div class="prompt-en">${esc(w.en)}</div><p class="mute" style="text-align:center;margin:-10px 0 0">Say the Hebrew word out loud.</p>`;
@@ -1375,6 +1444,7 @@ function paintQ(){
   }else{
     if(q.kind==='listen')h+=`<button class="bigspk" data-a="say" data-t="${esc(unv(w))}" aria-label="Play the word again">${ic('spk')}</button>${done?`<div class="prompt-he" style="font-size:36px">${esc(w.he)}</div>`:'<p class="mute small" style="text-align:center;margin:0">Tap to hear it again</p>'}`;
     else if(q.kind==='pickHebrew')h+=`<div class="prompt-en">${esc(w.en)}</div>${done&&w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}`;
+    else if(q.kind==='read'){const ex=q.clMine?'Your sentence':q.clEn||'';h+=`<div class="cloze"><div class="he">${esc(q.cl.before)}<mark class="hl">${esc(q.cl.answer)}</mark>${esc(q.cl.after)}</div>${done&&ex?`<div class="mute small">${esc(ex)}</div>`:''}</div>${done?`<div style="text-align:center">${spkBtn(strip(q.cl.before+q.cl.answer+q.cl.after),'Say the sentence')}</div>`:''}`}
     else if(q.kind==='context'){const ex=q.clMine?'Your sentence':q.clEn||'';h+=`<div class="cloze"><div class="he">${esc(q.cl.before)}${done?`<b style="color:var(--ok)">${esc(q.cl.answer)}</b>`:'<span class="gap"></span>'}${esc(q.cl.after)}</div>${ex?`<div class="mute small">${esc(ex)}</div>`:''}</div>${q.clForm&&!done?'<p class="mute small" style="text-align:center;margin:0">The word may be in another form in this sentence.</p>':''}`}
     else h+=`<div class="prompt-he">${esc(q.niq?w.he:unv(w))}</div><div style="text-align:center">${spkBtn(unv(w))}</div>`;
     h+=`<div class="opts">${q.opts.map((o,i)=>{const st=done?(o.id===w.id?'ok':o.id===q.ans?'no':'dim'):'';return`<button class="opt ${st}" data-a="opt" data-id="${esc(o.id)}" ${done?'disabled':''}><span class="n">${i+1}</span>${o.he?`<span class="he">${esc(o.text)}</span>`:`<span>${esc(o.text)}</span>`}</button>`}).join('')}</div>`;
@@ -1386,23 +1456,28 @@ function answer(a){
   const s=SS,q=s.cur;if(!q||s.phase!=='ask')return;
   q.ans=a;
   const secs=((q.tReveal||now())-q.t0)/1000,ok=isRight(q,a),g=gradeOf(ok,secs,s.hinted,q.kind);
+  if(!ok){if(q.opts&&typeof a==='string')noteConf(q.w,a);else if(q.kind==='trueFalse'&&a===true)noteConf(q.w,q.stmtId)}
   const info=record(q.w,g,ok,s.mode==='situation'?'situation':s.mode==='extra'?'extra':'session',{kind:q.kind,hint:s.hinted});
   if(!ok&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
-  // Right today, and it only lacks a sentence: a gap-fill follow-up a couple of questions later.
-  else if(ok&&KC[q.kind]&&needsUse(q.w)&&(ctxOptions(q.w).length||ck(q.w)>=2)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
+  // Right today, and ready for a sentence of your own: ask for one a couple of questions later.
+  else if(ok&&KC[q.kind]&&(s.sentN||0)<2&&wantsSentence(q.w)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
   s.results.push({w:q.w,ok,g,due:q.w.c.due,mastered:info.mastered,wasNew:info.wasNew});
   s.phase='fb';paintQ();paintFb(ok,g,info);
   if(ok){clearTimeout(s.auto);s.auto=setTimeout(()=>{if(SS===s&&s.phase==='fb'&&s.cur===q)nextQ()},info.mastered?2400:1100)}
   else speak(unv(q.w));
 }
+const GAINED={m:'You know its meaning',c:'You understand it in a sentence',r:'You can produce it yourself'};
+const WIPED={m:'Its meaning has to be shown again on another day',c:'Understanding it in a sentence has to be shown again on another day',r:'Producing it has to be shown again on another day'};
 function paintFb(ok,g,info){
   const w=SS.cur.w;
   const q=SS.cur,said=q.kind==='speak'&&q.auto;
-  const head=info.mastered?'Mastered!':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":'Not quite'):said?'Said it right!':q.kind==='context'&&w.m.u===dayNum(now())&&!w.m.knew?'Right! Used in a sentence':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
+  const head=info.mastered?'Mastered!':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":info.wiped?'Not quite. '+WIPED[info.wiped]:'Not quite'):q.kind==='sentence'?'Saved. Used in your own sentence':info.gained?`Right! ${GAINED[info.gained]}: ${ck(w)} of 3 ways`:said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
+  const pid=ok?null:q.opts&&typeof q.ans==='string'?q.ans:q.kind==='trueFalse'&&q.ans===true?q.stmtId:null,pw=pid&&pid!==w.id?byId(pid):null;
+  const mix=pw?`<div class="mute small">Mixed up with <span class="he" style="font-size:17px">${esc(pw.he)}</span>, “${esc(pw.en)}”. It will come up next to this word.</div>`:'';
   const exa=!ok&&firstEx(w);
   const slips=!ok&&!w.hook&&(w.c.lapses>=2||SS.results.filter(r=>r.w.id===w.id&&!r.ok).length>=2);
   const hk=!ok?(w.hook?hookHtml(w):slips?`<div class="hook">${ic('bulb')}<div class="grow" style="display:grid;gap:8px"><span>This one keeps slipping. A memory hook helps it stick: a sound-alike or a funny picture.</span><input type="text" id="hookin" maxlength="200" placeholder="${esc((w.tr||unv(w))+' sounds like…')}" aria-label="Memory hook"><div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn ghost" data-a="hooksave">Save hook</button><button class="link" data-a="hookclaude">Ask Claude for one</button></div></div></div>`:''):'';
-  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
+  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
 }
 function summary(){
   const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);
@@ -1497,7 +1572,7 @@ function sortAct(a,b){
   }else if(a==='scheck'){
     s.spot.n++;
     if(b.dataset.id===w.id){s.spot.ok++;w.m.q=1;markKnew(w);done('Quick check right. Known.',true,'ok')}
-    else{w.m.s=1;w.m.q=0;saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
+    else{w.m.s=1;w.m.q=0;noteConf(w,b.dataset.id);saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
   }
 }
 function sortDone(){
@@ -1610,9 +1685,9 @@ function paintToday(){
   ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
   const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
   if(gs.unsorted)h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
-  const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=3);
-  if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word needs':'words need'} only a sentence</b><div class="mute small">Right on 3 days already. Use ${needS.length===1?'it':'them'} in a sentence to master ${needS.length===1?'it':'them'}.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,20).map(w=>w.id).join(','))}">Go</button></div>`;
-  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you get it right in 3 different kinds of question on 3 different days, and use it in a sentence. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
+  const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=2);
+  if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word is':'words are'} ready for your own sentence</b><div class="mute small">${needS.length===1?'It has':'They have'} shown 2 or more ways already. Writing a sentence of your own is the step that makes a word yours.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,10).map(w=>w.id).join(','))}">Write</button></div>`;
+  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you show you understand it three ways (its meaning, inside a sentence, and producing it yourself), each on a different day, still right a week later, and you use it in a sentence of your own. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
   h+=installCard();
   if(!inFrame&&backend==='local'&&!(gh&&gh.token)&&(gs.k||Object.keys(DAYS).length)&&!hideNudge('sync'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('share')}</span><div class="grow"><b>Same progress on your phone and computer</b><div class="mute small">Right now your progress lives only on this device. Turn on sync once on each device, and it follows you everywhere.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Turn on sync</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sync">Not now</button></div></div></div>`;
   else if(gh&&gh.token&&syncErr&&syncErr!=='offline')h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('x')}</span><div class="grow"><b>Sync needs you</b><div class="mute small">${esc(SYNCMSG[syncErr]||SYNCMSG.http)}</div><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Open Settings</a></div></div>`;
@@ -1653,7 +1728,7 @@ $('#v-today').addEventListener('click',async e=>{
   if(a==='start')openSession('standard');
   else if(a==='all')openSession('all');
   else if(a==='sort')openSort();
-  else if(a==='sentences')openSession('words',b.dataset.ids.split(','));
+  else if(a==='sentences')openSession('sentences',b.dataset.ids.split(','));
   else if(a==='extra')openSession('extra');
   else if(a==='sit')openSession('situation',b.dataset.id);
   else if(a==='mtoggle'){
@@ -1779,12 +1854,17 @@ function openWord(id,editing){
 function masteryHtml(w){
   const st=mstate(w),fd=n=>new Date(dayOf(n)).toLocaleDateString([], {day:'numeric',month:'short'});
   if(st==='knew')return`<div class="card mcard"><h3 class="t">Mastered <span>you knew it</span></h3><p class="mute small" style="margin:6px 0 0">It comes back ${esc(rel(w.c.due))} for one quick check. Miss it then, and it goes back to learning.</p></div>`;
-  const set=checkSet(w);
+  const p=proof(w),by={};for(const x of p.set)by[SIDE[x[1]]]=x;
   const li=(on,txt)=>`<li class="${on?'on':''}"><span class="b">${on?ic('check'):''}</span><span>${txt}</span></li>`;
-  const rows=[0,1,2].map(i=>set[i]?li(true,`${KNAME[set[i][1]]} · ${fd(set[i][0])}`):li(false,['Right on a first day','Right on a second day, in a different kind of question','Right on a third day, in yet another kind'][i])).join('');
-  const use=w.m.u?li(true,`Used in a sentence · ${fd(w.m.u)}`):li(false,'Use it in a sentence: a gap-fill question, your own sentence, or a mission');
-  const head=st==='mastered'?`Mastered <span>${new Date(w.m.at).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})}</span>`:w.m.lost?'Slipped <span>right on another day restores it</span>':`Mastery <span>${set.length+(w.m.u?1:0)} of 4 steps</span>`;
-  return`<div class="card mcard"><h3 class="t">${head}</h3><ul class="steps">${rows}${use}</ul></div>`;
+  const HOW={m:'Its meaning: pick the meaning, hear it, or pick the Hebrew',c:'In a sentence: fill the gap, or read it in a real sentence',r:'Producing it: build it, type it or say it'};
+  const rows=SIDES.map(sd=>by[sd]?li(true,`${SNAME[sd]} · ${KNAME[by[sd][1]]} · ${fd(by[sd][0])}`):li(false,HOW[sd])).join('');
+  const wk=p.week?li(true,'Still right a week after the first time'):li(false,p.first!==null?`Still right a week later: on or after ${fd(p.first+WEEK)}`:'Still right a week after you first get it right');
+  const use=w.m.u?li(true,`Used in your own sentence · ${fd(w.m.u)}`):li(false,'Use it in a sentence of your own, or in a real-life mission');
+  const head=st==='mastered'?`Mastered <span>${new Date(w.m.at).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})}</span>`:w.m.lost?'Slipped <span>right on another day restores it</span>':`Mastery <span>${p.n+(p.week?1:0)+(w.m.u?1:0)} of 5 steps</span>`;
+  const note=st==='mastered'||w.m.lost?'':'<p class="mute small" style="margin:8px 0 0">Each way on a different day, not the day you met it. A miss means that way has to be shown again.</p>';
+  const cf=(w.m.cf||[]).map(byId).filter(Boolean);
+  const mixed=cf.length?`<div style="margin-top:10px;display:grid;gap:6px"><div class="small"><b>Mixed up with</b> ${cf.map(x=>`<button class="link" data-a="dopen" data-id="${esc(x.id)}"><span class="he">${esc(unv(x))}</span> ${esc(x.en)}</button>`).join(' · ')}</div><button class="btn ghost" data-a="dpair">${ic('play')} Practise them side by side</button></div>`:'';
+  return`<div class="card mcard"><h3 class="t">${head}</h3><ul class="steps">${rows}${wk}${use}</ul>${note}${mixed}</div>`;
 }
 const spkBtnD=t=>heVoice?`<button class="spk" data-a="dsay" data-t="${esc(t)}" aria-label="Say it">${ic('spk')}</button>`:'';
 function closeWord(){dr.hidden=true;dr.innerHTML='';document.body.style.overflow=''}
@@ -1795,6 +1875,8 @@ dr.addEventListener('click',async e=>{
   else if(a==='dsay')speak(b.dataset.t);
   else if(a==='dedit')openWord(w.id,true);
   else if(a==='dview')openWord(w.id);
+  else if(a==='dopen'){if(byId(b.dataset.id))openWord(b.dataset.id)}
+  else if(a==='dpair'){const ids=[w.id,...(w.m.cf||[]).filter(x=>byId(x))];closeWord();openSession('words',ids)}
   else if(a==='dhook')await copy(hookPrompt(w),b);
   else if(a==='dprac'){closeWord();openSession('words',[w.id])}
   else if(a==='dpause'){w.hidden=!w.hidden;saveWord(w);openWord(w.id);render()}
@@ -1932,19 +2014,19 @@ function paintProgress(){
   for(let i=29;i>=0;i--){const d=DAYS[dayKey(now()-i*DAY)];if(d&&(d.m||d.e||d.n)){lm=d.m;le=d.e}kHist.push(i===0?masteredCount():lm);eHist.push(i===0?masteredCount(true):le)}
   const pace=(eHist[29]-eHist[15])/14,left=gs.top-gs.done,notStarted=gs.unsorted+gs.learn;
   const fmtM=d=>new Date(now()+d*DAY).toLocaleDateString([], {month:'long',year:'numeric'});
-  // A new word takes 1–2 weeks to master, so the pace only means something after two weeks of practice.
+  // A new word takes about 3 weeks to master, so the pace only means something after three weeks of practice.
   let practised=0;for(let i=0;i<30;i++)if((DAYS[dayKey(now()-i*DAY)]||{n:0}).n>0)practised++;
-  const paceTxt=!gs.top?'':left<=0?'Every word mastered!':practised>=14&&pace>0.05?`At your pace, ${pace.toFixed(1)} mastered a day: all of them by ${fmtM(Math.ceil(left/pace))}.`:gs.unsorted>gs.top/2?'Sort the list first: words you already know count right away.':`New words take 1–2 weeks to master. Your pace shows after 2 weeks of practice (${practised} so far).`;
+  const paceTxt=!gs.top?'':left<=0?'Every word mastered!':practised>=21&&pace>0.05?`At your pace, ${pace.toFixed(1)} mastered a day: all of them by ${fmtM(Math.ceil(left/pace))}.`:gs.unsorted>gs.top/2?'Sort the list first: words you already know count right away.':`New words take about 3 weeks to master. Your pace shows after 3 weeks of practice (${practised} so far).`;
   const meetTxt=notStarted&&S.newPerDay?`At ${S.newPerDay} new words a day, you'll have started all ${notStarted.toLocaleString()} left by ${fmtM(Math.ceil(notStarted/S.newPerDay))}${gs.unsorted?', sooner once you sort them':''}.`:'';
   const pct=gs.top?gs.done/gs.top*100:0;
   const lw=active().filter(w=>mstate(w)==='learning'),byN=[0,0,0,0];let needS=0;
-  for(const w of lw){const n=ck(w);byN[n]++;if(n>=3&&!w.m.u)needS++}
+  for(const w of lw){const p=proof(w);if(p.n>=3)needS++;else byN[p.n]++}
   let h=`<h2 class="vt">Progress</h2><div class="goal"><div style="position:relative;width:96px;height:96px;flex:none">${ring(gs.done,gs.top||1,96)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700">${pct>0&&pct<10?pct.toFixed(1):Math.floor(pct)}%</div></div><div><div class="big">${gs.done.toLocaleString()} mastered</div><div style="opacity:.85">of the ${gs.top.toLocaleString()} most common words: ${gs.m.toLocaleString()} learned here, ${gs.k.toLocaleString()} you already knew.${gs.own?` Plus ${gs.ownM} of your ${gs.own} own words.`:''}</div>${paceTxt?`<div style="color:var(--sun);font-weight:600;margin-top:6px">${esc(paceTxt)}</div>`:''}${meetTxt?`<div style="opacity:.85;margin-top:4px" class="small">${esc(meetTxt)}</div>`:''}</div></div>`;
   h+=`<div class="tiles"><div class="tile"><b>${st}</b><span>day streak</span></div><div class="tile"><b>${ret===null?'–':Math.round(ret*100)+'%'}</b><span>remembered when asked (30 days)</span></div><div class="tile"><b>${today}</b><span>answers today</span></div><div class="tile"><b>${uses}</b><span>times used in real life</span></div></div>`;
   const segs=[['knew',gs.k,'Knew it'],['mastered',gs.m,'Mastered'],['learning',gs.l,'Learning'],['new',notStarted,'Not started']];
   h+=`<div class="card"><h3 class="t">The ${gs.top.toLocaleString()} words <span>${gs.unsorted.toLocaleString()} not sorted yet</span></h3><div class="stage" style="margin-top:12px" role="img" aria-label="${segs.map(x=>x[2]+' '+x[1]).join(', ')}">${segs.filter(x=>x[1]).map(([k,n,l])=>`<i style="width:${n/Math.max(1,gs.top)*100}%;background:${MCOL[k]}" title="${l} ${n}"></i>`).join('')}</div><div class="legend">${segs.map(([k,n,l])=>`<span><i style="background:${MCOL[k]}"></i>${l} ${n.toLocaleString()}</span>`).join('')}</div>
-  ${lw.length?`<div class="mrows"><div><span>Right on 1 day</span><b>${byN[1]}</b></div><div><span>Right on 2 days</span><b>${byN[2]}</b></div><div><span>3 days, needs a sentence</span><b>${needS}</b></div><div><span>Met, not right yet</span><b>${byN[0]}</b></div></div>`:''}
-  <p class="mute small" style="margin:10px 0 0">Mastered means right in 3 different kinds of question on 3 different days, and used in a sentence; or you already knew it. Miss a mastered word later and it slips until you get it right on another day.</p>
+  ${lw.length?`<div class="mrows"><div><span>Right in 1 way</span><b>${byN[1]}</b></div><div><span>Right in 2 ways</span><b>${byN[2]}</b></div><div><span>All 3 ways, needs a week or a sentence</span><b>${needS}</b></div><div><span>Met, not right yet</span><b>${byN[0]}</b></div></div>`:''}
+  <p class="mute small" style="margin:10px 0 0">Mastered means you showed its meaning, understood it in a sentence and produced it yourself, each on a different day, were still right a week later, and used it in a sentence of your own; or you already knew it. Miss a mastered word later and it slips until you get it right on another day.</p>
   ${kHist.some(x=>x)?`<svg class="known-chart" id="kchart" role="img" aria-label="Mastered words over the last 30 days, from ${kHist[0]} to ${kHist[29]}"></svg>`:''}</div>`;
   // Heatmap: 17 weeks, a column per week (Sunday on top), today in the last column.
   const weeks=Math.max(12,Math.min(52,Math.floor(((progW||700)-40)/17))),t0=startOfDay(now()),pad=new Date(t0).getDay(),N=weeks*7,cells=[];
@@ -2164,7 +2246,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }

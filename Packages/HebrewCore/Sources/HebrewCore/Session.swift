@@ -9,6 +9,8 @@ public enum SessionMode: Hashable, Sendable {
     case extra
     /// A fixed list (for example "practise today's missed words").
     case words([String])
+    /// Write a sentence of your own with each of these words. Untimed.
+    case sentences([String])
     /// Everything due and all of today's new words, untimed.
     case all
 }
@@ -50,7 +52,7 @@ public struct SessionPlanner: Sendable {
             }
         case .extra:
             push(library.weakestWords(at: now, scheduler: scheduler))
-        case .words(let list):
+        case .words(let list), .sentences(let list):
             push(list.compactMap { library.word($0) }.filter { !$0.suspended })
         }
         return ids
@@ -70,6 +72,12 @@ public struct AnswerResult: Sendable {
     public var becameMastered: Bool = false
     /// A mastered or "knew it" word was missed.
     public var slipped: Slip? = nil
+    /// The way of knowing this answer showed for the first time.
+    public var gained: Side? = nil
+    /// The way a miss wiped.
+    public var wiped: Side? = nil
+    /// The word you picked instead, when you mixed it up.
+    public var mixedUpWith: String? = nil
 }
 
 /// Runs one session: hands out questions, takes answers, schedules missed words to come back.
@@ -88,6 +96,13 @@ public struct SessionRunner: Sendable {
     private var asked = 0
     /// Words already given a "use it in a sentence" follow-up this session.
     private var followedUp: Set<String> = []
+    /// Sentence tasks asked this session. An ordinary round asks at most two; the rest wait for a sentence round.
+    private var sentencesAsked = 0
+    static let sentencesPerRound = 2
+    private var allowSentence: Bool {
+        if case .sentences = mode { return true }
+        return sentencesAsked < Self.sentencesPerRound
+    }
 
     public init(library: Library, mode: SessionMode, at now: Date, scheduler: Scheduler, planner: SessionPlanner = SessionPlanner(), calendar: Calendar = .current) {
         self.mode = mode
@@ -112,7 +127,7 @@ public struct SessionRunner: Sendable {
         if let i = comeback.firstIndex(where: { $0.after <= asked }) {
             let id = comeback.remove(at: i).id
             if let w = library.word(id) {
-                return ask(engine.makeQuestion(for: w, kind: w.card.phase == .new ? .recognize : nil, pool: pool, avoiding: lastKind[id], using: &rng))
+                return ask(engine.makeQuestion(for: w, kind: w.card.phase == .new ? .recognize : nil, pool: pool, avoiding: lastKind[id], allowSentence: allowSentence, using: &rng))
             }
         }
         while !queue.isEmpty {
@@ -127,12 +142,15 @@ public struct SessionRunner: Sendable {
                 queue.insert(id, at: 0)
                 return ask(engine.makeQuestion(for: w, kind: .meet, pool: pool, using: &rng))
             }
-            return ask(engine.makeQuestion(for: w, pool: pool, avoiding: lastKind[id], using: &rng))
+            if case .sentences = mode, w.mastery.needsUse {
+                return ask(engine.makeQuestion(for: w, kind: .sentence, pool: pool, using: &rng))
+            }
+            return ask(engine.makeQuestion(for: w, pool: pool, avoiding: lastKind[id], allowSentence: allowSentence, using: &rng))
         }
         if let first = comeback.first {
             comeback.removeFirst()
             if let w = library.word(first.id) {
-                return ask(engine.makeQuestion(for: w, kind: w.card.phase == .new ? .recognize : nil, pool: pool, avoiding: lastKind[first.id], using: &rng))
+                return ask(engine.makeQuestion(for: w, kind: w.card.phase == .new ? .recognize : nil, pool: pool, avoiding: lastKind[first.id], allowSentence: allowSentence, using: &rng))
             }
         }
         current = nil
@@ -142,6 +160,7 @@ public struct SessionRunner: Sendable {
     private mutating func ask(_ q: Question) -> Question {
         current = q
         if q.kind != .meet { asked += 1 }
+        if q.kind == .sentence { sentencesAsked += 1 }
         lastKind[q.word.id] = q.kind
         return q
     }
@@ -171,19 +190,33 @@ public struct SessionRunner: Sendable {
                 if !t.isEmpty, correct, !library.words[i].personalSentences.contains(t) { library.words[i].personalSentences.append(t) }
             }
         }
+        // A wrong pick is a mix-up: both words remember it.
+        var mixedUp: String?
+        if !correct {
+            switch answer {
+            case .option(let id) where id != q.word.id: mixedUp = id
+            case .truth(true): mixedUp = q.statementWordID
+            default: break
+            }
+            if let other = mixedUp, other != q.word.id { library.noteConfusion(q.word.id, with: other) } else { mixedUp = nil }
+        }
         guard let outcome = library.review(q.word.id, grade: grade, correct: correct, kind: q.kind, surface: surface, seconds: seconds, at: now, scheduler: scheduler, hinted: hinted, calendar: calendar) else { return nil }
         if !correct, !comeback.contains(where: { $0.id == q.word.id }) {
             comeback.append((q.word.id, asked + 2))
         }
-        // Right on an earlier day and now again: show you can use it, a couple of questions later.
-        if correct, q.kind != .context, q.kind != .sentence, !followedUp.contains(q.word.id),
-           let w = library.word(q.word.id), w.mastery.needsUse(today: day), !comeback.contains(where: { $0.id == q.word.id }) {
+        // Right today and ready for a sentence of your own: ask for one a couple of questions later.
+        if correct, allowSentence, Mastery.side(of: q.kind) != nil, !followedUp.contains(q.word.id),
+           let w = library.word(q.word.id), w.mastery.wantsSentence(today: day, hasContext: !engine.contextClozes(w).isEmpty),
+           !comeback.contains(where: { $0.id == q.word.id }) {
             followedUp.insert(q.word.id)
             comeback.append((q.word.id, asked + 2))
         }
         var r = AnswerResult(question: q, correct: correct, grade: grade, seconds: seconds, nextDue: outcome.card.due, becameKnown: outcome.becameKnown, wasNew: wasNew)
         r.becameMastered = outcome.becameMastered
         r.slipped = outcome.slipped
+        r.gained = outcome.gained
+        r.wiped = outcome.wiped
+        r.mixedUpWith = mixedUp
         results.append(r)
         current = nil
         return r

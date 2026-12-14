@@ -70,6 +70,10 @@ fn replay(lib: &mut Library) -> Vec<Value> {
                     "id": s.id, "phase": c.phase, "step": c.step, "stability": c.stability,
                     "difficulty": c.difficulty, "due": c.due, "reps": c.reps, "lapses": c.lapses,
                     "checks": w.mastery.checks.len(), "usedOn": w.mastery.used_on.unwrap_or(-1),
+                    "ways": w.mastery.check_count(), "week": w.mastery.spans_week(),
+                    "blocked": w.mastery.blocked.as_ref().map(|b| format!("{}{}", b.day, b.sides)).unwrap_or_default(),
+                    "gained": o.gained.map(|s| s.letter().to_string()).unwrap_or_default(),
+                    "wiped": o.wiped.map(|s| s.letter().to_string()).unwrap_or_default(),
                     "mastered": w.mastery.is_mastered(), "knew": w.mastery.knew(),
                     "becameMastered": o.became_mastered, "slipped": o.slipped,
                 }));
@@ -100,7 +104,7 @@ fn every_answer_matches_swift() {
     let theirs = swift["steps"].as_array().unwrap();
     assert_eq!(ours.len(), theirs.len());
     for (n, (a, b)) in ours.iter().zip(theirs).enumerate() {
-        for key in ["id", "phase", "step", "reps", "lapses", "checks", "usedOn", "mastered", "knew", "becameMastered", "slipped"] {
+        for key in ["id", "phase", "step", "reps", "lapses", "checks", "usedOn", "ways", "week", "blocked", "gained", "wiped", "mastered", "knew", "becameMastered", "slipped"] {
             assert_eq!(a[key], b[key], "answer {n} ({}), field {key}", a["id"]);
         }
         for key in ["stability", "difficulty", "due"] {

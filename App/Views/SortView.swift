@@ -183,7 +183,7 @@ struct SortView: View {
         if let q = check {
             VStack(spacing: 10) {
                 ForEach(Array(q.options.enumerated()), id: \.element.id) { i, option in
-                    OptionButton(option: option, number: i + 1, state: .idle) { checked(word, right: option.id == word.id) }
+                    OptionButton(option: option, number: i + 1, state: .idle) { checked(word, picked: option.id) }
                 }
             }
         } else {
@@ -238,17 +238,19 @@ struct SortView: View {
         record(word, known: false, spot: nil, message: "Goes into your lessons, in order.")
     }
 
-    private func checked(_ word: Word, right: Bool) {
+    private func checked(_ word: Word, picked: String) {
+        let right = picked == word.id
         spotChecks += 1
         if right { spotRight += 1 }
-        record(word, known: right, spot: right,
+        record(word, known: right, spot: right, mixedUpWith: right ? nil : picked,
                message: right ? "Quick check right. Known." : "Not quite: it's “\(word.meaning)”. It goes into your lessons.")
     }
 
-    private func record(_ word: Word, known: Bool, spot: Bool?, message: String) {
+    private func record(_ word: Word, known: Bool, spot: Bool?, mixedUpWith: String? = nil, message: String) {
         guard let snap = model.library.snapshot(word.id) else { return }
         model.mutate { lib in
             if let spot { lib.recordSpotCheck(word.id, right: spot) }
+            if let other = mixedUpWith { lib.noteConfusion(word.id, with: other) }
             if known { lib.markKnew(word.id) } else { lib.markToLearn(word.id) }
         }
         known ? Haptics.right() : Haptics.tap()

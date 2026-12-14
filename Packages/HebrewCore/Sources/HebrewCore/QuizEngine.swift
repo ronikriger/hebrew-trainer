@@ -14,6 +14,8 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
     case pickHebrew
     /// Sentence with a gap → pick the missing word.
     case context
+    /// A real sentence with the word marked → pick what it means there.
+    case read
     /// Meaning → tap letter tiles in order.
     case build
     /// Meaning → type it in Hebrew.
@@ -31,6 +33,7 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
         case .trueFalse: return "True or false?"
         case .pickHebrew: return "Which one is the Hebrew?"
         case .context: return "Which word fills the gap?"
+        case .read: return "What does the marked word mean here?"
         case .build: return "Build the word"
         case .type: return "Type it in Hebrew"
         case .speak: return "Say it in Hebrew"
@@ -45,7 +48,7 @@ public enum QuestionKind: String, Codable, CaseIterable, Sendable {
     public var slowSeconds: Double {
         switch self {
         case .build, .type: return 20
-        case .context: return 14
+        case .context, .read: return 14
         case .trueFalse: return 6
         // Includes revealing the answer and deciding whether you said it right.
         case .speak: return 15
@@ -76,6 +79,8 @@ public struct Question: Identifiable, Sendable {
     public var cloze: Cloze?
     /// For true/false: the meaning shown, and whether it's the right one.
     public var statement: (text: String, isTrue: Bool)?
+    /// For true/false: the word the meaning shown belongs to.
+    public var statementWordID: String?
     public var showNiqqud: Bool
 
     /// The Hebrew shown in the prompt (with or without niqqud).
@@ -110,12 +115,18 @@ public struct QuizEngine: Sendable {
 
     // MARK: choosing the kind of question
 
+    /// How useful each kind is as proof when a word still needs a way. True or false can be
+    /// guessed half the time, so it isn't used for that.
+    static let proofWeight: [QuestionKind: Int] = [.recognize: 3, .pickHebrew: 3, .listen: 2, .trueFalse: 0, .context: 3, .read: 3, .build: 3, .type: 2, .speak: 2]
+
     /// Weighted kinds that suit this word right now.
     ///
-    /// Until a word is mastered, each day brings one kind you haven't got right yet, a step harder
-    /// each time (meaning → listening or picking the Hebrew → building, typing or saying it). Once
-    /// it's been right on an earlier day, it asks you to use it: a gap in a real sentence, or your own.
-    public func candidateKinds(for word: Word) -> [(QuestionKind, Int)] {
+    /// Until a word is mastered, each day asks for a way it hasn't shown yet: its meaning first,
+    /// then understanding it in a sentence, then producing it yourself. Once all three are shown, it
+    /// asks again on a later day until a week has passed. Once it has shown two ways, it asks for a
+    /// sentence of your own, once a day until you write one.
+    /// `allowSentence: false` once a round has asked for enough sentences.
+    public func candidateKinds(for word: Word, allowSentence: Bool = true) -> [(QuestionKind, Int)] {
         let c = word.card
         if c.phase == .new { return [(.meet, 1)] }
         let hasContext = !contextClozes(word).isEmpty
@@ -125,22 +136,34 @@ public struct QuizEngine: Sendable {
         var k: [(QuestionKind, Int)] = []
 
         let m = word.mastery
-        let n = m.checkCount
-        if m.masteredAt == nil, !m.knew, n < 3, !m.checked(on: today) {
-            let have = Set(m.checks.map(\.kind))
-            let available: [QuestionKind: Bool] = [
-                .recognize: true, .trueFalse: true, .pickHebrew: true, .listen: listen,
-                .build: buildable, .type: settings.allowTyping, .speak: speak,
-            ]
-            for kind in Mastery.checkKinds where available[kind] == true && !have.contains(kind) {
-                let d = abs(Mastery.tier(kind) - n)
-                k.append((kind, d == 0 ? 8 : d == 1 ? 2 : 1))
+        if m.masteredAt == nil, !m.knew {
+            if !m.checked(on: today) {
+                let have = Set(m.checks.map(\.kind))
+                let available: [QuestionKind: Bool] = [
+                    .recognize: true, .trueFalse: true, .pickHebrew: true, .listen: listen,
+                    .context: hasContext, .read: hasContext,
+                    .build: buildable, .type: settings.allowTyping, .speak: speak,
+                ]
+                func pick(_ side: Side) -> [(QuestionKind, Int)] {
+                    Mastery.checkKinds.compactMap { kind in
+                        guard Mastery.side(of: kind) == side, available[kind] == true, let w = Self.proofWeight[kind], w > 0 else { return nil }
+                        return (kind, w * (have.contains(kind) ? 1 : 2))
+                    }
+                }
+                let sides = m.sides
+                for side in Side.allCases where !sides.contains(side) {
+                    let ks = pick(side)
+                    // Producing it can always be typed.
+                    if side == .produce && ks.isEmpty { return [(.type, 1)] }
+                    if !ks.isEmpty { return ks }
+                }
+                // All three shown: it still needs to be right a week or more after the first time.
+                if !m.spansWeek {
+                    let ks = pick(.context) + pick(.produce) + pick(.meaning).map { ($0.0, 1) }
+                    if !ks.isEmpty { return ks }
+                }
             }
-            if !k.isEmpty { return k }
-        }
-        if m.needsUse(today: today) {
-            if hasContext { return [(.context, 1)] }
-            if n >= 2, m.sentenceAskedOn != today { return [(.sentence, 1)] }
+            if allowSentence, m.wantsSentence(today: today, hasContext: hasContext) { return [(.sentence, 1)] }
         }
 
         switch c.phase {
@@ -153,26 +176,26 @@ public struct QuizEngine: Sendable {
             } else {
                 k = [(.recognize, 2), (.pickHebrew, 4), (.trueFalse, 1)]
                 if listen { k.append((.listen, 3)) }
-                if hasContext { k.append((.context, 3)) }
+                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
             }
         case .review:
             let s = c.stability
             if s < 7 {
                 k = [(.recognize, 2), (.pickHebrew, 3)]
                 if listen { k.append((.listen, 2)) }
-                if hasContext { k.append((.context, 3)) }
+                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
                 if buildable { k.append((.build, 2)) }
                 if speak { k.append((.speak, 1)) }
             } else if s < settings.knownThresholdDays {
                 k = [(.pickHebrew, 2)]
                 if listen { k.append((.listen, 1)) }
-                if hasContext { k.append((.context, 3)) }
+                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
                 if buildable { k.append((.build, 3)) }
                 if settings.allowTyping { k.append((.type, 2)) }
                 if speak { k.append((.speak, 2)) }
             } else {
                 k = [(.pickHebrew, 1)]
-                if hasContext { k.append((.context, 3)) }
+                if hasContext { k.append((.context, 3)); k.append((.read, 1)) }
                 if buildable { k.append((.build, 3)) }
                 if settings.allowTyping { k.append((.type, 3)) }
                 if listen { k.append((.listen, 1)) }
@@ -182,8 +205,8 @@ public struct QuizEngine: Sendable {
         return k
     }
 
-    public func chooseKind(for word: Word, avoiding previous: QuestionKind?, using rng: inout some RandomNumberGenerator) -> QuestionKind {
-        var kinds = candidateKinds(for: word)
+    public func chooseKind(for word: Word, avoiding previous: QuestionKind?, allowSentence: Bool = true, using rng: inout some RandomNumberGenerator) -> QuestionKind {
+        var kinds = candidateKinds(for: word, allowSentence: allowSentence)
         if kinds.count > 1, let previous { kinds.removeAll { $0.0 == previous } }
         let total = kinds.reduce(0) { $0 + $1.1 }
         guard total > 0 else { return .recognize }
@@ -197,14 +220,15 @@ public struct QuizEngine: Sendable {
 
     // MARK: building questions
 
-    public func makeQuestion(for word: Word, kind requested: QuestionKind? = nil, pool: [Word], avoiding previous: QuestionKind? = nil, using rng: inout some RandomNumberGenerator) -> Question {
-        var kind = requested ?? chooseKind(for: word, avoiding: previous, using: &rng)
+    public func makeQuestion(for word: Word, kind requested: QuestionKind? = nil, pool: [Word], avoiding previous: QuestionKind? = nil, allowSentence: Bool = true, using rng: inout some RandomNumberGenerator) -> Question {
+        var kind = requested ?? chooseKind(for: word, avoiding: previous, allowSentence: allowSentence, using: &rng)
         let niqqud = word.showsNiqqud(fadeAfterDays: settings.niqqudFadeDays)
         let hard = word.card.phase == .review && word.card.stability >= 7
 
         // Fall back when the chosen kind can't be built for this word.
-        let clozes = kind == .context ? contextClozes(word) : []
+        let clozes = kind == .context || kind == .read ? contextClozes(word) : []
         if kind == .context, clozes.isEmpty { kind = .pickHebrew }
+        if kind == .read, clozes.isEmpty { kind = .recognize }
         if kind == .listen, !canSpeak { kind = .recognize }
 
         var q = Question(kind: kind, word: word, showNiqqud: niqqud)
@@ -217,8 +241,10 @@ public struct QuizEngine: Sendable {
             let others = distractors(for: word, pool: pool, count: 1, hard: hard, by: .meaning, using: &rng)
             if Bool.random(using: &rng) || others.isEmpty {
                 q.statement = (word.meaning, true)
+                q.statementWordID = word.id
             } else {
                 q.statement = (others[0].meaning, false)
+                q.statementWordID = others[0].id
             }
         case .pickHebrew:
             q.options = hebrewOptions(for: word, pool: pool, count: 4, hard: hard, niqqud: niqqud, using: &rng)
@@ -227,6 +253,9 @@ public struct QuizEngine: Sendable {
             q.options = hebrewOptions(for: word, pool: pool, count: 4, hard: hard, niqqud: false, using: &rng)
                 // When the sentence uses another form, every option shows its base form, so the right one doesn't stand out.
                 .map { Option(id: $0.id, text: $0.id == word.id && q.cloze?.isOtherForm != true ? (q.cloze?.answer ?? $0.text) : $0.text, isHebrew: true) }
+        case .read:
+            q.cloze = clozes.randomElement(using: &rng)
+            q.options = meaningOptions(for: word, pool: pool, count: 4, hard: hard, using: &rng)
         case .build:
             let letters = q.targetLetters
             let decoys = HebrewText.decoyLetters(for: word.unvocalized, count: letters.count <= 4 ? 2 : 3, using: &rng)
@@ -259,7 +288,8 @@ public struct QuizEngine: Sendable {
 
     enum Field { case meaning, hebrew }
 
-    /// Distractors: random for young words; for strong words, ones that share a topic, first letter or length.
+    /// Distractors: words you've mixed this one up with first, then the same part of speech. For strong
+    /// words, ones that share a topic, first letter or length, and look-alikes (nearly the same letters).
     func distractors(for word: Word, pool: [Word], count: Int, hard: Bool, by field: Field, using rng: inout some RandomNumberGenerator) -> [Word] {
         let ownKey = field == .meaning ? HebrewText.key(word.meaning) : word.key
         var seen: Set<String> = [ownKey]
@@ -289,26 +319,30 @@ public struct QuizEngine: Sendable {
         } else {
             candidates = pool.filter { $0.id != word.id && !$0.suspended }.shuffled(using: &rng)
         }
-        if !pos.isEmpty {
-            candidates = candidates.enumerated()
-                .sorted { ($0.element.pos == pos ? 0 : 1, $0.offset) < ($1.element.pos == pos ? 0 : 1, $1.offset) }
-                .map(\.element)
-        }
-        if hard {
-            let first = HebrewText.letters(of: word.unvocalized).first
-            let len = HebrewText.letters(of: word.unvocalized).count
-            func score(_ w: Word) -> Int {
-                var s = 0
+        // Words you mixed it up with come first, whatever the sample picked.
+        let confused = word.mastery.confusedWith.compactMap { id in pool.first { $0.id == id } }.filter { $0.id != word.id && !$0.suspended }
+        let confusedIDs = Set(confused.map(\.id))
+        candidates = confused + candidates.filter { !confusedIDs.contains($0.id) }
+        let letters = HebrewText.letters(of: word.unvocalized)
+        let first = letters.first, len = letters.count
+        let ownLetters = letters.map(HebrewText.normalizeFinals).joined()
+        func score(_ w: Word) -> Int {
+            if confusedIDs.contains(w.id) { return 100 }
+            var s = !pos.isEmpty && w.pos == pos ? 3 : 0
+            if hard {
+                let wl = HebrewText.letters(of: w.unvocalized)
                 if !Set(w.tags).isDisjoint(with: word.tags) { s += 2 }
-                if HebrewText.letters(of: w.unvocalized).first == first { s += 1 }
-                if abs(HebrewText.letters(of: w.unvocalized).count - len) <= 1 { s += 1 }
-                return s
+                if wl.first == first { s += 1 }
+                if abs(wl.count - len) <= 1 { s += 1 }
+                if abs(wl.count - len) <= 2, HebrewText.editDistance(wl.map(HebrewText.normalizeFinals).joined(), ownLetters) <= 2 { s += 3 }
             }
-            // Stable after shuffle: equal scores stay in random order.
-            candidates = candidates.enumerated()
-                .sorted { (score($0.element), -$0.offset) > (score($1.element), -$1.offset) }
-                .map(\.element)
+            return s
         }
+        // Stable after shuffle: equal scores stay in random order.
+        candidates = candidates.enumerated()
+            .map { (w: $0.element, s: score($0.element), i: $0.offset) }
+            .sorted { ($0.s, -$0.i) > ($1.s, -$1.i) }
+            .map(\.w)
         var out: [Word] = []
         for w in candidates {
             let k = field == .meaning ? HebrewText.key(w.meaning) : w.key

@@ -28,6 +28,7 @@ struct SessionView: View {
     private var timed: Bool {
         if case .words(let ids) = request.mode { return ids.count > 3 }
         if case .all = request.mode { return false }
+        if case .sentences = request.mode { return false }
         return true
     }
 
