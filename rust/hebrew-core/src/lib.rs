@@ -11,6 +11,7 @@
 //! | `mastery`     | `Mastery.swift`               | Your rule: knew it, or 3 kinds × 3 days + use       |
 //! | `word_list`   | `WordList.swift`              | The 4,000 most common words                         |
 //! | `library`     | `LibraryOperations.swift` etc.| Reviewing, sorting, teaching order, numbers         |
+//! | `spot_check`  | `SpotCheck.swift`             | Which words you sort as known get a quick check     |
 //! | `store`       | `Store.swift`                 | Saving: progress only, answers appended             |
 //!
 //! Times are seconds since 1970 (`f64`), like `Date.timeIntervalSince1970` in Swift and
@@ -22,6 +23,7 @@ pub mod fsrs;
 pub mod library;
 pub mod mastery;
 pub mod scheduler;
+pub mod spot_check;
 pub mod store;
 pub mod word;
 pub mod word_list;

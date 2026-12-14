@@ -3,7 +3,8 @@ import HebrewCore
 
 /// Sort the 4,000: one tap per word. "I know it" counts as mastered right away (and comes back
 /// in a few months for a check); "Don't know" puts it in your lessons, in order of frequency.
-/// About one word in four that you mark as known gets a quick check, so the count stays honest.
+/// Some words you mark as known get a quick check first, so the count stays honest: harder words
+/// more often, and every word more often if your checks go wrong (see SpotCheck in HebrewCore).
 struct SortView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -26,6 +27,8 @@ struct SortView: View {
     @State private var last: Last? = nil
     @State private var spotChecks = 0
     @State private var spotRight = 0
+    /// Quick checks from earlier sessions: how many, and how many were missed.
+    @State private var past = (checks: 0, misses: 0)
     @State private var drag: CGFloat = 0
     @State private var rng = SplitMix64(seed: UInt64(Date().timeIntervalSince1970 * 1000))
 
@@ -68,7 +71,10 @@ struct SortView: View {
         }
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         .onAppear {
-            if queue.isEmpty { queue = model.library.sortQueue() }
+            if queue.isEmpty {
+                queue = model.library.sortQueue()
+                past = model.library.spotCheckRecord()
+            }
         }
     }
 
@@ -213,8 +219,11 @@ struct SortView: View {
     // MARK: actions
 
     private func know(_ word: Word) {
-        // One in four gets a quick check before it counts.
-        if Int.random(in: 0..<4, using: &rng) == 0 {
+        // Harder words, and every word after missed checks, are more likely to get a quick check first.
+        let chance = SpotCheck.chance(difficulty: SpotCheck.difficulty(of: word),
+                                      checks: past.checks + spotChecks,
+                                      misses: past.misses + spotChecks - spotRight)
+        if Double.random(in: 0..<1, using: &rng) < chance {
             let q = model.engine.makeQuestion(for: word, kind: .recognize, pool: model.library.words, using: &rng)
             if q.options.count == 4 {
                 Haptics.select()
@@ -239,6 +248,7 @@ struct SortView: View {
     private func record(_ word: Word, known: Bool, spot: Bool?, message: String) {
         guard let snap = model.library.snapshot(word.id) else { return }
         model.mutate { lib in
+            if let spot { lib.recordSpotCheck(word.id, right: spot) }
             if known { lib.markKnew(word.id) } else { lib.markToLearn(word.id) }
         }
         known ? Haptics.right() : Haptics.tap()

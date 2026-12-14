@@ -64,6 +64,8 @@ pub struct Mastery {
     pub sorted_unknown: bool,
     /// Day you were last asked to write a sentence (at most once a day).
     pub sentence_asked_on: Option<i32>,
+    /// How the quick check went when you sorted it as known: right, missed, or none.
+    pub spot_check: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,6 +190,8 @@ struct MasteryWire {
     n: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     a: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    q: Option<u8>,
 }
 
 impl Serialize for Mastery {
@@ -200,6 +204,7 @@ impl Serialize for Mastery {
             s: self.slipped_on,
             n: if self.sorted_unknown { Some(1) } else { None },
             a: self.sentence_asked_on,
+            q: self.spot_check.map(u8::from),
         }
         .serialize(s)
     }
@@ -225,6 +230,7 @@ impl<'de> Deserialize<'de> for Mastery {
             slipped_on: w.s,
             sorted_unknown: w.n.unwrap_or(0) != 0,
             sentence_asked_on: w.a,
+            spot_check: w.q.map(|q| q != 0),
         })
     }
 }

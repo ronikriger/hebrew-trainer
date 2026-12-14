@@ -179,6 +179,49 @@ A Swift nested function can change `best` from the outer function. A Rust nested
 capture anything, so `best` and `path` are passed in as `&mut`. Rust also reuses one `path` (push,
 then pop) where Swift builds a new array each step.
 
+### A table lookup becomes a `match` (the quick-check rule)
+
+Which words you sort as "I know it" get a quick check: harder words more often, and every word
+more often after missed checks. Swift looks the part of speech up in a dictionary; Rust uses a
+`match`, which the compiler turns into a few comparisons with no table to build.
+
+```swift
+// Swift (SpotCheck.swift)
+static let partOfSpeechWeight: [String: Double] = [
+    "verb": 1, "adj": 1, "noun": 0.6, "adv": 0.5, "phrase": 0.5, "prep_phrase": 0.5, "num": 0.3,
+]
+let weight = partOfSpeechWeight[partOfSpeech] ?? 0
+```
+
+```rust
+// Rust (spot_check.rs)
+fn part_of_speech_weight(pos: &str) -> f64 {
+    match pos {
+        "verb" | "adj" => 1.0,
+        "noun" => 0.6,
+        "adv" | "phrase" | "prep_phrase" => 0.5,
+        "num" => 0.3,
+        _ => 0.0,
+    }
+}
+```
+
+Counting your checks so far is a loop in Swift and a `fold` in Rust:
+
+```swift
+for w in words {
+    guard let right = w.mastery.spotCheck else { continue }
+    checks += 1
+    if !right { misses += 1 }
+}
+```
+
+```rust
+self.words.iter()
+    .filter_map(|w| w.mastery.spot_check)
+    .fold((0, 0), |(n, miss), right| (n + 1, miss + u32::from(!right)))
+```
+
 ### Saving without losing anything
 
 ```swift

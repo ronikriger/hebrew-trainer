@@ -61,11 +61,13 @@ public struct Mastery: Codable, Hashable, Sendable {
     public var sortedUnknown: Bool = false
     /// Day you were last asked to write a sentence, so it's asked at most once a day.
     public var sentenceAskedOn: Int?
+    /// How the quick check went when you sorted it as known: right, missed, or none.
+    public var spotCheck: Bool?
 
     public init() {}
 
     // Saved compactly: checks as "1023p" (day and a letter for the kind), empty fields left out.
-    enum Keys: String, CodingKey { case c, u, k, m, s, n, a }
+    enum Keys: String, CodingKey { case c, u, k, m, s, n, a, q }
     static let letters: [QuestionKind: Character] = [.recognize: "r", .trueFalse: "f", .listen: "l", .pickHebrew: "p", .build: "b", .type: "t", .speak: "s", .context: "c", .sentence: "x"]
     static let kindsByLetter: [Character: QuestionKind] = Dictionary(uniqueKeysWithValues: letters.map { ($0.value, $0.key) })
 
@@ -78,6 +80,7 @@ public struct Mastery: Codable, Hashable, Sendable {
         try c.encodeIfPresent(slippedOn, forKey: .s)
         if sortedUnknown { try c.encode(1, forKey: .n) }
         try c.encodeIfPresent(sentenceAskedOn, forKey: .a)
+        try c.encodeIfPresent(spotCheck.map { $0 ? 1 : 0 }, forKey: .q)
     }
 
     public init(from decoder: Decoder) throws {
@@ -92,6 +95,7 @@ public struct Mastery: Codable, Hashable, Sendable {
         slippedOn = try c.decodeIfPresent(Int.self, forKey: .s)
         sortedUnknown = (try c.decodeIfPresent(Int.self, forKey: .n) ?? 0) != 0
         sentenceAskedOn = try c.decodeIfPresent(Int.self, forKey: .a)
+        spotCheck = try c.decodeIfPresent(Int.self, forKey: .q).map { $0 != 0 }
     }
 
     public static let maxChecks = 40

@@ -650,6 +650,7 @@ function sanM(o){
   const m=MNEW();if(!o||typeof o!=='object')return m;
   if(Array.isArray(o.e))m.e=o.e.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&typeof x[1]==='string'&&TIER[x[1]]!==undefined).slice(-40).map(x=>[x[0],x[1]]);
   for(const k of ['u','knew','at','lost','s'])m[k]=num(o[k],0);
+  if(o.q===0||o.q===1)m.q=o.q;
   return m;
 }
 const str=(v,d,n=300)=>typeof v==='string'?v.slice(0,n):d;
@@ -1435,9 +1436,25 @@ function keepGoing(){
   nextQ();
 }
 /* ---------- sort the 4,000: mark the words you already know ---------- */
+// How likely "I know it" gets a quick check before it counts. Harder words get checked more:
+// rarer ones, longer ones, verbs and adjectives, and words with several meanings. It also learns
+// from you: missed checks raise the rate for every word, right ones lower it (never below 5%).
+// The same rule is in the iPhone app (SpotCheck.swift) and the Rust engine (spot_check.rs).
+const POSW={verb:1,adj:1,noun:.6,adv:.5,phrase:.5,prep_phrase:.5,num:.3};
+function wordDifficulty(rank,he,pos,en){
+  const letters=(he.match(/[\u05D0-\u05EA]/g)||[]).length;
+  const senses=en.split(';').filter(x=>x.trim()).length;
+  return .45*Math.min(1,rank/4000)+.25*(POSW[pos]||0)+.15*Math.min(1,Math.max(0,(letters-2)/6))+(senses>=2?.15:0);
+}
+function spotChance(d,checks,misses){
+  const f=Math.min(2.5,Math.max(.5,(misses+1)/(checks+4)/.25));
+  return Math.min(.9,Math.max(.05,(.08+.5*d)*f));
+}
+// Quick checks so far, from every word you sorted (so it carries over between sessions and devices).
+function spotRecord(){let n=0,miss=0;for(const w of W)if(w.m.q!==undefined){n++;if(!w.m.q)miss++}return{n,miss}}
 const sortable=()=>W.filter(w=>w.rank&&!w.alias&&!w.hidden&&w.c.ph==='new'&&!w.m.s).sort((a,b)=>a.rank-b.rank);
 function openSort(){
-  SS={mode:'sort',queue:sortable().map(w=>w.id),results:[],cur:null,phase:'ask',timed:false,hist:[],last:null,spot:{n:0,ok:0},
+  SS={mode:'sort',queue:sortable().map(w=>w.id),results:[],cur:null,phase:'ask',timed:false,hist:[],last:null,spot:{n:0,ok:0},past:spotRecord(),
       r:rng(seedOf(String(now()))),met:new Set(),comeback:[],asked:0};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
   tick();sortNext();
@@ -1454,7 +1471,7 @@ function paintSort(){
   let h=`<div class="qin sortq"><div class="qk">${q.check?'Quick check: what does it mean?':'Do you know this word?'}</div><div class="mute small" style="text-align:center;margin-top:-8px">#${w.rank} of the 4,000 most common</div><div class="prompt-he">${esc(w.he)}</div>`;
   if(s.last){const l=s.last,lw=byId(l.id);if(lw)h+=`<div class="sortlast ${l.ok?'':'no'}">${ic(l.ok?'check':l.missed?'x':'bulb')}<div class="grow"><b class="he">${esc(lw.he)}</b> <span>${esc(lw.en)}</span><div class="mute small">${esc(l.msg)}</div></div><button class="link" data-a="sundo">Undo</button></div>`}
   h+=`<p class="mute small" style="text-align:center;margin:0">${g.k.toLocaleString()} known · ${g.unsorted.toLocaleString()} left to sort${s.spot.n?` · quick checks: ${s.spot.ok} of ${s.spot.n} right`:''}</p>`;
-  if(!s.hist.length)h+=`<p class="mute small" style="text-align:center;margin:0">Words you know count as mastered and skip the lessons. About 1 in 4 gets a quick check to keep it honest. Stop any time: it saves as you go.</p>`;
+  if(!s.hist.length)h+=`<p class="mute small" style="text-align:center;margin:0">Words you know count as mastered and skip the lessons. Some get a quick check to keep it honest: harder words more often, and more if checks go wrong. Stop any time: it saves as you go.</p>`;
   // The buttons sit at the bottom, in reach of your thumb.
   if(q.check)h+=`<div class="opts sortfoot">${q.check.map((o,i)=>`<button class="opt" data-a="scheck" data-id="${esc(o.id)}"><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
   else h+=`<div class="two sortbtns sortfoot"><button class="opt" data-a="sno">Don't know</button><button class="opt yes" data-a="syes">${ic('check')} I know it</button></div>`;
@@ -1474,12 +1491,13 @@ function sortAct(a,b){
   if(a==='sno'){w.m.s=1;saveWord(w);done('Goes into your lessons, in order.',false)}
   else if(a==='syes'){
     const opts=distract(w,3,'en',s.r);
-    if(opts.length===3&&s.r()<.25){q.check=shuffle([w,...opts],s.r).map(x=>({id:x.id,text:x.en}));paintSort();return}
+    const sp=s.spot,p=spotChance(wordDifficulty(w.rank,w.plain||w.he,posOf(w),w.en),s.past.n+sp.n,s.past.miss+sp.n-sp.ok);
+    if(opts.length===3&&s.r()<p){q.check=shuffle([w,...opts],s.r).map(x=>({id:x.id,text:x.en}));paintSort();return}
     markKnew(w);done('Known: it skips the lessons.',true);
   }else if(a==='scheck'){
     s.spot.n++;
-    if(b.dataset.id===w.id){s.spot.ok++;markKnew(w);done('Quick check right. Known.',true,'ok')}
-    else{w.m.s=1;saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
+    if(b.dataset.id===w.id){s.spot.ok++;w.m.q=1;markKnew(w);done('Quick check right. Known.',true,'ok')}
+    else{w.m.s=1;w.m.q=0;saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
   }
 }
 function sortDone(){
