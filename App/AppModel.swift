@@ -17,8 +17,10 @@ final class AppModel {
     enum Tab: Hashable { case today, words, progress, settings }
 
     private(set) var library: Library {
-        didSet { refreshNumbers() }
+        didSet { refreshNumbers(); revision &+= 1 }
     }
+    /// Goes up with every change to the library, so screens can keep work between changes.
+    @ObservationIgnored private(set) var revision = 0
     /// Worked out once per change, not on every redraw.
     private(set) var stats: Stats
     private(set) var mastery: MasteryStats
@@ -54,6 +56,20 @@ final class AppModel {
         return days
     }
     @ObservationIgnored private var stageCache: (reps: Int, days: [StageDay])?
+
+    /// What each word is searched by. Made when the Words screen first searches, then kept;
+    /// after a change only words whose text changed are redone.
+    func searchKeys() -> [String: WordSearch.Keys] {
+        if let c = searchCache, c.rev == revision { return c.keys }
+        let old = searchCache?.keys ?? [:]
+        var keys = [String: WordSearch.Keys](minimumCapacity: library.words.count)
+        for w in library.words {
+            if let k = old[w.id], k.source == WordSearch.source(of: w) { keys[w.id] = k } else { keys[w.id] = WordSearch.keys(for: w) }
+        }
+        searchCache = (revision, keys)
+        return keys
+    }
+    @ObservationIgnored private var searchCache: (rev: Int, keys: [String: WordSearch.Keys])?
 
     /// Words right on an earlier day that only need to be used in a sentence to count.
     var wordsNeedingUse: [String] {

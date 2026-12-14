@@ -1672,27 +1672,72 @@ $('#v-today').addEventListener('click',async e=>{
 
 const FILTERS=[['all','All'],['due','Due'],['learning','Learning'],['almost','Almost'],['mastered','Mastered'],['knew','Knew'],['new','Not started'],['own','Yours'],['hard','Tricky'],['paused','Paused']];
 let filt='all';
-function matches(w,f,t){
-  const m=mstate(w),vis=!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new');
+function matches(w,f,t,m=mstate(w)){
+  const vis=!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new');
   if(f==='paused')return w.hidden&&!w.alias&&(w.own||w.rank>0||w.c.ph!=='new');
   if(!vis)return false;
   return f==='all'||(f==='due'&&w.c.ph!=='new'&&w.c.due<=t)||(f==='own'&&w.own)||(f==='new'&&m==='new')||(f==='learning'&&m==='learning')||(f==='almost'&&m==='learning'&&ck(w)>=2)||(f==='mastered'&&m==='mastered')||(f==='knew'&&m==='knew')||(f==='hard'&&(w.c.lapses>=2||(w.c.ph!=='new'&&w.c.D>7)));
 }
-function paintWords(){
-  const t=now();
-  const cnt={};for(const [k] of FILTERS)cnt[k]=0;
-  for(const w of W)for(const [k] of FILTERS)if(matches(w,k,t))cnt[k]++;
-  $('#filters').innerHTML=FILTERS.map(([k,l])=>{const n=cnt[k];return`<button data-f="${k}" aria-pressed="${filt===k}">${l}${k!=='all'&&n?' '+n:''}</button>`}).join('');
-  const q=$('#q').value.trim(),qk=keyOf(q),ql=q.toLowerCase();
-  let list=W.filter(w=>matches(w,filt,t));
-  if(q)list=list.filter(w=>(qk&&HEB.test(q)&&wkey(w).includes(qk))||w.en.toLowerCase().includes(ql)||w.tr.toLowerCase().includes(ql));
+// Search keys, made once per word and again only if the word is edited.
+// Sounds: "ch" and "kh", "tz" and "ts", "y" and "i", doubled vowels, apostrophes and spaces all count the same.
+const trKey=s=>s.toLowerCase().replace(/ch/g,'kh').replace(/tz/g,'ts').replace(/[\s'’`\-]/g,'').replace(/y/g,'i').replace(/([aeiou])\1+/g,'$1');
+function skey(w){
+  const k=w._sk;
+  if(k&&k.en===w.en&&k.tr===w.tr&&k.he===w.he&&k.pl===w.plain)return k;
+  const el=w.en.toLowerCase();
+  return w._sk={en:w.en,tr:w.tr,he:w.he,pl:w.plain,hk:wkey(w),el,tk:trKey(w.tr),
+    parts:el.replace(/\([^)]*\)/g,'').split(/[;,]/).map(x=>x.trim().replace(/^to /,'')).filter(Boolean)};
+}
+// How well a word matches the search: 0 exact, 1 starts with it, 2 contains it, -1 not at all.
+// In Hebrew, a word seen with a prefix (ה, ו, ב, ל, מ, ש, כ) also finds the word itself.
+function searchQ(q){
+  const heb=HEB.test(q),hk=keyOf(q),ql=q.toLowerCase().trim();
+  return{heb,hk,ql,qm:ql.replace(/^to /,''),qt:trKey(q),pre:heb&&hk.length>2&&'הובלמשכ'.includes(hk[0])?hk.slice(1):''};
+}
+function hit(w,q){
+  const k=skey(w);
+  if(q.heb){
+    if(!q.hk)return -1;
+    if(k.hk===q.hk||(q.pre&&k.hk===q.pre))return 0;
+    if(k.hk.startsWith(q.hk))return 1;
+    return k.hk.includes(q.hk)||(q.pre.length>2&&k.hk.startsWith(q.pre))?2:-1;
+  }
+  if(!q.ql)return -1;
+  if(k.parts.includes(q.qm)||(q.qt&&k.tk===q.qt))return 0;
+  if(k.parts.some(x=>x.startsWith(q.qm))||(q.qt.length>1&&k.tk.startsWith(q.qt)))return 1;
+  return k.el.includes(q.ql)||(q.qt.length>2&&k.tk.includes(q.qt))?2:-1;
+}
+// The list for the chosen filter is sorted once; typing only searches it, best matches first.
+let WC=null;
+function wordsBase(){
+  if(WC&&WC.filt===filt)return WC;
+  const t=now(),cnt={},list=[];for(const [k] of FILTERS)cnt[k]=0;
+  for(const w of W){const m=mstate(w);for(const [k] of FILTERS)if(matches(w,k,t,m)){cnt[k]++;if(k===filt)list.push(w)}}
   list.sort((a,b)=>((a.c.ph==='new')-(b.c.ph==='new'))||(a.c.ph==='new'?(b.own-a.own)||((a.rank||1e6)-(b.rank||1e6))||(packIndex(a)-packIndex(b)):a.c.due-b.c.due));
-  const shown=list.slice(0,200);
-  $('#wlist').innerHTML=shown.length?shown.map(w=>{const m=mstate(w);return`<button class="wrow ${w.hidden?'off':''}" data-id="${esc(w.id)}"><span class="dot" style="background:${MCOL[m]}" title="${MLABEL[m]}"></span><span><div class="en">${esc(w.en)}</div><div class="sub">${w.rank?'#'+w.rank+' · ':''}${w.tr?'<i>'+esc(w.tr)+'</i> · ':''}${m==='learning'?mdots(w):MLABEL[m]}${w.c.ph!=='new'&&m!=='knew'?' · '+(w.c.due<=t?'due now':'back '+esc(rel(w.c.due))):''}</div></span><span class="he">${esc(disp(w))}</span></button>`}).join('')+(list.length>200?`<div class="wrow mute">${list.length-200} more. Search to find them.</div>`:''):`<div class="wrow mute" style="justify-content:center">${q?'No matches. Try the word without niqqud, or its meaning.':filt==='own'?'Paste the words from your Claude practice in Add, and they show up here first.':'No words here yet.'}</div>`;
+  return WC={filt,t,cnt,list};
+}
+let wShow=60,wLastQ='';
+function paintWords(typing,more){
+  if(!typing)WC=null;
+  const base=wordsBase(),t=base.t,cnt=base.cnt;
+  if(!typing)$('#filters').innerHTML=FILTERS.map(([k,l])=>{const n=cnt[k];return`<button data-f="${k}" aria-pressed="${filt===k}">${l}${k!=='all'&&n?' '+n:''}</button>`}).join('');
+  const q=$('#q').value.trim();
+  if(more)wShow+=120;else if(!typing||q!==wLastQ)wShow=60;
+  wLastQ=q;
+  let list=base.list;
+  if(q){
+    const sq=searchQ(q),b=[[],[],[]];
+    for(const w of list){const h=hit(w,sq);if(h>=0)b[h].push(w)}
+    list=b[0].concat(b[1],b[2]);
+  }
+  const shown=list.slice(0,wShow);
+  $('#wlist').innerHTML=shown.length?shown.map(w=>{const m=mstate(w);return`<button class="wrow ${w.hidden?'off':''}" data-id="${esc(w.id)}"><span class="dot" style="background:${MCOL[m]}" title="${MLABEL[m]}"></span><span><div class="en">${esc(w.en)}</div><div class="sub">${w.rank?'#'+w.rank+' · ':''}${w.tr?'<i>'+esc(w.tr)+'</i> · ':''}${m==='learning'?mdots(w):MLABEL[m]}${w.c.ph!=='new'&&m!=='knew'?' · '+(w.c.due<=t?'due now':'back '+esc(rel(w.c.due))):''}</div></span><span class="he">${esc(disp(w))}</span></button>`}).join('')+(list.length>wShow?`<button class="wrow mute" data-more="1" style="justify-content:center">Show more (${(list.length-wShow).toLocaleString()} left)</button>`:''):`<div class="wrow mute" style="justify-content:center">${q?'No matches. Try the word without niqqud, or its meaning.':filt==='own'?'Paste the words from your Claude practice in Add, and they show up here first.':'No words here yet.'}</div>`;
 }
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;paintWords()}});
-$('#q').addEventListener('input',paintWords);
-$('#wlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openWord(b.dataset.id)});
+// Fast typing is coalesced: one search per frame.
+let wTyping=0;
+$('#q').addEventListener('input',()=>{if(!wTyping)wTyping=requestAnimationFrame(()=>{wTyping=0;paintWords(true)})});
+$('#wlist').addEventListener('click',e=>{if(e.target.closest('[data-more]')){paintWords(true,true);return}const b=e.target.closest('[data-id]');if(b)openWord(b.dataset.id)});
 
 /* word drawer */
 const dr=$('#dr');

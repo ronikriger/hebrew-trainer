@@ -8,6 +8,17 @@ struct WordsView: View {
     @State private var filter: Filter = .all
     @State private var sort: Sort = .due
     @State private var pendingDelete: Word? = nil
+    @State private var cache = ListCache()
+
+    /// The sorted list for the chosen filter and order, and every filter's count, kept between
+    /// keystrokes: typing only searches the list. Redone when the words change, or each minute
+    /// (for "due now").
+    private final class ListCache {
+        var key: Key?
+        var list: [Word] = []
+        var counts: [Filter: Int] = [:]
+        struct Key: Equatable { var revision: Int; var filter: Filter; var sort: Sort; var minute: Int }
+    }
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", due = "Due", own = "Yours", learning = "Learning", almost = "Almost", mastered = "Mastered", knew = "Knew it", new = "Not started", hard = "Tricky", paused = "Hidden"
@@ -22,8 +33,9 @@ struct WordsView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $model.wordPath) {
-            let words = filtered
-            let counts = allCounts
+            let base = sortedBase()
+            let words = searched(base.list)
+            let counts = base.counts
             List {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -169,46 +181,37 @@ struct WordsView: View {
 
     // MARK: filtering
 
-    private func matches(_ w: Word, _ f: Filter, now: Date) -> Bool {
+    private func matches(_ w: Word, _ f: Filter, now: Date, state: MasteryState) -> Bool {
         if f == .paused { return w.suspended }
         guard !w.suspended else { return false }
         switch f {
         case .all: return true
         case .due: return w.card.phase != .new && w.card.isDue(at: now)
         case .own: return w.isOwn
-        case .new: return w.masteryState == .new
-        case .learning: return w.masteryState == .learning
-        case .almost: return w.masteryState == .learning && w.mastery.checkCount >= 2
-        case .mastered: return w.masteryState == .mastered
-        case .knew: return w.masteryState == .knew
+        case .new: return state == .new
+        case .learning: return state == .learning
+        case .almost: return state == .learning && w.mastery.checkCount >= 2
+        case .mastered: return state == .mastered
+        case .knew: return state == .knew
         case .hard: return w.card.lapses >= 2 || (w.card.phase != .new && w.card.difficulty > 7)
         case .paused: return w.suspended
         }
     }
 
-    /// Every filter's count in one pass over the words.
-    private var allCounts: [Filter: Int] {
+    /// One pass over the words: every filter's count, and the chosen filter's words, sorted once.
+    private func sortedBase() -> (list: [Word], counts: [Filter: Int]) {
         let now = Date()
-        var out: [Filter: Int] = [:]
-        for w in model.library.words {
-            for f in Filter.allCases where matches(w, f, now: now) { out[f, default: 0] += 1 }
-        }
-        return out
-    }
-
-    private var filtered: [Word] {
-        let now = Date()
-        let scheduler = model.scheduler
-        var list = model.library.words.filter { matches($0, filter, now: now) }
-        let q = query.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
-            let key = HebrewText.key(q)
-            let lower = q.lowercased()
-            list = list.filter { w in
-                (!key.isEmpty && w.key.contains(key))
-                    || w.meaning.lowercased().contains(lower)
-                    || w.transliteration.lowercased().contains(lower)
-                    || w.tags.contains { $0.lowercased() == lower }
+        // Reading the words here (cheap: no copy) keeps this screen redrawing when they change.
+        let all = model.library.words
+        let key = ListCache.Key(revision: model.revision, filter: filter, sort: sort, minute: Int(now.timeIntervalSince1970 / 60))
+        if cache.key == key { return (cache.list, cache.counts) }
+        var counts: [Filter: Int] = [:]
+        var list: [Word] = []
+        for w in all {
+            let state = w.masteryState
+            for f in Filter.allCases where matches(w, f, now: now, state: state) {
+                counts[f, default: 0] += 1
+                if f == filter { list.append(w) }
             }
         }
         switch sort {
@@ -218,15 +221,29 @@ struct WordsView: View {
                 return a.card.due < b.card.due
             }
         case .weakest:
-            list.sort { scheduler.retrievability($0.card, at: now) < scheduler.retrievability($1.card, at: now) }
+            // Work out each word's recall once, not twice per comparison.
+            let scheduler = model.scheduler
+            list = list.map { ($0, scheduler.retrievability($0.card, at: now)) }.sorted { $0.1 < $1.1 }.map(\.0)
         case .common:
             list.sort { ($0.rank ?? .max, $0.addedAt) < ($1.rank ?? .max, $1.addedAt) }
         case .newest:
             list.sort { $0.addedAt > $1.addedAt }
         case .alphabet:
-            list.sort { $0.unvocalized.compare($1.unvocalized, locale: Locale(identifier: "he")) == .orderedAscending }
+            // Hebrew letters are in alphabetical order in Unicode, so plain comparison of the
+            // spelling without niqqud sorts א–ת, far faster than a locale-aware comparison.
+            list = list.map { ($0, $0.unvocalized) }.sorted { $0.1 < $1.1 }.map(\.0)
         }
-        return list
+        cache.key = key
+        cache.list = list
+        cache.counts = counts
+        return (list, counts)
+    }
+
+    /// Best matches first: exact, then starts with, then contains (see WordSearch in HebrewCore).
+    private func searched(_ list: [Word]) -> [Word] {
+        guard let search = WordSearch(query) else { return list }
+        let keys = model.searchKeys()
+        return search.filter(list) { keys[$0.id] ?? WordSearch.keys(for: $0) }
     }
 }
 
