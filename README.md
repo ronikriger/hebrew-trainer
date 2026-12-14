@@ -40,7 +40,11 @@ A word counts as **mastered** when either:
 
 The word page shows which of these steps each word has passed. Mastered words still come back for review, months apart; if you miss one, it is unmastered until you get it right again on a later day.
 
-**Sort the 4,000** goes through the list quickly: "I know it" or "Don't know". About one word in four that you mark as known gets a quick check, so the count stays honest. Known words come back for a check months later; the rest are taught in order of frequency, with your own words first.
+**Sort the 4,000** goes through the list quickly: "I know it" or "Don't know". Some words you mark as known get a quick check first, so the count stays honest: harder words more often (rarer, longer, verbs and adjectives, several meanings: about 8% for a common little word, about 50% for a rare verb), and every word more often if your checks go wrong. Known words come back for a check months later; the rest are taught in order of frequency, with your own words first.
+
+**Search** in Words finds the best match first: an exact meaning, Hebrew or sound, then words that start with it, then words that contain it. Hebrew seen with a prefix finds the word itself (הבית finds בית), and sounds match loosely (chaim finds חיים).
+
+The 4,000-word list was checked entry by entry; `python3 scripts/check_words.py web/src/top4000.json` flags likely problems.
 
 ## How it helps you remember
 
@@ -103,7 +107,7 @@ web/                        The phone web app (GitHub Pages)
   manifest.webmanifest, sw.js, icons/   Home Screen install and offline support
 project.yml                 XcodeGen spec (the .xcodeproj is generated from it)
 HebrewTrainer.xcodeproj     Ready to open in Xcode
-Packages/HebrewCore/        All the learning logic, pure Swift, with 72 unit tests
+Packages/HebrewCore/        All the learning logic, pure Swift, with 81 unit tests
   FSRS.swift, Scheduler.swift   Memory model and review timing
   Mastery.swift, WordList.swift Your mastery rule, sorting, and the 4,000 words
   Store.swift                   Saving: progress only, every answer appended
@@ -148,7 +152,7 @@ They cover the memory model, the mastery rule, sorting, the question builder (sp
 
 ## Status
 
-- `HebrewCore` builds and its 72 tests pass. The Rust engine's tests pass too, on every push.
+- `HebrewCore` builds and its 81 tests pass. The Rust engine's tests pass too, on every push.
 - The iPhone app, with the 4,000 words, the mastery rule and sorting, compiles with Xcode on GitHub's Mac. It hasn't run on a real iPhone yet.
 - The web app was tested on an emulated iPhone 13 and on desktop:
   - every question type, including speaking with the self-check;
