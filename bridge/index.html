@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your own Hebrew trainer</title>
+<meta name="claude:search" content="A short page saying the Hebrew vocabulary trainer has moved to its own app, with a button to open it and steps to add it to the iPhone Home Screen. It finds any progress saved in this older version and copies it with one tap, to paste into the new app's settings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08161d);--ink:light-dark(#12222b,#e8eef1);--mute:light-dark(#566770,#9fb2ba);--card:light-dark(#f1f5f7,#0f242e);--line:light-dark(#dfe6e9,#1d3440);--sea:#0b4560;--deep:#0a2a3a;--btn:light-dark(#0b4560,#2a86ad);--red:#ff5a3c;--sun:#f0a96d;--ok:light-dark(#0b6e8f,#6cc9e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:linear-gradient(160deg,var(--sea),var(--deep));color:#fff;padding:40px 20px 44px}
+.wrap{max-width:720px;margin:0 auto}
+header .he{font-family:"Frank Ruhl Libre",serif;font-size:22px;opacity:.85;margin:0}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:8px 0 14px;font-weight:700}
+header p{margin:0 0 24px;font-size:17px;max-width:34em;opacity:.92}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.icon{width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+a.go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:14px;background:var(--red);color:#fff;font-weight:600;font-size:17px;text-decoration:none}
+a.go:focus-visible,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.url{display:block;margin-top:10px;font-size:14px;opacity:.8;word-break:break-all}
+main{padding:28px 20px 48px}
+h2{font-size:22px;margin:0 0 12px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:18px}
+ol{margin:0;padding-left:22px;display:grid;gap:10px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--btn);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.count{font-size:20px;font-weight:600;margin:0 0 4px}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);margin-top:12px}
+.done{color:var(--ok);font-weight:600;margin-top:10px}
+@media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}.icon{width:84px;height:84px;border-radius:20px;order:-1}}
+</style>
+</head>
+<body>
+<header><div class="wrap hero">
+  <div>
+    <p class="he">עִבְרִית</p>
+    <h1>Your Hebrew trainer has moved</h1>
+    <p>It now lives in its own app, with the 4,000 most common words, the mastery rule and sync between your phone and computer. This older version no longer gets updates.</p>
+    <a class="go" href="https://ronikriger.github.io/hebrew-trainer/">Open the new app</a>
+    <span class="url">ronikriger.github.io/hebrew-trainer</span>
+  </div>
+  <img class="icon" src="icons/icon-192.png" alt="The app's icon">
+</div></header>
+<main class="wrap">
+  <section class="card" id="prog" aria-live="polite">
+    <h2>Your progress from this version</h2>
+    <p class="mute" id="status">Looking for progress saved here…</p>
+  </section>
+  <section class="card">
+    <h2>Put it on your iPhone's Home Screen</h2>
+    <ol>
+      <li>Open the link above in <b>Safari</b>. If it opens inside the Claude app, tap the Safari button to open it in Safari itself.</li>
+      <li>Tap the Share button, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open it from the new <b>Hebrew</b> icon from now on. It opens full-screen and works offline.</li>
+      <li id="pastestep">If you copied your progress above: in the app, open <b>Settings</b> and tap <b>Paste progress</b>.</li>
+    </ol>
+    <p class="mute small" style="margin:14px 0 0">On a computer, open the same link and bookmark it. To keep phone and computer the same, turn on sync in the app's Settings once on each.</p>
+  </section>
+</main>
+<script>
+{
+const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
+let text='';
+
+// Gathers what this older version saved: in your Claude account and in this browser. The newer copy of each word wins.
+async function gather(){
+  const out={app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S:null,META:null,DAYS:{},W:{},mAt:0,DEL:{}};
+  const word=(id,b)=>{if(!b||typeof b!=='object')return;const o=out.W[id];if(!o||num(b.at,0)>num(o.at,0))out.W[id]=b};
+  const days=d=>{if(!d||typeof d!=='object')return;for(const [k,v] of Object.entries(d)){if(!v||typeof v!=='object')continue;const l=out.DAYS[k];if(!l||num(v.n,0)>num(l.n,0))out.DAYS[k]=v}};
+  const meta=(S,META,at)=>{if(S&&typeof S==='object'&&num(at,0)>=out.mAt){out.S=S;if(META&&typeof META==='object')out.META=META;out.mAt=num(at,0)}};
+  try{
+    const raw=localStorage.getItem('hebtrainer.v2');
+    if(raw){const m=JSON.parse(raw)||{};meta(m.S,m.META,m.mAt);days(m.DAYS);for(const [id,b] of Object.entries(m.W||{}))word(id,b);if(m.DEL&&typeof m.DEL==='object')Object.assign(out.DEL,m.DEL)}
+    else{const old=JSON.parse(localStorage.getItem('hebtrainer.v1')||'null');if(old&&typeof old==='object')for(const [id,b] of Object.entries(old))word(id,b)}
+  }catch(e){}
+  let account='none';
+  try{
+    if(window.claude&&typeof window.claude.use==='function'){
+      const [user,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')]);
+      const uid=user&&await user.id();
+      if(db&&uid){
+        const snap=await Promise.race([db.collection('data/users/'+uid).get(),new Promise(r=>setTimeout(()=>r(null),10000))]);
+        if(!snap)account='slow';
+        else{
+          account='ok';
+          for(const d of snap.docs){
+            if(!d.exists)continue;const b=d.data()||{};
+            if(d.id==='meta')meta(b.S,b.META,b.at);else if(d.id==='days')days(b.DAYS);else word(d.id,b);
+          }
+        }
+      }
+    }
+  }catch(e){account='error'}
+  if(!out.S){delete out.S;delete out.META}
+  return{out,account};
+}
+
+function show({out,account}){
+  const st=document.getElementById('status'),box=document.getElementById('prog');
+  const ws=Object.values(out.W),n=ws.length;
+  const practised=ws.filter(b=>(b.c&&b.c.ph&&b.c.ph!=='new')||num(b.reps,0)>0||(b.m&&(b.m.knew||(b.m.e&&b.m.e.length)))).length;
+  const answers=Object.values(out.DAYS).reduce((a,d)=>a+num(d.n,0),0);
+  if(!n&&!out.S){
+    st.textContent=account==='slow'||account==='error'?'Your Claude account didn’t answer, so nothing could be read. Reload this page to try again.':'Nothing is saved in this version, so there’s nothing to move. Just open the new app.';
+    document.getElementById('pastestep').hidden=true;
+    return;
+  }
+  text=JSON.stringify(out);
+  const parts=[];
+  if(n)parts.push(`${n} ${n===1?'word':'words'}${practised&&practised!==n?`, ${practised} practised`:''}`);
+  if(answers)parts.push(`${answers} answers`);
+  if(out.S)parts.push('your settings');
+  box.innerHTML=`<h2>Your progress from this version</h2><p class="count"></p><p class="mute" style="margin:0 0 14px">Copy it, then paste it in the new app: <b>Settings › Paste progress</b>. Pasting never undoes newer practice you’ve done in the new app.</p><button id="copy">Copy my progress</button><div id="after"></div>`;
+  const list=parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
+  box.querySelector('.count').textContent=list[0].toUpperCase()+list.slice(1)+(parts.length>1||n!==1?' are':' is')+' saved here.';
+  document.getElementById('copy').addEventListener('click',async()=>{
+    const after=document.getElementById('after');
+    try{await navigator.clipboard.writeText(text);after.innerHTML='<p class="done">Copied. Now open the new app, then Settings › Paste progress.</p>'}
+    catch(e){
+      // Copying from a page can be refused here; the text box lets you copy it yourself.
+      after.innerHTML='<p class="mute small" style="margin:12px 0 0">Copying was blocked here. Tap in the box, choose Select All, then Copy.</p><textarea rows="4" readonly aria-label="Your progress"></textarea>';
+      const ta=after.querySelector('textarea');ta.value=text;ta.focus();ta.select();
+    }
+  });
+}
+
+gather().then(show).catch(()=>show({out:{W:{},DAYS:{}},account:'error'}));
+}
+</script>
+</body>
+</html>
