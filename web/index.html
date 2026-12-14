@@ -1775,6 +1775,7 @@ function paintToday(){
   ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
   const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
   if(gs.unsorted)h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
+  h=fromSafariCard()+h;
   const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=2);
   if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word is':'words are'} ready for your own sentence</b><div class="mute small">${needS.length===1?'It has':'They have'} shown 2 or more ways already. Writing a sentence of your own is the step that makes a word yours.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,10).map(w=>w.id).join(','))}">Write</button></div>`;
   if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you show you understand it three ways (its meaning, inside a sentence, and producing it yourself), each on a different day, still right a week later, and you use it in a sentence of your own. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
@@ -1803,6 +1804,11 @@ function paintToday(){
   $('#v-today').innerHTML=h;
 }
 function hideNudge(k){try{return localStorage.getItem(LK+'.hide.'+k)==='1'}catch(e){return false}}
+// The Home Screen icon starts with its own empty copy: say where earlier progress is, and take it in one tap.
+function fromSafariCard(){
+  if(inFrame||!standalone()||hideNudge('fromsafari')||Object.keys(DAYS).length||W.some(w=>w.at))return'';
+  return`<div class="install"><b>Practised in Safari before?</b><span style="opacity:.9">This icon keeps its own copy of your progress, so it starts empty. Your words are still in Safari: open the link there and tap <b>Copy my progress</b> (or Settings › Copy progress). Then come back here and tap <b>Paste progress</b>.</span><div class="row"><button class="btn" style="background:rgba(255,255,255,.2)" data-a="pasteprog">Paste progress</button><span class="grow"></span><button class="link" style="color:#fff" data-a="nonudge" data-k="fromsafari">Not now</button></div></div>`;
+}
 function installCard(){
   if(inFrame||standalone()||hideNudge('install'))return'';
   if(installEvt)return`<div class="install"><b>Install it as an app</b><span style="opacity:.85">It opens full-screen from your home screen and works offline.</span><div class="row"><button class="btn red" data-a="install">Install</button><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
@@ -1814,6 +1820,12 @@ $('#v-today').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='nonudge'){try{localStorage.setItem(LK+'.hide.'+b.dataset.k,'1')}catch(e){}render();return}
   if(a==='copyprog'){copyText(pack(backupText())).then(ok=>toast(ok?'Copied. Open the Home Screen app, then Settings › Paste progress.':'Copying was blocked. Use Settings › Save a backup instead.'));return}
+  if(a==='pasteprog'){
+    const manual=()=>{location.hash='#setup';setTimeout(()=>{const box=$('#s-pastebox');if(box){box.hidden=false;$('#s-pastetxt').focus()}},150)};
+    const rd=navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject();
+    rd.then(t=>{if(t&&/hebrew-trainer/.test(t.slice(0,200)))restoreText(t).then(()=>render());else manual()},manual);
+    return;
+  }
   if(a==='install'){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}return}
   if(a==='toremind'){setTimeout(()=>{const c=$('#remindcard');if(c)c.scrollIntoView({block:'start'})},60);return}
   if(a==='tosync'){setTimeout(()=>{const c=$('#synccard');if(c)c.scrollIntoView({block:'start'})},60);return}
