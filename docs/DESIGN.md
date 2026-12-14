@@ -131,6 +131,8 @@ HebrewTrainer/
 │   ├─ Stats.swift            streak, forecast, heatmap, retention
 │   ├─ NotificationPlanner.swift  which word to ask, and when
 │   ├─ Store.swift            JSON persistence (App Group), backups
+│   ├─ WebSync.swift          the web app's sync format: read, write, merge newest-wins
+│   ├─ PackAliases.swift      phrase ids the web app keeps for words on the 4,000 list
 │   └─ Resources/starter.json starter packs
 ├─ App/                      SwiftUI app
 ├─ Widgets/                  WidgetKit extension (lock + home, interactive)
@@ -138,7 +140,8 @@ HebrewTrainer/
 └─ web/                      the web prototype
 ```
 
-- **Storage:** one JSON file in the App Group container, so the app, widgets and notification actions all share it. Atomic writes; whoever writes reloads first.
-- **No server, no account, no AI at runtime:** running cost $0 beyond the Apple developer account. Backups go through iCloud device backup and a manual export file.
+- **Storage:** one JSON file in the App Group container, so the app, widgets and notification actions all share it. Atomic writes; whoever writes reloads first. The web app saves to `localStorage` at once and mirrors it to IndexedDB, merging the two on start.
+- **Sync, no server of our own:** every copy (Safari, the Home Screen web app, a computer's browser, the iPhone app) reads and writes one file, `hebrew-trainer-progress.json`, in a secret gist on your GitHub. Each word carries `at`, when it last changed; merging keeps the newer body of each word, so practice on one device is never undone by an older copy. Settings carry their own time (`sAt`), separate from the web app's daily missions (`mAt`), so a new device's defaults never win. Deletions are kept (`DEL`) so an older copy can't bring a word back. The file is compressed (`v: 3`, raw DEFLATE in base64, about a tenth of the size) and read with an ETag, so an unchanged gist costs one small request. The iPhone app works out `at` at sync time by fingerprinting each word against what it last synced, dating a change by the word's latest answer when that explains it. Regenerate `PackAliases.swift` when the starter packs or the word list change.
+- **No account of ours, no AI at runtime:** running cost $0 beyond the Apple developer account. Backups: a file you save (the iPhone app also reads the web app's), copy and paste of compressed progress in either direction, and iCloud device backup.
 - **Speech:** `AVSpeechSynthesizer` with the built-in Hebrew voice.
 - **iOS 17+**, needed for interactive widgets and App Intents.

@@ -271,14 +271,18 @@ public enum WebFormat {
 
     // MARK: compressed files
 
-    /// Reads the shared file, compressed or not. Nil when it isn't this app's.
+    /// Reads the shared file, compressed or not. Nil when it isn't this app's progress in a version
+    /// this app understands (a file from a newer version is never taken for an empty one).
     public static func unpack(_ data: Data) throws -> [String: Any]? {
+        func readable(_ o: [String: Any]?) -> [String: Any]? {
+            guard let o, (o["app"] as? String) == "hebrew-trainer", o["W"] is [String: Any], (JSONValue.int(o["v"]) ?? 2) <= 3 else { return nil }
+            return o
+        }
         guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], (o["app"] as? String) == "hebrew-trainer" else { return nil }
-        guard JSONValue.int(o["v"]) == 3, let z = o["z"] as? String else { return o }
-        guard let raw = Data(base64Encoded: z) else { return nil }
+        guard JSONValue.int(o["v"]) == 3 else { return readable(o) }
+        guard let z = o["z"] as? String, let raw = Data(base64Encoded: z) else { return nil }
         let inflated = try inflate(raw)
-        guard let inner = try? JSONSerialization.jsonObject(with: inflated) as? [String: Any], (inner["app"] as? String) == "hebrew-trainer" else { return nil }
-        return inner
+        return readable(try? JSONSerialization.jsonObject(with: inflated) as? [String: Any])
     }
 
     /// The shared file to send: compressed where this platform can, as the web app does.

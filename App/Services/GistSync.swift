@@ -15,7 +15,7 @@ import HebrewCore
 @Observable
 final class GistSync {
     enum Status: Equatable {
-        case off, syncing, synced(Date), offline, badToken, noGistScope, failed
+        case off, syncing, synced(Date), offline, badToken, noGistScope, unreadable, failed
     }
 
     private(set) var status: Status = .off
@@ -23,7 +23,7 @@ final class GistSync {
 
     @ObservationIgnored weak var model: AppModel?
     @ObservationIgnored private var token: String?
-    @ObservationIgnored private var state = SyncState()
+    @ObservationIgnored private var sync = WebSync()
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var again = false
     @ObservationIgnored private var debounce: Task<Void, Never>?
@@ -47,8 +47,8 @@ final class GistSync {
 
     init() {
         token = Keychain.read()
-        if let d = try? Data(contentsOf: Self.stateURL), let s = try? JSONDecoder().decode(SyncState.self, from: d) { state = s }
-        if token != nil { status = state.lastSync > 0 ? .synced(Date(timeIntervalSince1970: state.lastSync / 1000)) : .syncing }
+        if let d = try? Data(contentsOf: Self.stateURL), let s = try? JSONDecoder().decode(SyncState.self, from: d) { sync.state = s }
+        if token != nil { status = sync.state.lastSync > 0 ? .synced(Date(timeIntervalSince1970: sync.state.lastSync / 1000)) : .syncing }
     }
 
     // MARK: when to sync
@@ -70,7 +70,7 @@ final class GistSync {
 
     /// When the app comes to the front.
     func appOpened() {
-        guard isOn, Date().timeIntervalSince1970 * 1000 - state.lastSync > 15_000 else { return }
+        guard isOn, Date().timeIntervalSince1970 * 1000 - sync.state.lastSync > 15_000 else { return }
         Task { await syncNow() }
     }
 
@@ -89,7 +89,7 @@ final class GistSync {
 
     private func needsSend() -> Bool {
         let lib = SharedStore.store.load()
-        var s = state
+        var s = sync
         s.stamp(lib)
         return s.remoteLacks(cachedRemote(), library: lib)
     }
@@ -118,44 +118,44 @@ final class GistSync {
         let started = Date()
         do {
             model.flush()
-            if state.gist == nil {
-                state.gist = try await findGist(token: token)
-                state.etag = nil
+            if sync.state.gist == nil {
+                sync.state.gist = try await findGist(token: token)
+                sync.state.etag = nil
             }
             var remote: [String: Any]?
-            if let gist = state.gist {
+            if let gist = sync.state.gist {
                 do {
                     switch try await read(gist: gist, token: token) {
                     case .notModified:
                         remote = cachedRemote()
                     case .file(let m, let tag, let raw):
                         remote = m
-                        state.etag = tag
+                        sync.state.etag = tag
                         try? raw.write(to: Self.remoteURL, options: .atomic)
                         if let m {
                             // Note what changed here first, so the newest answers are never replaced.
                             merging = true
                             model.mutate { lib in
-                                self.state.stamp(lib, now: Date())
-                                self.state.merge(m, into: &lib, now: Date())
+                                self.sync.stamp(lib, now: Date())
+                                self.sync.merge(m, into: &lib, now: Date())
                             }
                             merging = false
                         }
                     }
                 } catch SyncError.gone {
-                    state.gist = nil
-                    state.etag = nil
+                    sync.state.gist = nil
+                    sync.state.etag = nil
                 }
             }
             let lib = SharedStore.store.load()
-            state.stamp(lib, now: Date())
-            if state.gist == nil || state.remoteLacks(remote, library: lib) {
-                let data = WebFormat.pack(state.payload(lib, now: Date(), base: remote))
+            sync.stamp(lib, now: Date())
+            if sync.state.gist == nil || sync.remoteLacks(remote, library: lib) {
+                let data = WebFormat.pack(sync.payload(lib, now: Date(), base: remote))
                 try await send(data, token: token)
-                state.pushed = WebFormat.ms(started)
+                sync.state.pushed = WebFormat.ms(started)
                 try? data.write(to: Self.remoteURL, options: .atomic)
             }
-            state.lastSync = WebFormat.ms(Date())
+            sync.state.lastSync = WebFormat.ms(Date())
             saveState()
             status = .synced(Date())
         } catch let e as SyncError {
@@ -164,6 +164,7 @@ final class GistSync {
             case .offline: status = .offline
             case .auth: status = .badToken
             case .scope: status = .noGistScope
+            case .unreadable: status = .unreadable
             default: status = .failed
             }
         } catch {
@@ -187,8 +188,8 @@ final class GistSync {
         }
         guard !t.isEmpty else { return "Paste a GitHub token or a sync code." }
         token = t
-        state = SyncState()
-        state.gist = gist
+        sync = WebSync()
+        sync.state.gist = gist
         try? FileManager.default.removeItem(at: Self.remoteURL)
         await syncNow()
         switch status {
@@ -211,7 +212,7 @@ final class GistSync {
         debounce?.cancel()
         debounce = nil
         firstChange = nil
-        state = SyncState()
+        sync = WebSync()
         try? FileManager.default.removeItem(at: Self.stateURL)
         try? FileManager.default.removeItem(at: Self.remoteURL)
         status = .off
@@ -220,7 +221,7 @@ final class GistSync {
     /// A code that turns sync on on another device with the same gist (the web app reads it too).
     var codeForAnotherDevice: String? {
         guard let token else { return nil }
-        let o: [String: Any] = ["t": token, "g": state.gist ?? ""]
+        let o: [String: Any] = ["t": token, "g": sync.state.gist ?? ""]
         guard let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
         return "HTSYNC1." + d.base64EncodedString()
     }
@@ -234,6 +235,7 @@ final class GistSync {
         case .offline: return "Offline: your progress is saved on this iPhone and syncs when you're back online."
         case .badToken: return "Sync stopped: the GitHub token no longer works. Turn sync off, then on again with a new token."
         case .noGistScope: return "Sync stopped: the token can't use gists. Make a new one with the “gist” box ticked."
+        case .unreadable: return "This version can't read the synced file. Update the app; your progress is kept on this iPhone meanwhile."
         case .failed: return "The last sync didn't finish. It will try again."
         }
     }
@@ -242,7 +244,7 @@ final class GistSync {
 
     /// This iPhone's progress in the web app's format, compressed, for Paste progress in the web app.
     func progressText(_ lib: Library) -> String {
-        var s = state
+        var s = sync
         s.stamp(lib)
         return String(decoding: WebFormat.pack(s.payload(lib, base: nil)), as: UTF8.self)
     }
@@ -253,8 +255,8 @@ final class GistSync {
         guard let m = try? WebFormat.unpack(Data(text.trimmingCharacters(in: .whitespacesAndNewlines).utf8)) else { return nil }
         var n = 0
         model.mutate { lib in
-            self.state.stamp(lib, now: Date())
-            n = self.state.merge(m, into: &lib, now: Date())
+            self.sync.stamp(lib, now: Date())
+            n = self.sync.merge(m, into: &lib, now: Date())
         }
         saveState()
         return n
@@ -262,7 +264,7 @@ final class GistSync {
 
     // MARK: GitHub
 
-    private enum SyncError: Error { case offline, auth, scope, gone, http(Int), bad }
+    private enum SyncError: Error { case offline, auth, scope, gone, unreadable, http(Int), bad }
     private enum ReadResult { case notModified, file([String: Any]?, String?, Data) }
 
     private func api(_ path: String, token: String, method: String = "GET", body: Data? = nil, etag: String? = nil) async throws -> (Data, HTTPURLResponse)? {
@@ -301,7 +303,7 @@ final class GistSync {
 
     private func read(gist: String, token: String) async throws -> ReadResult {
         // Without a saved copy, an unchanged answer would leave nothing to compare with.
-        let tag = FileManager.default.fileExists(atPath: Self.remoteURL.path) ? state.etag : nil
+        let tag = FileManager.default.fileExists(atPath: Self.remoteURL.path) ? sync.state.etag : nil
         guard let (d, h) = try await api("/gists/\(gist)", token: token, etag: tag) else { return .notModified }
         guard let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw SyncError.bad }
         guard let f = (o["files"] as? [String: Any])?[WebFormat.fileName] as? [String: Any] else {
@@ -312,21 +314,26 @@ final class GistSync {
             do { text = String(decoding: try await session.data(from: url).0, as: UTF8.self) } catch { throw SyncError.offline }
         }
         let raw = Data(text.utf8)
-        return .file(try? WebFormat.unpack(raw), h.value(forHTTPHeaderField: "ETag"), raw)
+        // A file that's there but can't be read (made by a newer version, say) is never overwritten.
+        guard let m = try? WebFormat.unpack(raw) else {
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .file(nil, h.value(forHTTPHeaderField: "ETag"), raw) }
+            throw SyncError.unreadable
+        }
+        return .file(m, h.value(forHTTPHeaderField: "ETag"), raw)
     }
 
     private func send(_ data: Data, token: String) async throws {
         let content = String(decoding: data, as: UTF8.self)
         let files: [String: Any] = [WebFormat.fileName: ["content": content]]
-        if let gist = state.gist {
+        if let gist = sync.state.gist {
             do {
                 let body = try JSONSerialization.data(withJSONObject: ["files": files])
                 if let (_, h) = try await api("/gists/\(gist)", token: token, method: "PATCH", body: body) {
-                    state.etag = h.value(forHTTPHeaderField: "ETag")
+                    sync.state.etag = h.value(forHTTPHeaderField: "ETag")
                 }
                 return
             } catch SyncError.gone {
-                state.gist = nil // deleted on GitHub: make a new one below
+                sync.state.gist = nil // deleted on GitHub: make a new one below
             }
         }
         let body = try JSONSerialization.data(withJSONObject: [
@@ -334,8 +341,8 @@ final class GistSync {
         ] as [String: Any])
         guard let (d, h) = try await api("/gists", token: token, method: "POST", body: body),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let id = o["id"] as? String else { throw SyncError.bad }
-        state.gist = id
-        state.etag = h.value(forHTTPHeaderField: "ETag")
+        sync.state.gist = id
+        sync.state.etag = h.value(forHTTPHeaderField: "ETag")
     }
 
     // MARK: saving this device's notes
@@ -346,7 +353,7 @@ final class GistSync {
     }
 
     private func saveState() {
-        guard let d = try? JSONEncoder().encode(state) else { return }
+        guard let d = try? JSONEncoder().encode(sync.state) else { return }
         try? d.write(to: Self.stateURL, options: .atomic)
     }
 }

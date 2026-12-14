@@ -11,21 +11,26 @@ The product and learning design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Try it on your phone
 
-1. Open **https://ronikriger.github.io/hebrew-trainer/** in Safari.
-2. Tap **Share**, then **Add to Home Screen**, then **Add**.
-3. Open **Hebrew** from your Home Screen. It works without a connection.
+1. Open **https://ronikriger.github.io/hebrew-trainer/** in **Safari** (not the GitHub or Claude app).
+2. Tap **Share** (the square with the arrow), scroll down, tap **Add to Home Screen**, then **Add**.
+3. From then on, open **Hebrew** from the icon. It runs full-screen and works without a connection.
+
+Safari and the Home Screen icon keep **separate copies** on the phone. If you practised in Safari first, the Safari page shows **Copy my progress**: tap it, open the icon, then **Settings › Your data › Paste progress**.
 
 ### Keep it saved on every device
 
-Every answer is saved on the device the moment you give it, so closing the app or turning the phone off loses nothing.
+Every answer is saved on the device the moment you give it, in two places on the device, so closing the app, swiping it away or turning the phone off loses nothing.
 
-To have the same progress on your phone and your computer, turn on sync once on each:
+To have the same progress on your phone, your computer and the iPhone app, turn on sync once on each:
 
-1. In the app, open **Settings › Sync between devices** and tap **Make a GitHub token**. GitHub opens with the right box (**gist**) already ticked. Set **Expiration** to **No expiration**, tap **Generate token** and copy it.
-2. Paste it in the app and tap **Turn on sync**. Your progress goes into a secret gist on your GitHub account, a private file only you can see.
-3. Paste the same token on every other copy: the Home Screen app, Safari, and your computer's browser. The Home Screen app and Safari keep separate copies, so turn sync on in both if you use both.
+1. On the first device, open **Settings › Sync between devices** and tap **Make a GitHub token**. GitHub opens with only **gist** ticked. Set **Expiration** to **No expiration**, tap **Generate token**, copy it, paste it in the app and tap **Turn on sync**. Your progress goes into a secret gist on your GitHub, a private file only you can see.
+2. On that device tap **Copy code for another device**, and paste the code into **Settings › Sync** on each other device (the computer's browser, the iPhone app). The same token also works.
 
-After that, each copy sends its changes a few seconds after you answer, and fetches the others' when you open it. If you practise on two devices while offline, both sets of answers are merged when they reconnect.
+After that, each copy sends its changes about 20 seconds after you stop answering (and when you close it), and fetches the others' when you open it. Each word keeps whichever copy changed last, so practice on any device is never undone; if you practise on two devices while offline, both sets of answers are kept when they reconnect. A new device never replaces your settings with its defaults.
+
+**Without sync**, progress moves by copy and paste: **Copy progress** on one copy, **Paste progress** on the other (each word keeps its newer copy). **Save a backup** makes a file you can restore on any copy of the web app, or in the iPhone app.
+
+**The old claude.ai version** now only holds your earlier progress: open it, tap **Copy my progress**, then paste it in the new app.
 
 The site is published to GitHub Pages from the `gh-pages` branch (the same setup as Limud). Every push to `main` that changes `web/` rebuilds it ([.github/workflows/web.yml](.github/workflows/web.yml)); an open copy of the app picks up the new version the next time it starts with a connection.
 
@@ -108,6 +113,10 @@ You need Xcode 15 or later and an iPhone on iOS 17 or later.
 4. Add the widget: lock the phone, touch and hold the lock screen › Customize › Lock Screen › tap the box under the clock › Hebrew Trainer.
 
 A free Apple ID can run the app on your own phone for 7 days at a time. The App Store needs the $99/year developer account.
+
+### Sync with the web app
+
+**Settings › Sync with your phone's browser and computer** uses the same private gist as the web app. Paste the code from the web app's **Copy code for another device** (or the same GitHub token). The token is kept in the iPhone's Keychain. **Copy progress** and **Paste progress** under **Your data** move progress to and from the web app without sync, and **Restore from a backup** also reads backup files saved by the web app.
 
 ### Without a Mac
 

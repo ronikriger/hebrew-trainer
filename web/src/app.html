@@ -900,7 +900,10 @@ async function readGist(){
   const tag=lastTag,f=g&&g.files&&g.files[GFILE];if(!f)return null;
   let text=f.content;
   if(f.truncated){try{text=await (await fetch(f.raw_url,{cache:'no-store'})).text()}catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}}
-  const m=await unpack(text);pendTag=tag;return m;
+  const m=await unpack(text);
+  // A file that's there but can't be read (made by a newer version, say) is never overwritten.
+  if(!m&&String(text).trim())throw Object.assign(new Error('unreadable'),{code:'old'});
+  pendTag=tag;return m;
 }
 // Synced and copied progress is compressed when the browser can (deflate, then base64): about a tenth of the size.
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
@@ -912,13 +915,16 @@ async function pack(text){
   catch(e){return text}
 }
 // Reads a backup or synced file, compressed or not. Returns null for anything that isn't this app's.
+// Only this app's progress in a version it understands: a file from a newer version is never taken for an empty one.
+const readable=x=>x&&x.app==='hebrew-trainer'&&x.W&&typeof x.W==='object'&&!(num(x.v,2)>3)?x:null;
 async function unpack(text){
   let m=null;try{m=JSON.parse(String(text).trim())}catch(e){return null}
-  if(m&&m.app==='hebrew-trainer'&&m.v===3&&typeof m.z==='string'){
+  if(m&&m.app==='hebrew-trainer'&&m.v===3){
+    if(typeof m.z!=='string')return null;
     if(!canZip)throw Object.assign(new Error('old browser'),{code:'old'});
-    try{return JSON.parse(await new Response(new Blob([unb64(m.z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}catch(e){return null}
+    try{return readable(JSON.parse(await new Response(new Blob([unb64(m.z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()))}catch(e){return null}
   }
-  return m&&m.app==='hebrew-trainer'?m:null;
+  return readable(m);
 }
 // Whether another copy is missing anything this device has, so this device should send its copy.
 function remoteLacks(m){
@@ -988,7 +994,7 @@ async function connectGh(token,gist){
   if(syncErr==='scope'||syncErr==='auth'){const c=syncErr;gh=null;saveGh();syncErr='';return c==='auth'?"That token didn't work. Check you copied all of it.":'That token can’t save gists. Make a new one with the “gist” box ticked.'}
   return syncErr?"Connected, but the first sync didn't finish. It will retry.":'';
 }
-const SYNCMSG={old:'This browser can’t open the synced file. Update iOS or your browser, then sync again.',offline:'Offline: changes are saved here and sync when you’re back online.',auth:'Sync stopped: the GitHub token no longer works. Connect again in Settings.',scope:'Sync stopped: the token can’t use gists. Connect again with a new token.',http:'GitHub had a problem. Sync will retry.',gone:'The sync file was removed. It will be made again.'};
+const SYNCMSG={old:'This copy can’t read the synced file. Close the app and open it again to update it (or update iOS). Your progress stays here meanwhile.',offline:'Offline: changes are saved here and sync when you’re back online.',auth:'Sync stopped: the GitHub token no longer works. Connect again in Settings.',scope:'Sync stopped: the token can’t use gists. Connect again with a new token.',http:'GitHub had a problem. Sync will retry.',gone:'The sync file was removed. It will be made again.'};
 
 async function connect(){
   if(!window.claude||typeof window.claude.use!=='function')return;
