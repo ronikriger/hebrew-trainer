@@ -286,7 +286,10 @@ final class WebSyncTests: XCTestCase {
         XCTAssertNil(same(m["W"], try webFile()["W"]))
         // And this app's compressed file reads back the same.
         let p: [String: Any] = ["app": "hebrew-trainer", "v": 2, "W": ["t1": ["v": 2, "at": 1.0]]]
-        XCTAssertNil(same(try WebFormat.unpack(WebFormat.pack(p)), p))
+        let mine = WebFormat.pack(p)
+        XCTAssertNil(same(try WebFormat.unpack(mine), p))
+        // For CI: a file this app compressed, checked with a standard raw-DEFLATE reader (as browsers use).
+        if let out = ProcessInfo.processInfo.environment["WEBSYNC_PACKED_OUT"] { try mine.write(to: URL(fileURLWithPath: out)) }
         #else
         throw XCTSkip("DEFLATE comes from Apple's Foundation; this runs on the Mac build")
         #endif
