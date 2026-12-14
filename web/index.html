@@ -662,9 +662,21 @@ function goalStats(){
 /* ---------- saving: this browser, and your Claude account when available ---------- */
 const LK='hebtrainer.v2',LK1='hebtrainer.v1';
 let backend='mem',col=null;const writing=new Map();
+// Saved compactly: fields at their default are left out, and every version of the app reads them back as defaults.
+const r4=v=>Math.round(v*1e4)/1e4;
 function wbody(w){
-  const b={v:2,c:w.c,at:w.at,hidden:!!w.hidden,uses:w.uses,mine:w.mine.slice(0,10)};
-  const m=w.m;if(m.e.length||m.u||m.knew||m.at||m.lost||m.s||m.x||(m.cf&&m.cf.length))b.m=m;
+  const b={v:2,at:w.at},c=w.c;
+  if(c.ph!=='new'||c.reps||c.due){const o={ph:c.ph,S:r4(c.S),D:r4(c.D),due:c.due,reps:c.reps};if(c.st)o.st=c.st;if(c.last)o.last=c.last;if(c.lapses)o.lapses=c.lapses;b.c=o}
+  if(w.hidden)b.hidden=true;
+  if(w.uses)b.uses=w.uses;
+  if(w.mine.length)b.mine=w.mine.slice(0,10);
+  const m=w.m;
+  if(m.e.length||m.u||m.knew||m.at||m.lost||m.s||m.x||m.sd||m.q===0||m.q===1||(m.cf&&m.cf.length)){
+    const o={};if(m.e.length)o.e=m.e.map(x=>[x[0],x[1]]);
+    for(const k of ['u','knew','at','lost','s','sd'])if(m[k])o[k]=m[k];
+    if(m.q===0||m.q===1)o.q=m.q;if(m.cf&&m.cf.length)o.cf=m.cf.slice();if(m.x)o.x={d:m.x.d,s:m.x.s};
+    b.m=o;
+  }
   if(w.hook)b.hook=w.hook;
   if(w.own) Object.assign(b,{own:true,he:w.he,plain:w.plain,tr:w.tr,en:w.en,ex:w.ex,exEn:w.exEn,notes:w.notes,tags:w.tags,added:w.added});
   else if(w.ex!==packEx(w)) Object.assign(b,{ex:w.ex,exEn:w.exEn});
@@ -778,19 +790,46 @@ function sanDays(o){
 }
 let localT=null,dirtyAt=0;
 // Every change is written to this device within a moment, and right away when the app is closed or hidden.
+function snapshot(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return{S,META,DAYS,W:m,mAt:metaAt,dAt:daysAt,DEL,dirty:dirtyAt}}
 function writeLocal(){
   localT=null;
-  try{const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);localStorage.setItem(LK,JSON.stringify({S,META,DAYS,W:m,mAt:metaAt,dAt:daysAt,DEL,dirty:dirtyAt}));return true}
-  catch(e){if(!saveWarned){saveWarned=true;toast("Your progress couldn't be saved on this device. Turn on sync in Settings, or save a backup.")}return false}
+  const snap=snapshot();let ok=false;
+  try{localStorage.setItem(LK,JSON.stringify(snap));ok=true}catch(e){}
+  if(ok){idbSoon();return true}
+  // The local store is full or blocked: the IndexedDB copy has room for years of progress.
+  idbWrite(snap).then(done=>{if(!done&&!saveWarned){saveWarned=true;toast("Your progress couldn't be saved on this device. Turn on sync in Settings, or save a backup.")}});
+  return false;
 }
 let saveWarned=false;
+/* A second copy of everything in IndexedDB. The browser's local store above is written at once but holds only
+   about 5 MB; IndexedDB has far more room. Opening the app reads both and keeps the newer of each word. */
+const IDB={ready:null,t:null};
+function idbOpen(){
+  if(!IDB.ready)IDB.ready=new Promise(res=>{
+    try{const r=indexedDB.open('hebtrainer',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}
+    catch(e){res(null)}
+  });
+  return IDB.ready;
+}
+async function idbWrite(snap){
+  const db=await idbOpen();if(!db)return false;
+  return new Promise(res=>{try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(snap,'state');tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}});
+}
+async function idbRead(){
+  const db=await idbOpen();if(!db)return null;
+  return new Promise(res=>{try{const r=db.transaction('kv').objectStore('kv').get('state');r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(e){res(null)}});
+}
+function idbSoon(){if(!IDB.t)IDB.t=setTimeout(()=>{IDB.t=null;idbWrite(snapshot())},2500)}
+function idbNow(){if(IDB.t){clearTimeout(IDB.t);IDB.t=null;return idbWrite(snapshot())}return Promise.resolve(true)}
+// After another copy (IndexedDB, the gist, a backup) changed words here: refresh everything that depends on them.
+function afterMerge(){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
 // Saved before the app does anything else: several changes from one tap are written together, at once.
 function saveLocal(){
   dirtyAt=now();
   if(!localT){localT=1;queueMicrotask(()=>{if(localT)writeLocal()})}
   scheduleSync();
 }
-const flushLocal=()=>{if(localT)writeLocal()};
+const flushLocal=()=>{if(localT)writeLocal();idbNow()};
 addEventListener('pagehide',()=>{flushLocal();syncNow('leave')});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();syncNow('leave')}});
 function docBody(id){
@@ -817,23 +856,28 @@ function saveWord(w){w.at=now();saveLocal();put(w.id)}
 function saveMeta(){metaAt=now();saveLocal();put('meta')}
 function saveDays(){daysAt=now();saveLocal();put('days')}
 function showStore(){
-  $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':gh&&gh.token?(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Saved on this device and synced to your GitHub.'):backend==='local'?'Saved on this device. Turn on sync in Settings to share it with your other devices.':"Progress isn't saved in this view.";
+  $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':gh&&gh.token?(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Saved on this device and synced to your GitHub'+(gh.last?' ('+ago(gh.last)+')':'')+'.'):backend==='local'?'Saved on this device. Turn on sync in Settings to share it with your other devices.':"Progress isn't saved in this view.";
 }
 /* ---------- sync between your devices: a private gist on your own GitHub ---------- */
 // Each device keeps a full copy and works offline. When online, it merges with the gist:
 // for each word the newer change wins, practice days keep the larger count. Nothing goes anywhere else.
 const GK=LK+'.gh',GFILE='hebrew-trainer-progress.json';
 let gh=null;try{gh=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){gh=null}
-let syncBusy=null,syncAgain=false,syncT=null,syncErr='',lastPull=0;
+let syncBusy=null,syncAgain=false,syncT=null,syncErr='',lastPull=0,syncFirst=0,lastTag=null,pendTag=null;
+// Changes go up 20 seconds after the last one (at most 90 seconds after the first), at the end of every round,
+// and when the app is closed. Opening the app, or coming back to it, fetches the other devices' changes.
+const SYNCT={idle:20000,max:90000};
 const saveGh=()=>{try{if(gh)localStorage.setItem(GK,JSON.stringify(gh));else localStorage.removeItem(GK)}catch(e){}};
-async function ghApi(path,opt={}){
+async function ghApi(path,opt={},hdr={}){
   let r;
-  try{r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+gh.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}})}
+  try{r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+gh.token,...(opt.body?{'Content-Type':'application/json'}:{}),...hdr}})}
   catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}
+  if(r.status===304)return 304;
   if(r.status===401)throw Object.assign(new Error('auth'),{code:'auth'});
   if(r.status===403)throw Object.assign(new Error('scope'),{code:'scope'});
   if(r.status===404)throw Object.assign(new Error('gone'),{code:path==='/gists'?'scope':'gone'});
   if(!r.ok)throw Object.assign(new Error('http '+r.status),{code:'http'});
+  lastTag=r.headers.get('ETag');
   return r.status===204?null:r.json();
 }
 async function findGist(){
@@ -845,12 +889,42 @@ async function findGist(){
   }
   return null;
 }
+// Returns 304 when the gist hasn't changed since this device last read it.
 async function readGist(){
-  const g=await ghApi('/gists/'+gh.gist);
-  const f=g.files&&g.files[GFILE];if(!f)return null;
+  const g=await ghApi('/gists/'+gh.gist,{},gh.tag?{'If-None-Match':gh.tag}:{});
+  if(g===304)return 304;
+  const tag=lastTag,f=g&&g.files&&g.files[GFILE];if(!f)return null;
   let text=f.content;
   if(f.truncated){try{text=await (await fetch(f.raw_url,{cache:'no-store'})).text()}catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}}
-  try{return JSON.parse(text)}catch(e){return null}
+  const m=await unpack(text);pendTag=tag;return m;
+}
+// Synced and copied progress is compressed when the browser can (deflate, then base64): about a tenth of the size.
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+const canZip=(()=>{try{new CompressionStream('deflate-raw');new DecompressionStream('deflate-raw');return true}catch(e){return false}})();
+async function pack(text){
+  if(!canZip)return text;
+  try{const z=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return JSON.stringify({app:'hebrew-trainer',v:3,saved:new Date().toISOString(),z:b64(z)})}
+  catch(e){return text}
+}
+// Reads a backup or synced file, compressed or not. Returns null for anything that isn't this app's.
+async function unpack(text){
+  let m=null;try{m=JSON.parse(String(text).trim())}catch(e){return null}
+  if(m&&m.app==='hebrew-trainer'&&m.v===3&&typeof m.z==='string'){
+    if(!canZip)throw Object.assign(new Error('old browser'),{code:'old'});
+    try{return JSON.parse(await new Response(new Blob([unb64(m.z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}catch(e){return null}
+  }
+  return m&&m.app==='hebrew-trainer'?m:null;
+}
+// Whether another copy is missing anything this device has, so this device should send its copy.
+function remoteLacks(m){
+  if(!m||!m.W||typeof m.W!=='object')return true;
+  if(metaAt>num(m.mAt,0))return true;
+  const rd=m.DAYS&&typeof m.DAYS==='object'?m.DAYS:{};
+  for(const [k,v] of Object.entries(DAYS)){const r=rd[k];if(!r||num(r.n,0)<v.n)return true}
+  for(const w of W){if(!(w.own||w.at))continue;const b=m.W[w.id];if(!b||num(b.at,0)<(w.at||0))return true}
+  for(const [id,t] of Object.entries(DEL))if(!m.DEL||num(m.DEL[id],0)<t)return true;
+  return false;
 }
 function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,DEL})}
 // Merge another device's copy into this one. Returns how many words changed here.
@@ -870,28 +944,29 @@ function mergeIn(m){
   }
   return n;
 }
-function scheduleSync(){if(!gh||!gh.token)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow('change'),4000)}
+function scheduleSync(){if(!gh||!gh.token)return;const t=now();if(!syncFirst)syncFirst=t;clearTimeout(syncT);syncT=setTimeout(()=>syncNow('change'),Math.max(300,Math.min(SYNCT.idle,syncFirst+SYNCT.max-t)))}
 async function syncNow(why){
   if(!gh||!gh.token)return;
   if(syncBusy){syncAgain=true;return syncBusy}
   clearTimeout(syncT);
   syncBusy=(async()=>{
-    const started=now();
+    const started=now();syncFirst=0;
     try{
-      if(!gh.gist){gh.gist=await findGist();saveGh()}
-      let changed=0;
+      if(!gh.gist){gh.gist=await findGist();gh.tag=null;saveGh()}
+      let changed=0,lacks=false;
       if(gh.gist){
         let remote=null;
-        try{remote=await readGist()}catch(e){if(e.code==='gone'){gh.gist=null;saveGh()}else throw e}
-        changed=mergeIn(remote);lastPull=now();
+        try{remote=await readGist()}catch(e){if(e.code==='gone'){gh.gist=null;gh.tag=null;saveGh()}else throw e}
+        if(remote!==304){changed=mergeIn(remote);lacks=remoteLacks(remote);gh.tag=remote?pendTag:null}
+        lastPull=now();
       }
-      if(changed){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
+      if(changed)afterMerge();
       // Send this device's copy when it has something the gist doesn't.
-      if(!gh.gist||dirtyAt>(gh.pushed||0)||changed){
-        const content=syncText();
+      if(!gh.gist||dirtyAt>(gh.pushed||0)||changed||lacks){
+        const content=await pack(syncText());
         if(gh.gist)await ghApi('/gists/'+gh.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content}}})});
         else{const g=await ghApi('/gists',{method:'POST',body:JSON.stringify({description:'Hebrew trainer: your progress, synced by the app',public:false,files:{[GFILE]:{content}}})});gh.gist=g.id}
-        gh.pushed=started;
+        gh.pushed=started;gh.tag=lastTag;
       }
       gh.last=now();syncErr='';saveGh();
     }catch(e){syncErr=e.code||'http'}
@@ -899,14 +974,14 @@ async function syncNow(why){
   })();
   return syncBusy;
 }
-async function connectGh(token){
-  gh={token:token.trim(),gist:null,last:0,pushed:0};
-  try{gh.gist=await findGist()}catch(e){const c=e.code;gh=null;saveGh();return c==='auth'?"That token didn't work. Check you copied all of it.":c==='scope'?'That token can’t use gists. Make a new one with the “gist” box ticked.':"Couldn't reach GitHub. Check your connection and try again."}
+async function connectGh(token,gist){
+  gh={token:token.trim(),gist:null,last:0,pushed:0,tag:null};
+  try{gh.gist=gist||await findGist()}catch(e){const c=e.code;gh=null;saveGh();return c==='auth'?"That token didn't work. Check you copied all of it.":c==='scope'?'That token can’t use gists. Make a new one with the “gist” box ticked.':"Couldn't reach GitHub. Check your connection and try again."}
   saveGh();await syncNow('connect');
   if(syncErr==='scope'||syncErr==='auth'){const c=syncErr;gh=null;saveGh();syncErr='';return c==='auth'?"That token didn't work. Check you copied all of it.":'That token can’t save gists. Make a new one with the “gist” box ticked.'}
   return syncErr?"Connected, but the first sync didn't finish. It will retry.":'';
 }
-const SYNCMSG={offline:'Offline: changes are saved here and sync when you’re back online.',auth:'Sync stopped: the GitHub token no longer works. Connect again in Settings.',scope:'Sync stopped: the token can’t use gists. Connect again with a new token.',http:'GitHub had a problem. Sync will retry.',gone:'The sync file was removed. It will be made again.'};
+const SYNCMSG={old:'This browser can’t open the synced file. Update iOS or your browser, then sync again.',offline:'Offline: changes are saved here and sync when you’re back online.',auth:'Sync stopped: the GitHub token no longer works. Connect again in Settings.',scope:'Sync stopped: the token can’t use gists. Connect again with a new token.',http:'GitHub had a problem. Sync will retry.',gone:'The sync file was removed. It will be made again.'};
 
 async function connect(){
   if(!window.claude||typeof window.claude.use!=='function')return;
@@ -1717,11 +1792,13 @@ function installCard(){
   if(inFrame||standalone()||hideNudge('install'))return'';
   if(installEvt)return`<div class="install"><b>Install it as an app</b><span style="opacity:.85">It opens full-screen from your home screen and works offline.</span><div class="row"><button class="btn red" data-a="install">Install</button><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
   if(!isIOS)return'';
-  return`<div class="install"><b>Put it on your Home Screen</b><ol><li>Tap the Share button ${ic('share','i share-ic')} in Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><span style="opacity:.85">It then opens full-screen like an app and works offline. The Home Screen app keeps its own copy of your progress, so turn on sync in Settings, in Safari and in the app, to keep them the same.</span><div class="row"><span class="grow"></span><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
+  const has=Object.keys(DAYS).length||W.some(w=>w.at);
+  return`<div class="install"><b>Put it on your Home Screen</b><ol><li>Tap the Share button ${ic('share','i share-ic')} in Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>From then on, open it from the icon.</li></ol><span style="opacity:.85">It opens full-screen like an app and works offline. The icon keeps its own copy of your progress, separate from this Safari tab.${has?' To take your progress with you: tap Copy my progress, open the icon, then Settings › Paste progress.':''}</span><div class="row">${has?`<button class="btn" style="background:rgba(255,255,255,.2)" data-a="copyprog">Copy my progress</button>`:''}<span class="grow"></span><button class="link" style="color:#fff" data-a="nonudge" data-k="install">Not now</button></div></div>`;
 }
 $('#v-today').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='nonudge'){try{localStorage.setItem(LK+'.hide.'+b.dataset.k,'1')}catch(e){}render();return}
+  if(a==='copyprog'){copyText(pack(backupText())).then(ok=>toast(ok?'Copied. Open the Home Screen app, then Settings › Paste progress.':'Copying was blocked. Use Settings › Save a backup instead.'));return}
   if(a==='install'){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}return}
   if(a==='toremind'){setTimeout(()=>{const c=$('#remindcard');if(c)c.scrollIntoView({block:'start'})},60);return}
   if(a==='tosync'){setTimeout(()=>{const c=$('#synccard');if(c)c.scrollIntoView({block:'start'})},60);return}
@@ -2086,37 +2163,44 @@ function paintSetup(){
   <div class="card" style="display:grid;gap:10px"><h3 class="t">Your data</h3><p class="mute small" style="margin:0">${W.filter(w=>w.own).length} of your own words, ${Object.values(DAYS).reduce((a,d)=>a+d.n,0)} answers saved. ${esc($('#store').textContent)}</p>
   <p class="mute small" style="margin:0">A backup file moves your words and progress to another phone or browser, or keeps them safe.</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-backup">Save a backup</button><button class="btn ghost" id="s-restore">Restore a backup</button><input type="file" id="s-file" accept="application/json,.json" hidden></div>
+  <p class="mute small" style="margin:0">Or move it by copy and paste, for example from Safari to the Home Screen app: copy here, then paste there. Restoring never undoes newer practice.</p>
+  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-copy">Copy progress</button><button class="btn ghost" id="s-paste">Paste progress</button></div>
+  <div id="s-pastebox" hidden style="display:grid;gap:8px"><textarea id="s-pastetxt" rows="3" placeholder="Paste the copied progress here" aria-label="Copied progress"></textarea><button class="btn" id="s-pastego">Restore</button></div>
   <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div></div>
   <div class="card" style="display:grid;gap:6px"><h3 class="t">Where the words come from</h3><p class="mute small" style="margin:0">The 4,000 most common words are ranked by how often they're used in Hebrew film and TV subtitles (OpenSubtitles, via the FrequencyWords list, CC BY-SA 4.0), grouped by dictionary form with the Universal Dependencies Hebrew treebanks, with meanings from Wiktionary (CC BY-SA). Example sentences come from Tatoeba (CC BY 2.0 FR).</p></div>`;
 }
 function syncCard(){
   if(gh&&gh.token)return`<div class="card" style="display:grid;gap:10px" id="synccard"><h3 class="t">Sync between devices <span>${syncBusy?'syncing…':gh.last?'last synced '+esc(ago(gh.last)):''}</span></h3>
   <p class="mute small" style="margin:0">${syncErr?esc(SYNCMSG[syncErr]||SYNCMSG.http):'On. Every answer saves on this device at once, and syncs to a private gist on your GitHub within seconds. Open the app on any other device with the same token and it picks up where you left off.'}</p>
-  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="g-now">Sync now</button><button class="link" style="color:var(--mute)" id="g-off">Turn off on this device</button></div></div>`;
+  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="g-now">Sync now</button><button class="btn ghost" id="g-code">Copy code for another device</button><button class="link" style="color:var(--mute)" id="g-off">Turn off on this device</button></div>
+  <p class="mute small" style="margin:0">To add a device: copy the code, open the app there, and paste it in Settings › Sync. The code holds your token, so keep it to your own devices.</p></div>`;
   return`<div class="card" style="display:grid;gap:12px" id="synccard"><h3 class="t">Sync between devices</h3>
   <p class="mute small" style="margin:0">Your progress is saved on this device. To have the same progress on your phone and computer, sync it through a private gist on your own GitHub. Set it up once per device:</p>
-  <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Hebrew%20trainer%20sync" target="_blank" rel="noopener" style="color:var(--ok)">Make a GitHub token</a>. The page opens with only <b>gist</b> ticked. Set <b>Expiration</b> to <b>No expiration</b>, then tap <b>Generate token</b>.</li><li>Copy the token and paste it here. On your other devices, paste the same token.</li></ol>
-  <input type="password" id="g-token" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub token">
+  <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Hebrew%20trainer%20sync" target="_blank" rel="noopener" style="color:var(--ok)">Make a GitHub token</a>. The page opens with only <b>gist</b> ticked. Set <b>Expiration</b> to <b>No expiration</b>, then tap <b>Generate token</b>.</li><li>Copy the token and paste it here.</li><li>On your other devices, paste the same token, or the code from <b>Copy code for another device</b> on a device that already syncs.</li></ol>
+  <input type="password" id="g-token" placeholder="Token (ghp_…) or code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub token or sync code">
   <button class="btn" id="g-on">Turn on sync</button><div class="small" id="g-msg" role="status"></div>
   <p class="mute small" style="margin:0">The token stays on your devices and only opens your gists. Without sync, use “Save a backup” below to move your progress.</p></div>`;
 }
 function ago(t){const d=now()-t;if(d<60000)return'just now';if(d<36e5)return Math.round(d/MIN)+' min ago';if(d<DAY)return Math.round(d/36e5)+' h ago';return new Date(t).toLocaleDateString()}
 $('#v-setup').addEventListener('click',async e=>{
   if(e.target.closest('#g-on')){
-    const b=e.target.closest('#g-on'),v=($('#g-token')||{}).value||'';
-    if(!/^(ghp_|github_pat_|gho_)?[A-Za-z0-9_]{20,}$/.test(v.trim())){$('#g-msg').textContent='Paste the whole token from GitHub.';return}
+    const b=e.target.closest('#g-on');let v=(($('#g-token')||{}).value||'').trim(),gist=null;
+    const code=v.match(/^HTSYNC1\.([A-Za-z0-9+/=_-]+)$/);
+    if(code){try{const o=JSON.parse(atob(code[1]));v=typeof o.t==='string'?o.t:'';gist=typeof o.g==='string'&&/^\w+$/.test(o.g)?o.g:null}catch(e){v=''}}
+    if(!/^(ghp_|github_pat_|gho_)?[A-Za-z0-9_]{20,}$/.test(v)){$('#g-msg').textContent=code?'That code is incomplete. Copy it again.':'Paste the whole token from GitHub, or the code from your other device.';return}
     b.disabled=true;b.textContent='Connecting…';
-    const err=await connectGh(v);
+    const err=await connectGh(v,gist);
     paintSetup();showStore();
     if(err){const m=$('#g-msg');if(m)m.textContent=err}else toast('Sync is on.')
     return;
   }
   if(e.target.closest('#g-now')){syncNow('button').then(()=>toast(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Synced.'));paintSetup();return}
+  if(e.target.closest('#g-code')){copyText('HTSYNC1.'+btoa(JSON.stringify({t:gh.token,g:gh.gist||''}))).then(ok=>toast(ok?'Code copied. Paste it in Settings on your other device.':'Copying was blocked here.'));return}
   if(e.target.closest('#g-off')){gh=null;saveGh();syncErr='';paintSetup();showStore();toast('Sync is off on this device. Your progress stays here.');return}
 });
 $('#v-setup').addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='g-token')return;
+  if(t.id==='g-token'||t.id==='s-pastetxt')return;
   if(t.dataset.pack){const id=t.dataset.pack;S.packs=t.checked?[...new Set([...S.packs,id])]:S.packs.filter(x=>x!==id)}
   else if(t.dataset.time){const v=t.dataset.time;S.remind=t.checked?[...new Set([...S.remind,v])].sort():S.remind.filter(x=>x!==v)}
   else{const v=t.value;switch(t.id){
@@ -2166,22 +2250,52 @@ async function saveBackup(){
   }catch(e){if(e&&e.name==='AbortError')return}
   if(await saveFile(text,name,'application/json')&&!inFrame)toast('Backup saved to your downloads.');
 }
-async function restoreBackup(file){
-  let m=null;try{m=JSON.parse(await file.text())}catch(e){}
-  if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object'){toast("That file isn't a backup from this app.");return}
-  const t=now();let n=0;
-  if(m.S&&typeof m.S==='object')S=sanS(m.S);
-  if(m.META&&typeof m.META==='object')META=sanMeta(m.META);
+async function restoreBackup(file){let t='';try{t=await file.text()}catch(e){}return restoreText(t)}
+async function restoreText(text){
+  let m=null;try{m=await unpack(text)}catch(e){toast(SYNCMSG.old);return -1}
+  if(!m||!m.W||typeof m.W!=='object'){toast("That isn't a backup from this app.");return -1}
+  const n=restoreFrom(m);
+  toast(n?`Restored ${n} ${n===1?'word':'words'} and your progress.`:'Nothing to restore: this device already has everything in that backup.');
+  return n;
+}
+// A word with no progress here takes the backup's; otherwise the newer of the two wins, so restoring an older
+// backup never undoes newer practice, here or (through sync) on another device. Each word keeps its own time.
+const blank=w=>w.c.ph==='new'&&!w.m.e.length&&!w.m.knew&&!w.m.s&&!w.hidden&&!w.uses&&!w.mine.length;
+function restoreFrom(m){
+  let n=0;
+  if(m.S&&typeof m.S==='object'&&(!metaAt||num(m.mAt,0)>metaAt)){S=sanS(m.S);if(m.META&&typeof m.META==='object')META=sanMeta(m.META);metaAt=Math.max(metaAt,num(m.mAt,0))}
   if(m.DAYS&&typeof m.DAYS==='object')for(const [k,v] of Object.entries(sanDays(m.DAYS))){const l=DAYS[k];if(!l||v.n>l.n)DAYS[k]=v}
-  for(const [id,b] of Object.entries(m.W)){const w=applyBody(id,b);if(w){w.at=t;w.migrated=null;put(w.id);n++}}
-  linkTop();saveMeta();saveDays();saveLocal();refreshMissions();render();
-  toast(`Restored ${n} ${n===1?'word':'words'} and your progress.`);
+  for(const [id,b] of Object.entries(m.W)){
+    if(!b||typeof b!=='object')continue;
+    const l=byId(id);
+    const was=l?(l.at||0):0,empty=!l||blank(l);
+    if(!empty&&was>=num(b.at,0))continue;
+    delete DEL[id];
+    // Over a word that was reset here (blank, but changed later than the backup), the backup counts as just after the reset.
+    const w=applyBody(id,b);if(w){if(empty&&was>=w.at)w.at=was+1;w.migrated=null;put(w.id);n++}
+  }
+  linkTop();for(const w of W)w._ck=undefined;saveMeta();saveDays();saveLocal();refreshMissions();render();
+  return n;
+}
+// Copies text, keeping Safari's permission while the text is still being made (it needs the tap's own moment).
+async function copyText(t){
+  try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/plain':Promise.resolve(t).then(s=>new Blob([s],{type:'text/plain'}))})]);return true}}catch(e){}
+  try{await navigator.clipboard.writeText(await t);return true}catch(e){return false}
 }
 let resetArm=null;
 $('#v-setup').addEventListener('click',e=>{
   if(e.target.closest('#s-sort')){openSort();return}
   if(e.target.closest('#s-backup')){saveBackup();return}
   if(e.target.closest('#s-restore')){$('#s-file').click();return}
+  if(e.target.closest('#s-copy')){copyText(pack(backupText())).then(ok=>toast(ok?'Progress copied. Now open the other app and tap Paste progress in Settings.':'Copying was blocked here. Use Save a backup instead.'));return}
+  if(e.target.closest('#s-paste')){
+    const manual=()=>{const box=$('#s-pastebox');box.hidden=false;$('#s-pastetxt').focus()};
+    // Reads the clipboard when the browser allows it; otherwise shows a box to paste into.
+    const rd=navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject();
+    rd.then(t=>{if(t&&/hebrew-trainer/.test(t.slice(0,200)))restoreText(t).then(n=>{if(n>=0)paintSetup()});else manual()},manual);
+    return;
+  }
+  if(e.target.closest('#s-pastego')){restoreText($('#s-pastetxt').value).then(n=>{if(n>=0)paintSetup()});return}
   if(e.target.closest('#s-ics')){
     if(!S.remind.length)return;
     saveFile(icsText(S.remind),'hebrew-quiz-reminders.ics','text/calendar').then(ok=>{
@@ -2227,6 +2341,7 @@ function toast(msg,undo){
 function start(data){
   loadLocal();linkTop();
   refreshMissions();
+  idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{});
   if(data&&typeof data.draft==='string'&&data.draft){$('#paste').value=data.draft;paintPreview()}
   paintClock();route();showStore();
   setInterval(paintClock,15000);
@@ -2246,7 +2361,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }
