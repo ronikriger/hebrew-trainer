@@ -2726,7 +2726,8 @@ function paintSetup(){
   <p class="mute small" style="margin:0">Or move it by copy and paste, for example from Safari to the Home Screen app: copy here, then paste there. Restoring never undoes newer practice.</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-copy">Copy progress</button><button class="btn ghost" id="s-paste">Paste progress</button></div>
   <div id="s-pastebox" hidden style="display:grid;gap:8px"><textarea id="s-pastetxt" rows="3" placeholder="Paste the copied progress here" aria-label="Copied progress"></textarea><button class="btn" id="s-pastego">Restore</button></div>
-  <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div></div>
+  <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div>
+  <p class="mute small" style="margin:0">App version ${esc(BUILD)}${updateReady?' · a newer version is ready and opens when you come back to the app':''}</p></div>
   <div class="card" style="display:grid;gap:6px"><h3 class="t">Where the words come from</h3><p class="mute small" style="margin:0">The 4,000 most common words are ranked by how often they're used in Hebrew film and TV subtitles (OpenSubtitles, via the FrequencyWords list, CC BY-SA 4.0), grouped by dictionary form with the Universal Dependencies Hebrew treebanks, with meanings from Wiktionary (CC BY-SA). Example sentences come from Tatoeba (CC BY 2.0 FR).</p></div>`;
 }
 function syncCard(){
@@ -2900,7 +2901,11 @@ function toast(msg,undo){
   clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?6000:3200);
 }
 
-let updateReady=false;
+let updateReady=false,touched=false;const openedAt=now();
+// Which build this is: set by scripts/build_web.py, shown in Settings.
+const BUILD=/*BUILD*/'dev';
+addEventListener('pointerdown',()=>{touched=true},{capture:true,once:true});
+addEventListener('keydown',()=>{touched=true},{capture:true,once:true});
 function start(data){
   loadLocal();linkTop();
   requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
@@ -2921,7 +2926,9 @@ function start(data){
   // The app always opens from its saved copy; a new version downloads in the background (sw.js). When one is
   // ready, it opens the next time you come back to the app, never in the middle of a quiz. Your progress is
   // already saved on this device by then.
-  try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='updated')updateReady=true});navigator.serviceWorker.startMessages()}catch(e){}
+  try{navigator.serviceWorker.addEventListener('message',e=>{if(!(e.data&&e.data.type==='updated'))return;updateReady=true;
+    // Arrived in the first seconds, before you've touched anything: switch now. Otherwise, when you next come back.
+    if(!touched&&!SS&&dr.hidden&&now()-openedAt<15000)location.reload()});navigator.serviceWorker.startMessages()}catch(e){}
   if(!inFrame&&navigator.clipboard&&navigator.clipboard.readText)$('#pasterow').hidden=false;
   // Coming back to the app (from the Home Screen or another app) refreshes what's due.
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(updateReady&&!SS&&dr.hidden){location.reload();return}if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});

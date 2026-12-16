@@ -63,7 +63,7 @@ function store(res) {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE).then(() => saveFonts(c))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'no-cache' }))).then(() => saveFonts(c))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -84,7 +84,8 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     const saved = caches.match('./index.html');
-    const net = fetch(req).then((res) => {
+    // GitHub Pages lets browsers reuse a page for 10 minutes; ask it each time instead (a quick "not changed" if not).
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(req)).then((res) => {
       // Copy it now, before the page reads the body; the copy is saved in the background.
       if (res && res.ok && !res.redirected) store(res.clone());
       return res;
