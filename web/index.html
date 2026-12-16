@@ -3295,11 +3295,14 @@ function toast(msg,undo){
   clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?6000:3200);
 }
 
-let updateReady=false,touched=false;const openedAt=now();
+let updateReady=false,touched=false,openedAt=now(),lastCheck=0;
 // Which build this is: set by scripts/build_web.py, shown in Settings.
-const BUILD="2ad9c40 \u00b7 16 Dec 2026 12:41 UTC";
-addEventListener('pointerdown',()=>{touched=true},{capture:true,once:true});
-addEventListener('keydown',()=>{touched=true},{capture:true,once:true});
+const BUILD="87b6254 \u00b7 16 Dec 2026 13:03 UTC";
+addEventListener('pointerdown',()=>{touched=true},true);
+addEventListener('keydown',()=>{touched=true},true);
+// Asks the offline helper to look for a newer version (and for a newer helper), at most once a minute.
+function checkUpdate(){if(!('serviceWorker' in navigator)||now()-lastCheck<60000)return;lastCheck=now();
+  navigator.serviceWorker.getRegistration().then(r=>{if(!r)return;r.update().catch(()=>{});if(r.active)r.active.postMessage({type:'check'})}).catch(()=>{})}
 function start(data){
   loadLocal();linkTop();
   requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
@@ -3320,12 +3323,15 @@ function start(data){
   // The app always opens from its saved copy; a new version downloads in the background (sw.js). When one is
   // ready, it opens the next time you come back to the app, never in the middle of a quiz. Your progress is
   // already saved on this device by then.
-  try{navigator.serviceWorker.addEventListener('message',e=>{if(!(e.data&&e.data.type==='updated'))return;updateReady=true;
-    // Arrived in the first seconds, before you've touched anything: switch now. Otherwise, when you next come back.
+  try{navigator.serviceWorker.addEventListener('message',e=>{const t=e.data&&e.data.type;
+    if(t==='hello'&&e.ports&&e.ports[0]){e.ports[0].postMessage('ok');return}
+    if(t!=='updated')return;updateReady=true;
+    // Arrived in the first seconds after opening or coming back, before you've touched anything: switch now.
+    // Otherwise, the next time you come back.
     if(!touched&&!SS&&dr.hidden&&now()-openedAt<15000)location.reload()});navigator.serviceWorker.startMessages()}catch(e){}
   if(!inFrame&&navigator.clipboard&&navigator.clipboard.readText)$('#pasterow').hidden=false;
   // Coming back to the app (from the Home Screen or another app) refreshes what's due.
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(updateReady&&!SS&&dr.hidden){location.reload();return}if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(updateReady&&!SS&&dr.hidden){location.reload();return}touched=false;openedAt=now();checkUpdate();if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});
   addEventListener('online',()=>syncNow('online'));
 }
 $('#pastebtn').addEventListener('click',async()=>{

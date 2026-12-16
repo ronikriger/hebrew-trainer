@@ -62,16 +62,48 @@ function store(res) {
   })().catch(() => {});
 }
 
+let hadOld = false;
 self.addEventListener('install', (event) => {
+  hadOld = !!self.registration.active;
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'no-cache' }))).then(() => saveFonts(c))).then(() => self.skipWaiting()));
 });
 
+// Asks a page whether it can switch to a new version by itself. Pages from before this existed don't answer.
+function canSwitch(cl) {
+  return new Promise((resolve) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => resolve(false), 1500);
+    ch.port1.onmessage = () => { clearTimeout(t); resolve(true); };
+    try { cl.postMessage({ type: 'hello' }, [ch.port2]); } catch (e) { clearTimeout(t); resolve(false); }
+  });
+}
+
 self.addEventListener('activate', (event) => {
+  const updating = hadOld;
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(async () => {
+        if (!updating) return;
+        // This worker replaced an older one and saved the newest page while installing. Open pages that know how
+        // are told a new version is ready; older ones can't be, and would stay old, so they're reopened now.
+        for (const cl of await self.clients.matchAll({ type: 'window' })) {
+          if (await canSwitch(cl)) cl.postMessage({ type: 'updated' });
+          else if (cl.navigate) cl.navigate(cl.url).catch(() => {});
+        }
+      })
+      .catch(() => {})
   );
+});
+
+// The open app asks for this when you come back to it, so a new version is found without relaunching it.
+self.addEventListener('message', (event) => {
+  if (!(event.data && event.data.type === 'check')) return;
+  const check = fetch('./', { cache: 'no-cache', credentials: 'same-origin' })
+    .then((res) => { if (res && res.ok && !res.redirected) { store(res); return storing; } })
+    .catch(() => {});
+  event.waitUntil(check);
 });
 
 self.addEventListener('fetch', (event) => {
