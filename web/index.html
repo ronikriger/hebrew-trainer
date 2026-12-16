@@ -16,7 +16,8 @@
 <meta name="claude:search" content="A Hebrew vocabulary trainer built around an iPhone lock-screen mock-up with a word widget and pop-quiz notifications. Take 30-second quizzes that mix question types (meaning, listening, fill the gap, build the word from letters, typing), with spaced repetition that brings each word back just before you'd forget it. Daily missions ask you to use words in real life, and you can paste your own word lists. Similar to Anki or Duolingo-style flashcards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- The fonts load without holding up the first screen: until they arrive, the system fonts stand in. -->
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#08161d);--ink:light-dark(#12222b,#e8eef1);--mute:light-dark(#566770,#9fb2ba);
@@ -3293,6 +3294,7 @@ function toast(msg,undo){
   clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?6000:3200);
 }
 
+let updateReady=false;
 function start(data){
   loadLocal();linkTop();
   requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
@@ -3310,9 +3312,13 @@ function start(data){
   syncNow('start');
   // Offline support when it runs as its own site (GitHub Pages, Home Screen).
   if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // The app always opens from its saved copy; a new version downloads in the background (sw.js). When one is
+  // ready, it opens the next time you come back to the app, never in the middle of a quiz. Your progress is
+  // already saved on this device by then.
+  try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='updated')updateReady=true});navigator.serviceWorker.startMessages()}catch(e){}
   if(!inFrame&&navigator.clipboard&&navigator.clipboard.readText)$('#pasterow').hidden=false;
   // Coming back to the app (from the Home Screen or another app) refreshes what's due.
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(updateReady&&!SS&&dr.hidden){location.reload();return}if(now()-lastPull>15000)syncNow('back');if(!SS){refreshMissions();paintClock();render()}}});
   addEventListener('online',()=>syncNow('online'));
 }
 $('#pastebtn').addEventListener('click',async()=>{

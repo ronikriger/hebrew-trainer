@@ -1,9 +1,8 @@
 // Offline support for the Hebrew trainer.
-// The page itself is fetched from the network first, so updates arrive as soon as you're online. On a slow
-// connection the saved copy opens after 3 seconds and the new version finishes downloading for the next launch,
-// word list and sentences included, so an update never shows a blank screen.
+// The app opens from its saved copy at once, every time, so a slow or flaky connection never shows a blank screen.
+// Meanwhile the newest version downloads in the background, word list and sentences first, then the page.
+// When it differs from the saved copy, the open app is told, and it switches the next time you leave it.
 // Everything else (icons, fonts) comes from the cache and refreshes in the background.
-// Keep the CACHE name unless old files must go: renaming it also drops the saved word list.
 const CACHE = 'hebrew-trainer-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const FONTS = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap';
@@ -26,8 +25,6 @@ async function saveFonts(c) {
   } catch (e) { /* offline or blocked: fonts are cached on the next visit instead */ }
 }
 
-const WAIT_MS = 3000;
-
 // Keeps one copy of the word list and of the sentences: the newest.
 async function keepNewest(c, req, res) {
   const file = new URL(req.url || req).pathname.split('/').pop();
@@ -45,6 +42,24 @@ async function prefetchData(c, html) {
       if (res.ok) await keepNewest(c, url, res);
     } catch (e) { /* offline: fetched when the page asks for it */ }
   }
+}
+
+// Saves a newly downloaded page: its word list and sentences first, so the saved page never points at data
+// that isn't here yet, then the page. If it changed, the open app is told a new version is ready.
+let storing = Promise.resolve();
+function store(res) {
+  storing = (async () => {
+    const html = await res.text();
+    const c = await caches.open(CACHE);
+    const old = await c.match('./index.html');
+    const before = old ? await old.text() : null;
+    if (before === html) return;
+    await prefetchData(c, html);
+    await c.put('./index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    if (before !== null) {
+      for (const cl of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) cl.postMessage({ type: 'updated' });
+    }
+  })().catch(() => {});
 }
 
 self.addEventListener('install', (event) => {
@@ -68,25 +83,16 @@ self.addEventListener('fetch', (event) => {
   if (!sameOrigin && !isFont) return;
 
   if (req.mode === 'navigate') {
-    const net = fetch(req).then(async (res) => {
-      if (res && res.ok) {
-        const page = res.clone(), text = res.clone();
-        const c = await caches.open(CACHE);
-        await c.put('./index.html', page);
-        await prefetchData(c, await text.text());
-      }
+    const saved = caches.match('./index.html');
+    const net = fetch(req).then((res) => {
+      // Copy it now, before the page reads the body; the copy is saved in the background.
+      if (res && res.ok && !res.redirected) store(res.clone());
       return res;
     });
-    event.waitUntil(net.catch(() => {}));
-    event.respondWith((async () => {
-      const saved = await caches.match('./index.html');
-      if (!saved) return net.catch(() => Response.error());
-      const slow = new Promise((resolve) => setTimeout(() => resolve(null), WAIT_MS));
-      return (await Promise.race([net.catch(() => null), slow])) || saved;
-    })());
+    event.waitUntil(net.then(() => storing).catch(() => {}));
+    event.respondWith(saved.then((hit) => hit || net).catch(() => net).catch(() => Response.error()));
     return;
   }
-
   // The word list and the example sentences: their URLs carry a content hash, so a cached copy is always the
   // right one. Keep only the newest copy of each.
   const file = url.pathname.split('/').pop();
