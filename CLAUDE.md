@@ -15,7 +15,7 @@ Personal Hebrew vocabulary trainer. Three engines share one set of learning rule
 - Ship: commit source and rebuilt `web/index.html`, then `git push origin HEAD:main`. Live about a minute later. Check with `gh run list --repo ronikriger/hebrew-trainer --workflow web.yml --limit 1`, then fetch `https://ronikriger.github.io/hebrew-trainer/` and confirm the new build stamp.
 
 ## Saved data (never break, never wipe)
-- localStorage `hebtrainer.v2` (progress; `hebtrainer.v1` is read once for migration), `hebtrainer.v2.ui` (per-device UI choices), `hebtrainer.v2.gh` (sync token: private), `hebtrainer.v2.hide.<name>` (dismissed hints).
+- localStorage `hebtrainer.v2` (progress; `hebtrainer.v1` is read once for migration), `hebtrainer.v2.ui` (per-device UI choices), `hebtrainer.v2.gh` (sync token: private), `hebtrainer.v2.hide.<name>` (dismissed hints), `hebtrainer.v2.pv` (words seen in Preview, per device, deliberately not synced: the iPhone app rebuilds word bodies from a fixed field list, so new per-word fields would be dropped).
 - IndexedDB database `hebtrainer`, object store `kv`, key `state` (mirror copy of progress).
 - Sync: a private GitHub gist file `hebrew-trainer-progress.json`; the iPhone app reads the same format.
 - Changes must be 100% backward compatible: add fields only, migrate idempotently, older copies must still read the saved format. Never ask the user to clear site data or reinstall unless progress is synced or exported first.
@@ -35,6 +35,7 @@ Personal Hebrew vocabulary trainer. Three engines share one set of learning rule
 - Settings shows the git commit hash and build timestamp (`BUILD`, stamped by `scripts/build_web.py`).
 
 ## UI rules
+- Learning loop: Sort (cards or 24-word grid) → Preview (no answers, marks words previewed) → Recall (5–8 word untimed rounds; misses come back 2 questions later). Lessons only take new words already previewed.
 - Mobile-first for the iOS Safari Home Screen PWA (standalone): respect `env(safe-area-inset-*)`, keep primary controls in the bottom thumb zone, 44px minimum targets, no hover-only actions.
 - Hebrew is RTL with the `.he` class (`direction:rtl; unicode-bidi:isolate`, font `var(--he)`, Frank Ruhl Libre with system fallback). Nikud (vowel marks) is toggleable and must not shift layout (reserve line height).
 - Light and dark mode both must work. Respect `prefers-reduced-motion`.

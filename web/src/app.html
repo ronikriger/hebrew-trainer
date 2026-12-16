@@ -447,6 +447,52 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 .cele{justify-content:center}
 .cele .big{font:700 clamp(34px,9vw,46px)/1.1 var(--ui)}
 .cele .gbar{width:80%;margin-top:6px}
+/* Vowels (nikud) on or off never move anything: the line height is fixed, so the marks fit either way. */
+.nikbox{line-height:1.5!important}
+/* Preview: one new word at a time, no answers */
+.pvv{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.pvtools{display:flex;align-items:center;gap:8px}
+.tog .he{font-size:21px;line-height:1;font-weight:700}
+.pvcard{border-radius:30px;color:#fff;background:linear-gradient(165deg,#10304f 0%,#34507c 55%,#5e6189 100%);box-shadow:0 22px 44px -22px rgba(10,42,58,.7);padding:26px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:min(56vh,420px)}
+.pvcard.in-r{animation:pvr .22s ease-out}.pvcard.in-l{animation:pvl .22s ease-out}
+@keyframes pvr{from{opacity:0;transform:translateX(26px)}}@keyframes pvl{from{opacity:0;transform:translateX(-26px)}}
+.pvcard .srank{font-size:13px;opacity:.85;font-weight:500}
+.pvword{font:700 clamp(54px,15vw,84px)/1.5 var(--he);overflow-wrap:anywhere;margin:4px 0 0}
+.pvtr{font-size:18px;opacity:.85;font-style:italic}
+.pven{font-size:24px;font-weight:700;line-height:1.25}
+.pvex{margin-top:8px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;gap:4px;max-width:100%}
+.pvex .he{font-size:20px;line-height:1.6}
+.pvex .small{opacity:.85}
+.pvdots{display:flex;justify-content:center;gap:6px}
+.pvdots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s}
+.pvdots i.seen{background:var(--mute)}.pvdots i.on{background:var(--btn);width:20px}
+.pvnav{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;position:sticky;bottom:0;padding-top:6px;background:linear-gradient(transparent,var(--bg) 14px)}
+.pvnav .btn{min-height:58px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pvnav .btn svg{width:22px;height:22px}
+/* Today: secondary cards folded away */
+.fold{border-radius:20px;background:var(--card)}
+.fold>summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:52px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold>.foldin{display:grid;gap:16px;padding:0 14px 16px}
+.hero .more{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:-8px}
+.hero .more .link{color:#fff;opacity:.85;font-size:14px}
+/* Larger sort grid: 24 words a page, compact and even rows (vowel marks still fit: the line height is fixed) */
+.sgrid{gap:6px;grid-auto-rows:1fr}
+.sgrid .gtile{min-height:52px;padding:6px 4px 4px;gap:0;border-radius:14px}
+.sgrid .gtile .he.nikbox{font-size:22px;line-height:1.3!important}
+.sgrid .gtile.long .he.nikbox{font-size:16px}
+.sgrid .gtile small{font-size:10px;line-height:1.2}
+@media(max-width:700px){
+ /* The one main action sits in the thumb zone, just above the tab bar. */
+ #v-today .dock{position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:6;width:auto;min-height:56px;font-size:17px;box-shadow:0 14px 30px -10px rgba(0,0,0,.6)}
+ body[data-view=today] .app{padding-bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+ body[data-view=today] #toast{bottom:calc(142px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:350px){.sgrid .gtile .he.nikbox{font-size:19px}.sgrid .gtile.long .he.nikbox{font-size:14px}}
+@media(max-height:620px){.sortv{gap:10px}.sortv .shead small{display:none}}
+@media(prefers-reduced-motion:reduce){.pvcard,.pvdots i{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -589,7 +635,7 @@ const ICONS={
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
  share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H5v11h14V10h-2"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
- down:'<path d="M6 9l6 6 6-6"/>',cards:'<rect x="6" y="3" width="12" height="18" rx="2.5"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',prev:'<path d="M15 6l-6 6 6 6"/>',next:'<path d="M9 6l6 6-6 6"/>',cards:'<rect x="6" y="3" width="12" height="18" rx="2.5"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
  tap:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4L4 15.5a1.6 1.6 0 0 1 2.4-2.1L9 16"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'
 };
 const ic=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -1181,6 +1227,14 @@ function newPlan(){
   v.young=young;NP={key,v};return v;
 }
 const newLeft=()=>newPlan().n;
+// The new words for today: as many as today's plan allows, in learning order.
+const todayNew=()=>newWords().slice(0,Math.max(0,newLeft()));
+// Words you've seen in Preview. Kept on this device only (hebtrainer.v2.pv), outside your synced progress:
+// losing it only means a word is shown in Preview again. Entries go once the word is no longer new.
+const PVK=LK+'.pv';
+let PV=(()=>{try{const o=JSON.parse(localStorage.getItem(PVK));return o&&typeof o==='object'?o:{}}catch(e){return{}}})();
+const pvSeen=w=>!!(w&&PV[w.id]);
+function pvMark(w){if(!w||PV[w.id])return;PV[w.id]=now();try{for(const id of Object.keys(PV)){const x=byId(id);if(!x||x.c.ph!=='new')delete PV[id]}localStorage.setItem(PVK,JSON.stringify(PV))}catch(e){}}
 const packIndex=w=>{if(w.own)return -1;const i=PACKS.findIndex(p=>p.id===w.pack);return i*1000+(+w.id.split('.')[1]||0)};
 // New words: yours first, then the 4,000 in frequency order, with one situation phrase mixed in after every 4.
 function newWords(){
@@ -1214,11 +1268,12 @@ const family=w=>w.root?(families().get(w.root)||[]).filter(x=>x!==w&&!x.alias):[
 const famKnown=w=>family(w).filter(x=>x.m.knew||isM(x)||x.k.m.ph==='review').sort((a,b)=>(a.rank||1e6)-(b.rank||1e6));
 const inSit=(w,sid)=>{const s=SITS.find(x=>x.id===sid);return s?w.tags.some(t=>s.tags.includes(t)):true};
 function plan(mode,arg){
-  const t=now(),ids=[],max=mode==='all'?400:24;
+  const t=now(),ids=[],max=mode==='all'?400:mode==='recall'?8:24;
   const push=ws=>{for(const w of ws)if(!ids.includes(w.id)&&ids.length<max)ids.push(w.id)};
   if(mode==='standard'||mode==='all'){
     push(dueWords(t));
-    push(newWords().slice(0,mode==='all'?newLeft():Math.min(newLeft(),8)));
+    // New words join lessons once you've previewed them (Preview: no answers, nothing to lose).
+    push(todayNew().filter(pvSeen).slice(0,mode==='all'?Infinity:8));
     // Too few to make a round: add the words closest to being forgotten, never ones already answered today
     // (a second go on the same day does nothing for next week's memory). Extra practice is its own button.
     if(ids.length<6){const sod=startOfDay(t);push(weakest(t).filter(w=>!CORE.answeredToday(w.k,sod)).slice(0,6-ids.length))}
@@ -1228,6 +1283,12 @@ function plan(mode,arg){
     push(newWords().filter(f).slice(0,Math.min(newLeft(),4)));
     push(weakest(t).filter(f));
     if(ids.length<6){push(dueWords(t));push(weakest(t))}
+  }else if(mode==='recall'){
+    // 5 to 8 words: what's due, with up to 5 previewed new words mixed in. A miss comes back 2 questions later.
+    const fresh=todayNew().filter(pvSeen).slice(0,5),due=dueWords(t).slice(0,8-fresh.length),mix=[];
+    for(let i=0;i<Math.max(due.length,fresh.length);i++){if(due[i])mix.push(due[i]);if(fresh[i])mix.push(fresh[i])}
+    push(mix);
+    if(ids.length<5){const sod=startOfDay(t);push(weakest(t).filter(w=>!CORE.answeredToday(w.k,sod)).slice(0,5-ids.length))}
   }else if(mode==='extra'){push(weakest(t))}
   else if(mode==='words'||mode==='sentences'){push(arg.map(byId).filter(w=>w&&!w.hidden))}
   return ids;
@@ -1235,7 +1296,7 @@ function plan(mode,arg){
 function spotlight(exclude){
   const t=now();
   const d=dueWords(t).find(w=>w.id!==exclude);if(d)return d;
-  if(newLeft()>0){const n=newWords().find(w=>w.id!==exclude);if(n)return n}
+  if(newLeft()>0){const n=todayNew().find(w=>w.id!==exclude&&pvSeen(w));if(n)return n}
   return weakest(t,false).find(w=>w.id!==exclude)||active().find(w=>w.id!==exclude);
 }
 
@@ -1644,7 +1705,7 @@ const MODES={standard:'30 seconds',all:'Everything waiting',extra:'Extra practic
 function openSession(mode,arg){
   const ids=plan(mode,arg);
   SS={mode,arg,queue:ids,results:[],cur:null,phase:'ask',met:new Set(),comeback:[],asked:0,last:{},end:now()+S.secs*1000,timeUp:false,
-      timed:mode!=='all'&&mode!=='sentences'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now()))),combo:0};
+      timed:mode!=='all'&&mode!=='sentences'&&mode!=='recall'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now()))),combo:0};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
   $('#score').setAttribute('aria-label','Right answers');paintCombo();
   if(!ids.length){paintEmpty();return}
@@ -1681,7 +1742,7 @@ function nextQ(){
   while(!q&&s.queue.length){
     const id=s.queue.shift(),w=byId(id);if(!w||w.hidden)continue;
     if(w.k.m.ph==='new'){
-      if(s.met.has(id))ask(w,'recognize','m');
+      if(s.met.has(id)||pvSeen(w)){s.met.add(id);ask(w,'recognize','m')}
       // Meeting a word whose family you know: first a guess at its meaning from the root.
       else{s.met.add(id);s.queue.unshift(id);ask(w,famKnown(w).length?'guess':'meet','m')}
     }else ask(w,s.mode==='sentences'&&needsUse(w)?'sentence':null);
@@ -1861,12 +1922,65 @@ function paintEmpty(){
 function keepGoing(){
   SS.combo=0;paintCombo();
   const s=SS,recent=new Set(s.results.slice(-6).map(r=>r.w.id));
-  let more=plan(s.mode==='extra'?'extra':'standard').filter(id=>!recent.has(id));
+  let more=plan(s.mode==='extra'?'extra':s.mode==='recall'?'recall':'standard').filter(id=>!recent.has(id));
   if(!more.length)more=plan('extra').filter(id=>!recent.has(id));
   s.queue=more;s.timeUp=false;s.end=now()+S.secs*1000;
   if(!s.queue.length&&!s.comeback.length){paintEmpty();return}
   nextQ();
 }
+/* ---------- preview: meet today's new words, with nothing to answer and nothing to lose ---------- */
+// Seeing a word here changes nothing in your progress: it only marks it as previewed on this device, so lessons
+// and recall rounds can ask it. Swipe, tap or use the arrow keys; N turns the vowels on and off, S says the word.
+function openPreview(){
+  const list=todayNew().filter(w=>!pvSeen(w)).slice(0,10).map(w=>w.id);
+  SS={mode:'preview',list,i:0,dir:1,phase:list.length?'ask':'sum',timed:false,results:[],comeback:[],queue:[],met:new Set(),combo:0};
+  ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
+  tick();paintCombo();paintPv();
+}
+function paintPv(){
+  const s=SS;if(!s)return;
+  if(s.phase==='sum'||s.i>=s.list.length){pvDone();return}
+  const w=byId(s.list[s.i]);if(!w){s.list.splice(s.i,1);paintPv();return}
+  pvMark(w);
+  $('#score').textContent=`${s.i+1} / ${s.list.length}`;$('#score').setAttribute('aria-label',`Word ${s.i+1} of ${s.list.length}`);
+  const ex=examples(w,1)[0],nik=UI.nik!==false,last=s.i+1>=s.list.length;
+  ovb.innerHTML=`<div class="pvv">
+  <div class="pvtools"><span class="mute small grow">New words · nothing to answer</span>
+   <button class="tog" data-a="nik" aria-pressed="${nik}" aria-label="Vowels (nikud)" title="Vowels (nikud) · N"><span class="he" aria-hidden="true">אָ</span></button>
+   ${heVoice?`<button class="tog" data-a="pvsay" aria-label="Say it" title="Say it · S">${ic('spk')}</button>`:''}</div>
+  <div class="pvcard ${s.dir>0?'in-r':s.dir<0?'in-l':''}" id="pvcard">
+   <div class="srank">${w.rank?'#'+w.rank.toLocaleString()+' most common':w.own?'From your practice':'New word'}${w.pos&&POSN[w.pos]?' · '+POSN[w.pos]:''}</div>
+   <div class="pvword he nikbox" lang="he">${esc(nikHe(w))}</div>
+   ${w.tr?`<div class="pvtr">${esc(w.tr)}</div>`:''}
+   <div class="pven">${esc(w.en)}</div>
+   ${ex?`<div class="pvex"><div class="he" lang="he">${esc(ex[0])}</div>${ex[1]?`<div class="small">${esc(ex[1])}</div>`:''}</div>`:''}
+  </div>
+  <div class="pvdots" aria-hidden="true">${s.list.map((_,j)=>`<i class="${j===s.i?'on':j<s.i?'seen':''}"></i>`).join('')}</div>
+  <div class="pvnav"><button class="btn ghost" data-a="pvback" ${s.i?'':'disabled'} aria-label="Previous word">${ic('prev')}</button><button class="btn" data-a="pvnext">${last?'Done':'Next'} ${ic('next')}</button></div>
+ </div>`;
+  const c=$('#pvcard');let x0=null,y0=0;
+  c.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
+  c.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.2)pvAct(dx<0?'pvnext':'pvback')});
+  c.addEventListener('pointercancel',()=>{x0=null});
+  if(UI.say&&s.dir)speak(unv(w));
+}
+function pvDone(){
+  const s=SS;s.phase='sum';
+  const seen=s.list.length,ready=Math.min(8,todayNew().filter(pvSeen).length+dueWords().length);
+  $('#score').textContent='';
+  ovb.innerHTML=`<div class="sum pop" style="text-align:center"><h2>${seen?`You've met ${seen} new ${seen===1?'word':'words'}`:'Nothing new to preview'}</h2>
+  <p class="mute">${seen?'Nothing was scored. A short recall round now makes them stick: a word you get right moves on, and a missed one comes back two questions later.':'Today\'s new words are all previewed.'}</p>
+  <div style="display:grid;gap:10px">${ready?`<button class="btn wide" data-a="pvrecall">${ic('play')} Recall ${ready} words now</button>`:''}<button class="btn ghost wide" data-a="close">Later</button></div></div>`;
+}
+function pvAct(a){
+  const s=SS;if(!s)return;
+  if(a==='pvnext'){if(s.phase==='sum')return;s.dir=1;s.i++;paintPv()}
+  else if(a==='pvback'){if(s.phase!=='sum'&&s.i>0){s.dir=-1;s.i--;paintPv()}}
+  else if(a==='nik'){UI.nik=UI.nik===false;saveUI();s.dir=0;paintPv()}
+  else if(a==='pvsay'){const w=byId(s.list[s.i]);if(w)speak(unv(w))}
+  else if(a==='pvrecall'){closeSession();openSession('recall')}
+}
+
 /* ---------- sort the 4,000: mark the words you already know ---------- */
 // How likely "I know it" gets a quick check before it counts. Harder words get checked more:
 // rarer ones, longer ones, verbs and adjectives, and words with several meanings. It also learns
@@ -1913,6 +2027,8 @@ const bandLegend=`<div class="blegend"><span><i style="background:var(--s1)"></i
 // This device's own choices for sorting: cards or a grid, and saying each word out loud.
 const UIK=LK+'.ui';
 let UI=(()=>{try{return JSON.parse(localStorage.getItem(UIK))||{}}catch(e){return{}}})();
+// Vowels (nikud) in Preview and sorting: on unless you turned them off on this device (UI.nik).
+const nikHe=w=>UI.nik===false?unv(w):w.he;
 const saveUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}};
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
@@ -1941,7 +2057,7 @@ function paintCombo(){
 /* The sorting session. Cards: one word at a time, swipe right if you know it, left to learn it, tap to test yourself.
    Grid: a page of 12, tap the ones you know, and the rest go to your lessons in one go.
    Either way a known word sometimes gets a quick check first (spotChance above, the same in every version). */
-const PAGE=12;
+const PAGE=24;
 function openSort(band){
   let list=sortable();
   if(band!=null&&band>=0)list=list.filter(w=>bandOf(w)>=band).concat(list.filter(w=>bandOf(w)<band));
@@ -2091,13 +2207,14 @@ function sortAct(a,b){
     case'scheck':sortCheck(d.id);return;
     case'gtile':gridToggle(d.id);return;
     case'gnext':gridNext(false);return;
+    case'nik':UI.nik=UI.nik===false;saveUI();paintSort();return;
     case'gall':gridNext(true);return;
     case'gcheck':gridCheck(d.id);return;
   }
 }
 const POSN={noun:'noun',verb:'verb',adj:'adjective',adv:'adverb',prep:'preposition',intj:'interjection',num:'number',pron:'pronoun',conj:'conjunction',det:'determiner',particle:'particle',phrase:'phrase',prep_phrase:'phrase'};
 function sortCardInner(w,check,act,label){
-  let h=`<div class="srank">#${w.rank.toLocaleString()} most common${w.pos&&POSN[w.pos]?' · '+POSN[w.pos]:''}</div><div class="sword">${esc(w.he)}</div>`;
+  let h=`<div class="srank">#${w.rank.toLocaleString()} most common${w.pos&&POSN[w.pos]?' · '+POSN[w.pos]:''}</div><div class="sword nikbox">${esc(nikHe(w))}</div>`;
   if(!check)return h+`<button class="shint" data-a="stest">${ic('tap')}Not sure? Tap to test yourself</button>`;
   const done=!!check.ans;
   h+=`<div class="sq">${label}</div><div class="sopts">${check.opts.map((o,i)=>{const st=done?(o.id===w.id?'ok':o.id===check.ans?'no':'dim'):'';return`<button class="sopt ${st}" data-a="${act}" data-id="${esc(o.id)}" ${done?'disabled':''}><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`}).join('')}</div>`;
@@ -2122,6 +2239,7 @@ function paintSort(){
   if(!fw){sortDone();return}
   const b=bandOf(fw),bx=bs[b]||{total:1,left:0},asking=!!(s.checks||(s.cur&&s.cur.check)),allLeft=bs.reduce((a,x)=>a+x.left,0);
   let h=`<div class="sortv"><div class="shead"><div class="row"><button class="bandbtn grow" data-a="smap" ${asking?'disabled':''} aria-label="Words ${bandName(b)}, ${bx.left} left. Jump to another band"><span>Words ${bandName(b)}</span><small>${bx.left} left here · ${allLeft.toLocaleString()} in all ${asking?'':ic('down')}</small></button>`;
+  h+=`<button class="tog" data-a="nik" aria-pressed="${UI.nik!==false}" aria-label="Vowels (nikud)" title="Vowels (nikud) · N"><span class="he" aria-hidden="true">אָ</span></button>`;
   if(heVoice&&!grid)h+=`<button class="tog" data-a="ssay" aria-pressed="${!!UI.say}" aria-label="Say each word out loud">${ic('spk')}</button>`;
   h+=`<div class="seg" role="group" aria-label="How to sort" ${asking?'hidden':''}><button data-a="sview" data-v="cards" aria-pressed="${!grid}">Cards</button><button data-a="sview" data-v="grid" aria-pressed="${grid}">Grid</button></div></div><div class="bbar" role="img" aria-label="${bx.total-bx.left} of ${bx.total} sorted in this band"><i style="width:${(bx.total-bx.left)/Math.max(1,bx.total)*100}%"></i></div></div>`;
   if(s.stopHint&&!asking){const k=s.recent.reduce((a,x)=>a+x,0);h+=`<div class="card" style="display:grid;gap:10px"><b>You knew ${k} of your last ${s.recent.length}</b><span class="mute small">Past here most words are new to you, and your lessons teach them in order anyway. If one comes up that you know, tap “I already know this word”. Sorting more is optional.</span><div class="row" style="flex-wrap:wrap"><button class="btn" data-a="sstop">Stop sorting</button><button class="link" data-a="skeep">Keep going</button></div></div>`}
@@ -2133,8 +2251,8 @@ function paintSort(){
       const pg=s.page,lp=s.lastPage;
       if(lp){const nw=lp.learn.map(byId).filter(Boolean);h+=`<div class="recap pop"><div class="row"><span class="grow small"><b>Last page:</b> ${lp.known.length} known · ${lp.learn.length} to learn</span><button class="link" data-a="sundo">Undo</button></div>${nw.length?`<div class="rrow" aria-label="New words from the last page">${nw.map(w=>`<span class="rchip"><span class="he">${esc(unv(w))}</span><span class="mute">${esc(w.en)}</span></span>`).join('')}</div>`:''}</div>`}
       else h+=`<p class="mute small" style="text-align:center;margin:0">Tap the words you know. The rest go to your lessons.</p>`;
-      h+=`<div class="sgrid">${pg.map(id=>{const w=byId(id),on=s.sel.has(id);return`<button class="gtile ${on?'on':''} ${Array.from(w.he).length>9?'long':''}" data-a="gtile" data-id="${esc(id)}" aria-pressed="${on}"><span class="ck">${ic('check')}</span><span class="he">${esc(w.he)}</span><small>#${w.rank}</small></button>`}).join('')}</div>`;
-      h+=`<div class="gfoot"><button class="btn ghost" data-a="gall">Know all</button><button class="btn" data-a="gnext"><span>Next ${pg.length}</span><small id="gsub">${gridSub()}</small></button></div>`;
+      h+=`<div class="sgrid">${pg.map(id=>{const w=byId(id),on=s.sel.has(id);return`<button class="gtile ${on?'on':''} ${Array.from(w.he).length>9?'long':''}" data-a="gtile" data-id="${esc(id)}" aria-pressed="${on}"><span class="ck">${ic('check')}</span><span class="he nikbox">${esc(nikHe(w))}</span><small>#${w.rank}</small></button>`}).join('')}</div>`;
+      h+=`<div class="gfoot"><button class="btn ghost" data-a="gall">Know all ${pg.length}</button><button class="btn" data-a="gnext"><span>Next ${pg.length}</span><small id="gsub">${gridSub()}</small></button></div>`;
     }
   }else{
     const q=s.cur,w=q.w,c=q.check,l=s.last,lw=l&&byId(l.id);
@@ -2188,6 +2306,7 @@ ov.addEventListener('click',e=>{
   if(a==='missed'){const ids=b.dataset.ids.split(',');closeSession();openSession('words',ids);return}
   if(a==='extra'){closeSession();openSession('extra');return}
   if(a==='toadd'){closeSession();location.hash='add';return}
+  if(s.mode==='preview'){pvAct(a);return}
   if(s.mode==='sort'){sortAct(a,b);return}
   if(!q||s.phase!=='ask')return;
   if(a==='sentdone'){const v=(($('#sentin')||{}).value||'').trim();if(!HEB.test(v)||v.split(/\s+/).length<2){toast('Write a short sentence in Hebrew: at least two words.');return}q.text=v.slice(0,300);q.written=true;paintQ();return}
@@ -2232,8 +2351,20 @@ document.addEventListener('keydown',e=>{
   const s=SS,q=s.cur;
   if(e.target&&e.target.id==='hookin'){if(e.key==='Enter'){e.preventDefault();const b=ov.querySelector('[data-a=hooksave]');if(b)b.click()}return}
   if(e.target&&e.target.id==='sentin')return;
+  if(s.mode==='preview'){
+    // → Space Enter next, ← back, N vowels, S say it; at the end, Enter starts the recall round.
+    const k=e.key;
+    if(k==='Escape'){e.preventDefault();closeSession();return}
+    if(s.phase==='sum'){if(k==='Enter'){e.preventDefault();const b=ov.querySelector('[data-a=pvrecall]');if(b)b.click()}return}
+    if(k==='ArrowRight'||k===' '||k==='Enter'){e.preventDefault();pvAct('pvnext')}
+    else if(k==='ArrowLeft'){e.preventDefault();pvAct('pvback')}
+    else if(k==='n'||k==='N')pvAct('nik');
+    else if(k==='s'||k==='S')pvAct('pvsay');
+    return;
+  }
   if(s.mode==='sort'&&s.phase!=='sum'){
-    // Cards: → know, ← learn, ↓ or T test me. Grid: Enter next page, A know all. Both: 1–4 answer a check, Backspace undo.
+    // Cards: → or K know, ← or J learn, ↓, Space or T test me. Grid: Enter next page, A know all.
+    // Both: 1–4 answer a check, Backspace or Z undo, N vowels (nikud) on/off.
     const k=e.key,act=(a,ds)=>{e.preventDefault();sortAct(a,{dataset:ds||{}})};
     if(s.map){if(k==='Escape')act('smap');return}
     if(k==='Escape'){e.preventDefault();$('#ovx').click();return}
@@ -2241,10 +2372,12 @@ document.addEventListener('keydown',e=>{
     if(k==='Backspace'){act('sundo');return}
     const check=s.checks?s.checks.list[s.checks.i]:q&&q.check;
     if(check){if(/^[1-4]$/.test(k)){const o=check.opts[+k-1];if(o)act(s.checks?'gcheck':'scheck',{id:o.id})}return}
+    if(k==='z'||k==='Z'){act('sundo');return}
+    if(k==='n'||k==='N'){act('nik');return}
     if(UI.sortView==='grid'){if(k==='Enter')act('gnext');else if(k==='a'||k==='A')act('gall');return}
-    if(k==='ArrowRight'||k==='2')act('syes');
-    else if(k==='ArrowLeft'||k==='1')act('sno');
-    else if(k==='ArrowDown'||k==='t'||k==='T')act('stest');
+    if(k==='ArrowRight'||k==='2'||k==='k'||k==='K')act('syes');
+    else if(k==='ArrowLeft'||k==='1'||k==='j'||k==='J')act('sno');
+    else if(k==='ArrowDown'||k===' '||k==='t'||k==='T')act('stest');
     return;
   }
   if(e.key==='Escape'){e.preventDefault();$('#ovx').click();return}
@@ -2287,14 +2420,24 @@ function paintToday(){
   const np=newPlan(),due=dueWords().length,nl=Math.min(np.n,newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet(),gs=goalStats();
   const nextW=minBy(active(),w=>w.c.ph==='new'?Infinity:w.c.due);
   const pct=gs.top?gs.done/gs.top*100:0;
+  // The one main action follows the steps: preview today's new words, then short recall rounds.
+  const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length,dk=sortFirst?'':' dock';
+  const tn=todayNew(),pvN=tn.filter(w=>!pvSeen(w)).length,readyN=due+tn.length-pvN,recN=Math.min(8,readyN);
+  const more=[];
+  if(pvN&&readyN)more.push(`<button class="link" data-a="recall">Recall ${recN} first</button>`);
+  if(readyN)more.push(`<button class="link" data-a="start">${S.secs}-second quiz</button>`);
+  if(readyN>8)more.push(`<button class="link" data-a="all">Do all ${readyN}</button>`);
+  const heroMain=(pvN?`<button class="btn red wide${dk}" data-a="preview">${ic('eye')} Preview ${pvN} new ${pvN===1?'word':'words'}</button>`
+    :readyN?`<button class="btn red wide${dk}" data-a="recall">${ic('play')} Recall · ${recN} ${recN===1?'word':'words'}</button>`
+    :`<button class="btn wide${dk}" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`)
+    +(more.length?`<div class="more">${more.join('')}</div>`:'');
   let h=`<div class="greet"><div><div class="he">${g[0]}</div><div class="mute small">${g[1]} · ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</div></div><span class="streak ${today?'on':''}" aria-label="${st}-day streak">${ic('flame')}${st}</span></div>`;
   h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Sort or add words to get started.'}</div></div></div>
-  ${waiting?`<button class="btn red wide" data-a="start">${ic('play')} Start · ${S.secs} seconds</button>${waiting>6?`<button class="btn wide" style="background:rgba(255,255,255,.16)" data-a="all">Do all ${waiting}, no timer</button>`:''}`:`<button class="btn wide" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`}
+  ${heroMain}
   ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
-  const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
   if(gs.unsorted&&(sortFirst||!hideNudge('sort'))){
     const bs=bandStats(),cb=Math.max(0,bs.findIndex(x=>x.left>0)),started=gs.k||gs.learn;
-    h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Swipe through the list and keep the words you already know: they count as mastered at once, and lessons skip them.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div>${bandMap(bs,cb,null,true)}<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn grow" data-a="sort">${ic('play')} ${started?'Keep sorting':'Start sorting'} · words ${bandName(cb)}</button>${started?'<button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sort">Done sorting</button>':''}</div>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
+    h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Swipe through the list and keep the words you already know: they count as mastered at once, and lessons skip them.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div>${bandMap(bs,cb,null,true)}<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn grow${sortFirst?' dock':''}" data-a="sort">${ic('play')} ${started?'Keep sorting':'Start sorting'} · words ${bandName(cb)}</button>${started?'<button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sort">Done sorting</button>':''}</div>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
   }
   h=fromSafariCard()+h;
   // Fewer new words today, and why: the reviews come first.
@@ -2320,11 +2463,13 @@ function paintToday(){
   }else{
     h+=`<div class="card"><h3 class="t">Use it today</h3><p class="mute" style="margin:6px 0 0">Answer a few quizzes first. Then you get three small missions a day to use your words for real: say one in line, text one to a friend, spot one on a sign.</p></div>`;
   }
-  // Situations
+  // Situations and the forecast: folded, so Today leads with the one thing to do next.
+  h+=`<details class="fold"><summary>${ic('spot')} Practice by place · coming up</summary><div class="foldin">`;
   h+=`<h3 class="t">Where are you?</h3><p class="mute small" style="margin:-10px 0 0">Practise the phrases for the place you're in.</p><div class="sits">${SITS.map(s=>{const n=active().filter(w=>inSit(w,s.id)).length;return`<button class="sit" data-a="sit" data-id="${s.id}" ${n?'':'disabled'}>${ic(s.ic)}<b>${s.t}</b><span class="mute small">${n?n+' words':'Add a pack'}</span></button>`}).join('')}</div>`;
   // Forecast
   const fc=forecast(7),mx=Math.max(1,...fc);
   h+=`<div class="card"><h3 class="t">Coming up <span>next 7 days</span></h3><div class="bars" style="margin-top:12px" role="img" aria-label="Reviews coming up: ${fc.map((n,i)=>(i?'day '+i:'today')+' '+n).join(', ')}">${fc.map((n,i)=>`<div><span>${n}</span><i style="height:${Math.max(3,70*n/mx)}px"></i><span>${i?new Date(now()+i*DAY).toLocaleDateString([], {weekday:'short'}):'Today'}</span></div>`).join('')}</div><p class="mute small" style="margin:8px 0 0">Words come back just before you'd forget them, so most days stay light.</p></div>`;
+  h+=`</div></details>`;
   $('#v-today').innerHTML=h;
 }
 function hideNudge(k){try{return localStorage.getItem(LK+'.hide.'+k)==='1'}catch(e){return false}}
@@ -2353,7 +2498,9 @@ $('#v-today').addEventListener('click',async e=>{
   if(a==='install'){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()}return}
   if(a==='toremind'){setTimeout(()=>{const c=$('#remindcard');if(c)c.scrollIntoView({block:'start'})},60);return}
   if(a==='tosync'){setTimeout(()=>{const c=$('#synccard');if(c)c.scrollIntoView({block:'start'})},60);return}
-  if(a==='start')openSession('standard');
+  if(a==='preview')openPreview();
+  else if(a==='recall')openSession('recall');
+  else if(a==='start')openSession('standard');
   else if(a==='all')openSession('all');
   else if(a==='sort')openSort();
   else if(a==='sentences')openSession('sentences',b.dataset.ids.split(','));
@@ -2944,7 +3091,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={CORE,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={CORE,openPreview,pvAct,pvSeen,todayNew,PV:()=>PV,plan,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }
