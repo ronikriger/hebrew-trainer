@@ -339,6 +339,113 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 .pop{animation:pop .25s ease-out}
+
+/* Touch feedback: everything you can tap gives a little under your finger. */
+.btn,.opt,.chip,.sit,.tl,.kb button,.check,.x,.spk,.gtile,.sround,.bcell,.sopt,.seg button,.tog,.wrow,.wbtn{transition:transform .12s ease,background-color .2s,border-color .2s,opacity .2s}
+.btn:active:not(:disabled),.opt:active:not(:disabled),.chip:active,.sit:active:not(:disabled),.tl:active:not(:disabled),.kb button:active,.check:active,.x:active,.gtile:active,.sround:active,.bcell:active,.sopt:active:not(:disabled),.tog:active,.wbtn:active{transform:scale(.95)}
+.wrow:active{background:var(--card2)}
+/* Quiz: each question slides in, right answers pulse, wrong ones shake, feedback rises from the bottom. */
+@keyframes qin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.qin.enter{animation:qin .24s ease-out}
+@keyframes okpulse{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.opt.ok{animation:okpulse .35s ease-out}.opt.no,.slot.no,.typed.no{animation:shake .4s ease-out}
+@keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+.fb.pop{animation:sheet .28s cubic-bezier(.2,.9,.3,1)}
+.combo{display:inline-flex;align-items:center;gap:2px;font-weight:700;color:var(--led);font-variant-numeric:tabular-nums;min-width:40px;justify-content:flex-end}
+.combo svg{width:18px;height:18px}
+@keyframes bump{40%{transform:scale(1.35)}}
+.combo.bump,.score.bump{animation:bump .3s ease-out}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+
+/* Sorting the 4,000: a deck of cards to swipe, or a page of words to tap. */
+.sortv{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.shead{display:grid;gap:6px}
+.shead .row{gap:8px}
+.bandbtn{border:0;background:none;padding:4px 0;min-height:44px;text-align:start;display:grid;font-weight:700;font-size:18px;color:var(--ink)}
+.bandbtn small{font-weight:500;color:var(--mute);font-size:13px;display:flex;align-items:center;gap:4px}
+.bandbtn small svg{width:14px;height:14px}
+.seg{display:inline-flex;background:var(--card);border-radius:12px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 10px;min-height:38px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.tog{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--mute);display:grid;place-items:center;flex:none}
+.tog[aria-pressed=true]{background:var(--okbg);color:var(--ok)}
+.bbar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+.bbar i{display:block;height:100%;background:var(--sun);border-radius:99px;transition:width .3s}
+.deck{position:relative;height:clamp(220px,calc(100vh - 450px),400px);height:clamp(220px,calc(100dvh - 450px),400px);margin:2px 6px 16px}
+.deck.ask{height:auto;min-height:0}
+.scard{position:absolute;inset:0;border-radius:30px;color:#fff;background:linear-gradient(165deg,#10304f 0%,#34507c 42%,#8f6170 72%,#e39a68 100%);box-shadow:0 22px 44px -22px rgba(10,42,58,.7);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 18px 18px;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.scard.g1{transform:translateY(10px) scale(.95);opacity:.55}
+.scard.g2{transform:translateY(20px) scale(.9);opacity:.28}
+.scard.top{cursor:grab;touch-action:pan-y;--k:0;--l:0;will-change:transform}
+.deck.ask .scard.top{position:relative;inset:auto;cursor:default;min-height:290px}
+.scard.top.enter{animation:cardin .24s ease-out}
+@keyframes cardin{from{transform:translateY(10px) scale(.95);opacity:.6}to{transform:none;opacity:1}}
+.scard .srank{font-size:13px;opacity:.85;font-weight:500}
+.scard .sword{font:700 clamp(50px,14vw,76px)/1.12 var(--he);direction:rtl;margin:auto 0;overflow-wrap:anywhere}
+.scard.ask .sword{font-size:clamp(40px,11vw,56px);margin:8px 0 0}
+.scard .shint{font-size:14px;color:#fff;opacity:.8;display:flex;gap:6px;align-items:center;border:0;background:none;min-height:40px;padding:4px 10px}
+.scard .shint svg{width:16px;height:16px}
+.scard .sq{font-weight:600;opacity:.92}
+.stamp{position:absolute;top:58px;padding:4px 12px;border:3px solid;border-radius:12px;font-weight:700;font-size:21px;pointer-events:none;background:rgba(8,22,29,.25)}
+.stamp.know{left:20px;color:#a6ecff;transform:rotate(-12deg);opacity:var(--k)}
+.stamp.learn{right:20px;color:#ffd0a6;transform:rotate(12deg);opacity:var(--l)}
+.sopts{display:grid;gap:8px;width:100%;margin-top:auto}
+.sopt{border:2px solid transparent;border-radius:14px;padding:10px 12px;min-height:52px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:16px;text-align:start;display:flex;gap:10px;align-items:center}
+.sopt .n{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:12px;flex:none}
+.sopt.ok{background:rgba(108,201,230,.5);border-color:#a6ecff;animation:okpulse .35s ease-out}
+.sopt.no{background:rgba(255,90,60,.5);border-color:#ffb3a3;animation:shake .4s ease-out}
+.sopt.dim{opacity:.4}
+.sbtns{display:flex;justify-content:center;align-items:flex-start;gap:26px}
+.sb{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.sround{border:0;border-radius:50%;display:grid;place-items:center;width:68px;height:68px;background:var(--card);box-shadow:0 8px 18px -10px rgba(0,0,0,.45)}
+.sround svg{width:34px;height:34px;stroke-width:2.6}
+.sround.learn{color:light-dark(#b85f22,#f0a96d)}
+.sround.know{color:var(--ok)}
+.sround.undo{width:48px;height:48px;margin-top:10px;color:var(--mute)}
+.sround.undo svg{width:22px;height:22px;stroke-width:2.2}
+.sround:disabled{opacity:.35}
+.sstats{display:flex;justify-content:center;gap:6px 16px;font-size:14px;color:var(--mute);flex-wrap:wrap;text-align:center}
+.sstats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.slast{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:6px 6px 6px 12px;min-height:56px}
+.slast.intro{background:none;padding:0 4px;justify-content:center;text-align:center;color:var(--mute);font-size:14px}
+.slast .grow{line-height:1.3}
+.slast>svg{flex:none}.slast.k>svg{color:var(--ok)}.slast.l>svg{color:light-dark(#b85f22,#f0a96d)}
+.slast .he{font-size:20px;font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:560px){.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gtile{position:relative;border:2px solid transparent;border-radius:16px;background:var(--card);min-height:76px;padding:12px 6px 8px;display:grid;place-items:center;align-content:center;gap:2px}
+.gtile .he{font-size:25px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.gtile.long .he{font-size:19px}
+.gtile small{font-size:11px;color:var(--mute)}
+.gtile.on{background:var(--okbg);border-color:var(--ok)}
+.gtile .ck{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;opacity:0;transform:scale(.4);transition:.15s}
+.gtile.on .ck{opacity:1;transform:none}
+.gtile .ck svg{width:13px;height:13px;stroke-width:3}
+.gfoot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;position:sticky;bottom:0;z-index:2;padding:8px 0 4px;background:linear-gradient(transparent,var(--bg) 14px)}
+.gfoot .btn{display:grid;align-content:center;line-height:1.2}
+.gfoot .btn small{font-weight:500;opacity:.85;font-size:12px}
+.recap{background:var(--card);border-radius:16px;padding:6px 6px 10px 12px;display:grid;gap:4px}
+.recap .rrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.rchip{flex:none;background:var(--card2);border-radius:99px;padding:4px 12px;font-size:13px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rchip .he{font-size:17px;font-weight:700;margin-right:6px}
+.bmap{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+@media(min-width:700px){.bmap{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.bcell{position:relative;aspect-ratio:5/4;border-radius:8px;background:var(--h0);border:0;padding:0;overflow:hidden;display:block;box-shadow:inset 0 0 0 1.5px var(--s1);color:var(--ink)}
+.bcell.full{box-shadow:none}
+.bcell.cur{box-shadow:inset 0 0 0 3px var(--sun)}
+.bcell i{position:absolute;left:0;right:0;bottom:0;background:var(--s1)}
+.bcell span{position:relative;font-size:11px;font-weight:600;display:grid;place-items:center;height:100%;opacity:.75;font-variant-numeric:tabular-nums}
+.bmap.mini{grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
+.bmap.mini .bcell{aspect-ratio:auto;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--s1)}
+.bmap.mini .bcell.full{box-shadow:none}.bmap.mini .bcell.cur{box-shadow:inset 0 0 0 2px var(--sun)}
+.bmap.mini .bcell span{display:none}
+.blegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.blegend span{display:inline-flex;gap:6px;align-items:center}
+.blegend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cele{justify-content:center}
+.cele .big{font:700 clamp(34px,9vw,46px)/1.1 var(--ui)}
+.cele .gbar{width:80%;margin-top:6px}
 </style>
 </head>
 <body>
@@ -430,6 +537,7 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
   <div class="ovtop">
     <button class="x" id="ovx" aria-label="End session"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="timer" id="timer"><div class="tr"><i id="tbar"></i></div><b id="tsec"></b></div>
+    <div class="combo" id="combo" hidden></div>
     <div class="score" id="score" aria-label="Right answers"></div>
   </div>
   <div class="ovbody" id="ovbody"></div>
@@ -873,7 +981,9 @@ const ICONS={
  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
  share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H5v11h14V10h-2"/>',
- edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',cards:'<rect x="6" y="3" width="12" height="18" rx="2.5"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ tap:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4L4 15.5a1.6 1.6 0 0 1 2.4-2.1L9 16"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'
 };
 const ic=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
 
@@ -1927,14 +2037,15 @@ const MODES={standard:'30 seconds',all:'Everything waiting',extra:'Extra practic
 function openSession(mode,arg){
   const ids=plan(mode,arg);
   SS={mode,arg,queue:ids,results:[],cur:null,phase:'ask',met:new Set(),comeback:[],asked:0,last:{},end:now()+S.secs*1000,timeUp:false,
-      timed:mode!=='all'&&mode!=='sentences'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now())))};
+      timed:mode!=='all'&&mode!=='sentences'&&!(mode==='words'&&ids.length<=3),r:rng(seedOf(String(now()))),combo:0};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
+  $('#score').setAttribute('aria-label','Right answers');paintCombo();
   if(!ids.length){paintEmpty();return}
   nextQ();tick();
 }
 function closeSession(){
   stopRec();ov.hidden=true;document.body.classList.remove('quiz');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}
-  clearInterval(SS&&SS.tick);clearTimeout(SS&&SS.auto);SS=null;fbw.innerHTML='';render();paintWidget();paintNotif();flushLocal();syncNow('session');
+  clearInterval(SS&&SS.tick);clearTimeout(SS&&SS.auto);SS=null;fbw.innerHTML='';paintCombo();render();paintWidget();paintNotif();flushLocal();syncNow('session');
 }
 function tick(){
   clearInterval(SS.tick);
@@ -2013,8 +2124,11 @@ function listenFor(q){
 const spkBtn=(t,label='Say it')=>heVoice?`<button class="spk" data-a="say" data-t="${esc(t)}" aria-label="${label}">${ic('spk')}</button>`:'';
 function paintQ(){
   const s=SS,q=s.cur,w=q.w,done=s.phase==='fb';
-  $('#score').textContent=s.results.filter(r=>r.ok).length;
-  let h=`<div class="qin"><div class="qk">${QTITLE[q.kind]}</div>`;
+  const sc=$('#score'),right=String(s.results.filter(r=>r.ok).length);
+  if(sc.textContent!==right){sc.textContent=right;if(right!=='0'&&!reduced()){sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump')}}
+  // A new question slides in; repainting the same one (a typed letter, a placed tile) stays still.
+  const fresh=ovb._q!==q;ovb._q=q;
+  let h=`<div class="qin ${fresh?'enter':''}"><div class="qk">${QTITLE[q.kind]}</div>`;
   if(q.kind==='guess'){
     const fam=q.fam.map(x=>`<span class="he">${esc(unv(x))}</span> ${esc(x.en)}`).join(' · ');
     h+=`<div class="prompt-he">${esc(w.he)}</div><div style="text-align:center">${spkBtn(unv(w))}</div><div class="famhint">${ic('bulb')}<div><b>Same root as words you know</b> <span class="he">${esc(rootLetters(w.root))}</span><div class="small">${fam}</div></div></div><p class="mute small" style="text-align:center;margin:0">Guessing first helps it stick, even when the guess is wrong.</p>`;
@@ -2090,7 +2204,10 @@ function answer(a){
   // Right today, and ready for a sentence of your own: ask for one a couple of questions later.
   else if(ok&&KC[q.kind]&&(s.sentN||0)<2&&wantsSentence(q.w)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2,sent:true});
   s.results.push({w:q.w,ok,g,due:q.w.c.due,mastered:info.mastered,wasNew:info.wasNew});
+  s.combo=ok&&!slip?(s.combo||0)+1:0;s.best=Math.max(s.best||0,s.combo);paintCombo();
+  buzz(ok?12:[30,40,30]);if(info.mastered)confetti();
   s.phase='fb';paintQ();paintFb(ok,g,info);
+  if(!ok&&q.kind==='type'){const t=ovb.querySelector('.typed');if(t)t.classList.add('no')}
   if(ok){clearTimeout(s.auto);s.auto=setTimeout(()=>{if(SS===s&&s.phase==='fb'&&s.cur===q)nextQ()},info.mastered?2400:1100)}
   else speak(unv(q.w));
 }
@@ -2111,13 +2228,14 @@ function paintFb(ok,g,info){
   fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${spell}${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
 }
 function summary(){
-  const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);
+  const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);$('#combo').hidden=true;
   const res=s.results,ok=res.filter(r=>r.ok).length,rate=res.length?ok/res.length:0;
   const title=!res.length?'See you soon':rate>=.9?'<span class="he">מְעוּלֶּה!</span> Excellent':rate>=.7?'<span class="he">יָפֶה מְאוֹד!</span> Very good':rate>=.4?'Good work':'Tough round. They’ll come back';
   const last=new Map();for(const r of res)last.set(r.w.id,r);
   const missed=[...new Set(res.filter(r=>!r.ok).map(r=>r.w.id))];
   const tomorrow=forecast(2)[1];
-  ovb.innerHTML=`<div class="sum"><h2>${title}</h2>${res.length?`<p class="mute" style="text-align:center;margin:-8px 0 0">${ok} of ${res.length} right</p>`:''}
+  if((res.length>=5&&rate>=.9)||res.some(r=>r.mastered))confetti(120);
+  ovb.innerHTML=`<div class="sum pop"><h2>${title}</h2>${res.length?`<p class="mute" style="text-align:center;margin:-8px 0 0">${ok} of ${res.length} right${s.best>=3?` · best run ${s.best} in a row`:''}</p>`:''}
   <div class="tiles"><div class="tile">${ic('flame')}<b>${streak()}</b><span>day streak</span></div><div class="tile"><b>${res.filter(r=>r.wasNew).length}</b><span>new words</span></div><div class="tile"><b>${res.filter(r=>r.mastered).length}</b><span>mastered now</span></div></div>
   ${last.size?`<div class="list">${[...last.values()].map(r=>`<div class="res">${ic(r.ok?'check':'x')}<div><div style="font-weight:500">${esc(r.w.en)}</div><div class="mute small">${esc(mline(r.w))} · back ${esc(rel(r.due))}</div></div><span class="he">${esc(r.w.he)}</span></div>`).join('')}</div>`:''}
   <p class="mute small" style="text-align:center;margin:0">Mastered so far: ${goalStats().done.toLocaleString()}. Tomorrow: about ${tomorrow} words to review.</p>
@@ -2134,6 +2252,7 @@ function paintEmpty(){
   ${active().some(w=>w.c.ph!=='new')&&SS.mode!=='extra'?'<button class="btn wide" data-a="extra">Extra practice: weakest words</button>':''}<button class="btn ghost wide" data-a="toadd">Add words</button><button class="link" data-a="close">Close</button></div>`;
 }
 function keepGoing(){
+  SS.combo=0;paintCombo();
   const s=SS,recent=new Set(s.results.slice(-6).map(r=>r.w.id));
   let more=plan(s.mode==='extra'?'extra':'standard').filter(id=>!recent.has(id));
   if(!more.length)more=plan('extra').filter(id=>!recent.has(id));
@@ -2158,57 +2277,296 @@ function spotChance(d,checks,misses){
 }
 // Quick checks so far, from every word you sorted (so it carries over between sessions and devices).
 function spotRecord(){let n=0,miss=0;for(const w of W)if(w.m.q!==undefined){n++;if(!w.m.q)miss++}return{n,miss}}
-const sortable=()=>W.filter(w=>w.rank&&!w.alias&&!w.hidden&&w.c.ph==='new'&&!w.m.s).sort((a,b)=>a.rank-b.rank);
-function openSort(){
-  SS={mode:'sort',queue:sortable().map(w=>w.id),results:[],cur:null,phase:'ask',timed:false,hist:[],last:null,spot:{n:0,ok:0},past:spotRecord(),
-      r:rng(seedOf(String(now()))),met:new Set(),comeback:[],asked:0};
+const canSort=w=>!!w&&w.rank>0&&!w.alias&&!w.hidden&&w.c.ph==='new'&&!w.m.s;
+const sortable=()=>W.filter(canSort).sort((a,b)=>a.rank-b.rank);
+// The list in bands of 100, most common first: how far sorting has got, and where you know words.
+const BAND=100;
+const bandOf=w=>Math.floor((w.rank-1)/BAND);
+const bandName=b=>`${(b*BAND+1).toLocaleString()}–${((b+1)*BAND).toLocaleString()}`;
+function bandStats(){
+  const out=[];
+  for(const w of W){
+    if(!w.rank||w.alias)continue;
+    const b=bandOf(w),x=out[b]||(out[b]={b,total:0,knew:0,done:0,left:0});
+    const st=mstate(w);x.total++;if(st==='knew')x.knew++;if(st==='knew'||st==='mastered')x.done++;if(canSort(w))x.left++;
+  }
+  for(let i=0;i<out.length;i++)if(!out[i])out[i]={b:i,total:0,knew:0,done:0,left:0};
+  return out;
+}
+const bandLeft=b=>{let n=0;for(const w of W)if(w.rank&&bandOf(w)===b&&canSort(w))n++;return n};
+// act: the action a tap on a band runs (none: a picture only); mini: one thin strip.
+function bandMap(bs,cur,act,mini){
+  const tag=act?'button':'span';
+  return`<div class="bmap ${mini?'mini':''}" ${act?'':'role="img"'} aria-label="${act?'Bands of 100 words':`${bs.filter(x=>!x.left).length} of ${bs.length} bands of 100 words sorted`}">${bs.map(x=>{
+    const p=x.total?Math.round(x.done/x.total*100):0,lab=`Words ${bandName(x.b)}: ${x.done} known or mastered${x.left?', '+x.left+' to sort':', all sorted'}`;
+    return`<${tag} class="bcell ${x.left?'':'full'} ${x.b===cur?'cur':''}" ${act?`data-a="${act}" data-b="${x.b}" aria-label="${lab}"`:''} title="${lab}"><i style="height:${p}%"></i><span>${x.b*BAND+1}</span></${tag}>`}).join('')}</div>`;
+}
+const bandLegend=`<div class="blegend"><span><i style="background:var(--s1)"></i>Known or mastered</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--s1)"></i>Words left to sort</span></div>`;
+
+// This device's own choices for sorting: cards or a grid, and saying each word out loud.
+const UIK=LK+'.ui';
+let UI=(()=>{try{return JSON.parse(localStorage.getItem(UIK))||{}}catch(e){return{}}})();
+const saveUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}};
+const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+function confetti(n=90){
+  if(reduced())return;
+  const c=document.createElement('canvas');c.className='confetti';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+  const dpr=Math.min(2,devicePixelRatio||1),vw=innerWidth,vh=innerHeight;c.width=vw*dpr;c.height=vh*dpr;
+  const x=c.getContext('2d');if(!x){c.remove();return}x.scale(dpr,dpr);
+  const cols=['#f0a96d','#ff5a3c','#6cc9e6','#2f7ea0','#ffffff','#b56b62'];
+  const ps=Array.from({length:n},()=>({x:vw/2+(Math.random()-.5)*90,y:vh*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*14-5,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.35,s:6+Math.random()*6,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now(),T=1900;
+  const step=t=>{const e=t-t0;x.clearRect(0,0,vw,vh);x.globalAlpha=Math.max(0,1-e/T);
+    for(const p of ps){p.vy+=.38;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
+    if(e<T)requestAnimationFrame(step);else c.remove()};
+  requestAnimationFrame(step);
+}
+// A run of right answers (or known words when sorting) shows in the top bar from 3 on.
+function paintCombo(){
+  const c=$('#combo');if(!c)return;
+  const n=SS&&!(SS.mode==='sort'&&UI.sortView==='grid')?SS.combo||0:0;
+  if(n<3){c.hidden=true;c.innerHTML='';return}
+  c.hidden=false;c.innerHTML=ic('flame')+n;c.setAttribute('aria-label',n+' in a row');
+  if(!reduced()){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
+}
+
+/* The sorting session. Cards: one word at a time, swipe right if you know it, left to learn it, tap to test yourself.
+   Grid: a page of 12, tap the ones you know, and the rest go to your lessons in one go.
+   Either way a known word sometimes gets a quick check first (spotChance above, the same in every version). */
+const PAGE=12;
+function openSort(band){
+  let list=sortable();
+  if(band!=null&&band>=0)list=list.filter(w=>bandOf(w)>=band).concat(list.filter(w=>bandOf(w)<band));
+  SS={mode:'sort',queue:list.map(w=>w.id),results:[],cur:null,phase:'ask',timed:false,hist:[],last:null,spot:{n:0,ok:0},past:spotRecord(),
+      r:rng(seedOf(String(now()))),met:new Set(),comeback:[],asked:0,
+      n:0,known:0,combo:0,best:0,t0:now(),recent:[],pg:0,page:null,sel:new Set(),checks:null,lastPage:null,map:false,celebrate:null,celebrated:new Set(),stopHint:false,stopSeen:false,busy:false,spoken:null};
   ov.hidden=false;document.body.style.overflow='hidden';document.body.classList.add('quiz');
-  tick();sortNext();
+  tick();paintCombo();sortNext();
 }
 function sortNext(){
-  const s=SS;
-  while(s.queue.length){const w=byId(s.queue[0]);if(w&&w.c.ph==='new'&&!w.m.s&&!w.m.knew)break;s.queue.shift()}
+  const s=SS;s.phase='ask';
+  while(s.queue.length&&!canSort(byId(s.queue[0])))s.queue.shift();
   if(!s.queue.length){sortDone();return}
-  s.cur={kind:'sort',w:byId(s.queue[0]),check:null};s.phase='ask';paintSort();
+  if(UI.sortView==='grid'){
+    s.cur=null;
+    if(!s.page){const ids=[];for(const id of s.queue){if(canSort(byId(id)))ids.push(id);if(ids.length===PAGE)break}s.page=ids;s.sel=new Set()}
+  }else if(!s.cur||s.cur.w.id!==s.queue[0])s.cur={kind:'sort',w:byId(s.queue[0]),check:null};
+  paintSort();
 }
-function paintSort(){
-  const s=SS,q=s.cur,w=q.w,g=goalStats();
-  $('#score').textContent=g.k;
-  let h=`<div class="qin sortq"><div class="qk">${q.check?'Quick check: what does it mean?':'Do you know this word?'}</div><div class="mute small" style="text-align:center;margin-top:-8px">#${w.rank} of the 4,000 most common</div><div class="prompt-he">${esc(w.he)}</div>`;
-  if(s.last){const l=s.last,lw=byId(l.id);if(lw)h+=`<div class="sortlast ${l.ok?'':'no'}">${ic(l.ok?'check':l.missed?'x':'bulb')}<div class="grow"><b class="he">${esc(lw.he)}</b> <span>${esc(lw.en)}</span><div class="mute small">${esc(l.msg)}</div></div><button class="link" data-a="sundo">Undo</button></div>`}
-  h+=`<p class="mute small" style="text-align:center;margin:0">${g.k.toLocaleString()} known · ${g.unsorted.toLocaleString()} left to sort${s.spot.n?` · quick checks: ${s.spot.ok} of ${s.spot.n} right`:''}</p>`;
-  if(!s.hist.length)h+=`<p class="mute small" style="text-align:center;margin:0">Words you know count as mastered and skip the lessons. Some get a quick check to keep it honest: harder words more often, and more if checks go wrong. Stop any time: it saves as you go.</p>`;
-  // The buttons sit at the bottom, in reach of your thumb.
-  if(q.check)h+=`<div class="opts sortfoot">${q.check.map((o,i)=>`<button class="opt" data-a="scheck" data-id="${esc(o.id)}"><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
-  else h+=`<div class="two sortbtns sortfoot"><button class="opt" data-a="sno">Don't know</button><button class="opt yes" data-a="syes">${ic('check')} I know it</button></div>`;
-  ovb.innerHTML=h+'</div>';
+const checkOpts=(w,s)=>shuffle([w,...distract(w,3,'en',s.r)],s.r).map(x=>({id:x.id,text:x.en}));
+// Whether this "I know it" gets a quick check first.
+function wantsCheck(w,s){
+  const sp=s.spot,p=spotChance(wordDifficulty(w.rank,w.plain||w.he,posOf(w),w.en),s.past.n+sp.n,s.past.miss+sp.n-sp.ok);
+  return distract(w,3,'en',s.r).length===3&&s.r()<p;
+}
+// One word decided. how: yes / no (one tap), ok / miss (a quick check), tok / tmiss (you asked to be tested).
+function sortCommit(w,known,how,pg){
+  const s=SS,snap=snapW(w);
+  if(known){if(how==='ok')w.m.q=1;markKnew(w)}
+  else{w.m.s=1;if(how==='miss')w.m.q=0;saveWord(w)}
+  s.hist.push({id:w.id,snap,spot:how==='ok'?'ok':how==='miss'?'no':null,pg,known});
+  if(s.hist.length>240)s.hist.shift();
+  s.n++;if(known){s.known++;s.combo++;s.best=Math.max(s.best,s.combo)}else s.combo=0;
+  s.recent.push(known?1:0);if(s.recent.length>40)s.recent.shift();
+  paintCombo();
+}
+// After a decision: a finished band gets its moment, and after 40 words that are nearly all new, a word on stopping.
+function afterCommit(ws){
+  const s=SS;
+  for(const b of new Set(ws.map(bandOf)))if(!s.celebrated.has(b)&&!bandLeft(b)){s.celebrated.add(b);s.celebrate=b;break}
+  if(s.recent.length>=40&&!s.stopSeen&&s.recent.reduce((a,b)=>a+b,0)<4)s.stopHint=true;
+  if(s.celebrate!=null){s.cur=null;s.page=null;confetti();buzz([20,40,20]);paintSort();return}
+  sortNext();
+}
+const HOWMSG={yes:'Known. It counts as mastered',ok:'Checked. Known',tok:'Right. Known',no:'Into your lessons',miss:'Not quite. Into your lessons',tmiss:'Into your lessons'};
+function cardCommit(known,how,conf){
+  const s=SS,q=s.cur;if(!q)return;const w=q.w;s.pg++;
+  sortCommit(w,known,how,s.pg);
+  if(conf){noteConf(w,conf);saveWord(w)}
+  s.queue=s.queue.filter(id=>id!==w.id);
+  s.last={id:w.id,ok:known,msg:HOWMSG[how]};s.cur=null;
+  afterCommit([w]);
+}
+// The card flies off to its side, then the decision is saved.
+function sortFling(dir,fn){
+  const s=SS,c=$('#scard');
+  if(!c||reduced()){fn();return}
+  s.busy=true;
+  c.style.transition='transform .24s ease-in, opacity .24s ease-in';
+  c.style.setProperty(dir>0?'--k':'--l','1');
+  c.style.transform=`translate(${dir*130}%, -3%) rotate(${dir*20}deg)`;c.style.opacity='0';
+  setTimeout(()=>{if(SS!==s)return;s.busy=false;fn()},210);
+}
+function sortYes(){
+  const s=SS,q=s.cur;if(!q||q.check||s.busy)return;
+  if(wantsCheck(q.w,s)){q.check={opts:checkOpts(q.w,s),vol:false,ans:null};buzz(8);paintSort();return}
+  buzz(10);sortFling(1,()=>cardCommit(true,'yes'));
+}
+function sortNo(){const s=SS,q=s.cur;if(!q||q.check||s.busy)return;buzz(10);sortFling(-1,()=>cardCommit(false,'no'))}
+function sortTest(){const s=SS,q=s.cur;if(!q||q.check||s.busy)return;q.check={opts:checkOpts(q.w,s),vol:true,ans:null};paintSort()}
+function sortCheck(id){
+  const s=SS,q=s.cur;if(!q||!q.check||q.check.ans||!id)return;
+  const c=q.check,w=q.w,ok=id===w.id;c.ans=id;
+  if(!c.vol){s.spot.n++;if(ok)s.spot.ok++}
+  buzz(ok?12:[30,40,30]);paintSort();if(!ok)speak(unv(w));
+  setTimeout(()=>{if(SS!==s||s.cur!==q)return;
+    if(ok)sortFling(1,()=>cardCommit(true,c.vol?'tok':'ok'));
+    else sortFling(-1,()=>cardCommit(false,c.vol?'tmiss':'miss',id));
+  },ok?550:1600);
+}
+function gridToggle(id){
+  const s=SS;if(!s.page||s.checks||!s.page.includes(id))return;
+  if(s.sel.has(id))s.sel.delete(id);else s.sel.add(id);
+  buzz(6);
+  const b=ovb.querySelector(`.gtile[data-id="${CSS.escape(id)}"]`);
+  if(b){b.classList.toggle('on',s.sel.has(id));b.setAttribute('aria-pressed',s.sel.has(id))}
+  const sub=$('#gsub');if(sub)sub.textContent=gridSub();
+}
+const gridSub=()=>{const s=SS,k=s.sel.size,n=s.page.length;return`${k} known · ${n-k} to learn`};
+function gridNext(all){
+  const s=SS;if(!s.page||s.checks||s.busy)return;
+  if(all)for(const id of s.page)s.sel.add(id);
+  s.pg++;const pg=s.pg,checks=[],known=[],learn=[],done=[];
+  for(const id of s.page){
+    const w=byId(id);if(!canSort(w))continue;
+    if(s.sel.has(id)){if(wantsCheck(w,s)){checks.push({id,opts:checkOpts(w,s),ans:null});continue}sortCommit(w,true,'yes',pg);known.push(id)}
+    else{sortCommit(w,false,'no',pg);learn.push(id)}
+    done.push(w);
+  }
+  const ids=new Set(s.page);s.queue=s.queue.filter(id=>!ids.has(id));
+  s.lastPage={pg,known,learn,words:done};s.page=null;s.sel=new Set();
+  buzz(10);
+  if(checks.length){s.checks={list:checks,i:0,pg};paintSort();return}
+  afterCommit(done);
+}
+function gridCheck(id){
+  const s=SS,c=s.checks;if(!c||!id)return;const it=c.list[c.i];if(!it||it.ans)return;
+  const w=byId(it.id),ok=id===it.id;it.ans=id;s.spot.n++;if(ok)s.spot.ok++;
+  buzz(ok?12:[30,40,30]);paintSort();if(!ok)speak(unv(w));
+  setTimeout(()=>{if(SS!==s||s.checks!==c)return;
+    if(ok){sortCommit(w,true,'ok',c.pg);s.lastPage.known.push(w.id)}
+    else{sortCommit(w,false,'miss',c.pg);noteConf(w,id);saveWord(w);s.lastPage.learn.push(w.id)}
+    s.lastPage.words.push(w);c.i++;
+    if(c.i>=c.list.length){s.checks=null;afterCommit(s.lastPage.words)}else paintSort();
+  },ok?600:1600);
+}
+// Undo takes back the last card, or the whole last page.
+function sortUndo(){
+  const s=SS;if(!s.hist.length||s.checks||(s.cur&&s.cur.check)||s.busy)return;
+  const pg=s.hist[s.hist.length-1].pg,back=[];
+  while(s.hist.length&&s.hist[s.hist.length-1].pg===pg){
+    const h=s.hist.pop(),w=byId(h.id);
+    if(w){restoreW(w,h.snap);back.push(w);s.celebrated.delete(bandOf(w))}
+    if(h.spot){s.spot.n--;if(h.spot==='ok')s.spot.ok--}
+    s.n--;if(h.known)s.known--;s.recent.pop();
+  }
+  back.sort((a,b)=>a.rank-b.rank);const ids=back.map(w=>w.id);
+  s.queue=ids.concat(s.queue.filter(id=>!ids.includes(id)));
+  s.combo=0;s.last=null;s.lastPage=null;s.page=null;s.cur=null;s.celebrate=null;
+  paintCombo();sortNext();
 }
 function sortAct(a,b){
-  const s=SS,q=s.cur;
-  if(a==='sundo'){
-    const last=s.hist.pop();if(!last)return;const w=byId(last.id);
-    if(w){restoreW(w,last.snap);s.queue.unshift(w.id)}
-    if(last.spot){s.spot.n--;if(last.spot==='ok')s.spot.ok--}
-    s.last=null;sortNext();return;
-  }
-  if(!q||s.phase!=='ask')return;
-  const w=q.w,snap=snapW(w);
-  const done=(msg,ok,spot,missed)=>{s.hist.push({id:w.id,snap,spot});if(s.hist.length>50)s.hist.shift();s.last={id:w.id,ok,msg,missed};s.queue.shift();sortNext()};
-  if(a==='sno'){w.m.s=1;saveWord(w);done('Goes into your lessons, in order.',false)}
-  else if(a==='syes'){
-    const opts=distract(w,3,'en',s.r);
-    const sp=s.spot,p=spotChance(wordDifficulty(w.rank,w.plain||w.he,posOf(w),w.en),s.past.n+sp.n,s.past.miss+sp.n-sp.ok);
-    if(opts.length===3&&s.r()<p){q.check=shuffle([w,...opts],s.r).map(x=>({id:x.id,text:x.en}));paintSort();return}
-    markKnew(w);done('Known: it skips the lessons.',true);
-  }else if(a==='scheck'){
-    s.spot.n++;
-    if(b.dataset.id===w.id){s.spot.ok++;w.m.q=1;markKnew(w);done('Quick check right. Known.',true,'ok')}
-    else{w.m.s=1;w.m.q=0;noteConf(w,b.dataset.id);saveWord(w);done('Not quite. It goes into your lessons.',false,'no',true)}
+  const s=SS,d=(b&&b.dataset)||{};
+  if(s.phase==='sum')return;
+  switch(a){
+    case'sundo':sortUndo();return;
+    case'sview':if(s.checks||(s.cur&&s.cur.check)||s.busy||(d.v==='grid')===(UI.sortView==='grid'))return;UI.sortView=d.v==='grid'?'grid':'cards';saveUI();s.page=null;s.cur=null;paintCombo();sortNext();return;
+    case'ssay':UI.say=!UI.say;saveUI();s.spoken=null;paintSort();return;
+    case'smap':if(s.checks||(s.cur&&s.cur.check))return;s.map=!s.map;paintSort();return;
+    case'sband':{const band=+d.b,all=sortable();s.queue=all.filter(w=>bandOf(w)>=band).concat(all.filter(w=>bandOf(w)<band)).map(w=>w.id);s.map=false;s.page=null;s.cur=null;s.last=null;s.lastPage=null;sortNext();return}
+    case'scont':s.celebrate=null;sortNext();return;
+    case'sstop':closeSession();return;
+    case'skeep':s.stopSeen=true;s.stopHint=false;paintSort();return;
+    case'syes':sortYes();return;
+    case'sno':sortNo();return;
+    case'stest':sortTest();return;
+    case'scheck':sortCheck(d.id);return;
+    case'gtile':gridToggle(d.id);return;
+    case'gnext':gridNext(false);return;
+    case'gall':gridNext(true);return;
+    case'gcheck':gridCheck(d.id);return;
   }
 }
+const POSN={noun:'noun',verb:'verb',adj:'adjective',adv:'adverb',prep:'preposition',intj:'interjection',num:'number',pron:'pronoun',conj:'conjunction',det:'determiner',particle:'particle',phrase:'phrase',prep_phrase:'phrase'};
+function sortCardInner(w,check,act,label){
+  let h=`<div class="srank">#${w.rank.toLocaleString()} most common${w.pos&&POSN[w.pos]?' · '+POSN[w.pos]:''}</div><div class="sword">${esc(w.he)}</div>`;
+  if(!check)return h+`<button class="shint" data-a="stest">${ic('tap')}Not sure? Tap to test yourself</button>`;
+  const done=!!check.ans;
+  h+=`<div class="sq">${label}</div><div class="sopts">${check.opts.map((o,i)=>{const st=done?(o.id===w.id?'ok':o.id===check.ans?'no':'dim'):'';return`<button class="sopt ${st}" data-a="${act}" data-id="${esc(o.id)}" ${done?'disabled':''}><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`}).join('')}</div>`;
+  if(done&&check.ans!==w.id&&w.tr)h+=`<div class="small" style="opacity:.85"><i>${esc(w.tr)}</i></div>`;
+  return h;
+}
+function paintSort(){
+  const s=SS;if(!s)return;
+  $('#score').textContent=goalStats().k.toLocaleString()+' known';$('#score').setAttribute('aria-label','Words you know');
+  const bs=bandStats();
+  if(s.map){
+    const cur=s.cur?bandOf(s.cur.w):s.page&&s.page[0]?bandOf(byId(s.page[0])):-1;
+    ovb.innerHTML=`<div class="sortv"><div class="row"><h3 class="t grow">Jump to a band</h3><button class="x" data-a="smap" aria-label="Back to sorting">${ic('x')}</button></div>${bandMap(bs,cur,'sband')}${bandLegend}<p class="mute small" style="margin:0">Each square is 100 words, the most common first. Tap one to sort from there. Words you skip stay in the list for later, and lessons still teach them in order.</p></div>`;
+    return;
+  }
+  if(s.celebrate!=null){
+    const x=bs[s.celebrate]||{total:0,knew:0},nb=bs.find(y=>y.left&&y.b>s.celebrate)||bs.find(y=>y.left);
+    ovb.innerHTML=`<div class="sortv"><div class="deck"><div class="scard top cele enter"><div class="srank">Words ${bandName(s.celebrate)}</div><div class="big">All sorted</div><div style="font-size:18px">You knew ${x.knew} of ${x.total}</div><div class="gbar" style="background:rgba(255,255,255,.2)"><i style="width:${x.total?x.knew/x.total*100:0}%"></i></div><div class="small" style="opacity:.85">${x.total-x.knew?`The other ${x.total-x.knew} are in your lessons, in order.`:'Nothing new to learn in these 100.'}</div></div></div><button class="btn wide" data-a="scont">${nb?`Next: words ${bandName(nb.b)}`:'Finish'}</button></div>`;
+    return;
+  }
+  const grid=UI.sortView==='grid',fw=grid?(s.checks?byId(s.checks.list[s.checks.i].id):s.page&&byId(s.page[0])):s.cur&&s.cur.w;
+  if(!fw){sortDone();return}
+  const b=bandOf(fw),bx=bs[b]||{total:1,left:0},asking=!!(s.checks||(s.cur&&s.cur.check)),allLeft=bs.reduce((a,x)=>a+x.left,0);
+  let h=`<div class="sortv"><div class="shead"><div class="row"><button class="bandbtn grow" data-a="smap" ${asking?'disabled':''} aria-label="Words ${bandName(b)}, ${bx.left} left. Jump to another band"><span>Words ${bandName(b)}</span><small>${bx.left} left here · ${allLeft.toLocaleString()} in all ${asking?'':ic('down')}</small></button>`;
+  if(heVoice&&!grid)h+=`<button class="tog" data-a="ssay" aria-pressed="${!!UI.say}" aria-label="Say each word out loud">${ic('spk')}</button>`;
+  h+=`<div class="seg" role="group" aria-label="How to sort" ${asking?'hidden':''}><button data-a="sview" data-v="cards" aria-pressed="${!grid}">Cards</button><button data-a="sview" data-v="grid" aria-pressed="${grid}">Grid</button></div></div><div class="bbar" role="img" aria-label="${bx.total-bx.left} of ${bx.total} sorted in this band"><i style="width:${(bx.total-bx.left)/Math.max(1,bx.total)*100}%"></i></div></div>`;
+  if(s.stopHint&&!asking){const k=s.recent.reduce((a,x)=>a+x,0);h+=`<div class="card" style="display:grid;gap:10px"><b>You knew ${k} of your last ${s.recent.length}</b><span class="mute small">Past here most words are new to you, and your lessons teach them in order anyway. If one comes up that you know, tap “I already know this word”. Sorting more is optional.</span><div class="row" style="flex-wrap:wrap"><button class="btn" data-a="sstop">Stop sorting</button><button class="link" data-a="skeep">Keep going</button></div></div>`}
+  if(grid){
+    if(s.checks){
+      const c=s.checks,it=c.list[c.i],w=byId(it.id);
+      h+=`<p class="mute small" style="text-align:center;margin:0">Quick check ${c.i+1} of ${c.list.length}, to keep it honest</p><div class="deck ask"><div class="scard top ask ${it.ans?'':'enter'}">${sortCardInner(w,it,'gcheck','What does it mean?')}</div></div>`;
+    }else{
+      const pg=s.page,lp=s.lastPage;
+      if(lp){const nw=lp.learn.map(byId).filter(Boolean);h+=`<div class="recap pop"><div class="row"><span class="grow small"><b>Last page:</b> ${lp.known.length} known · ${lp.learn.length} to learn</span><button class="link" data-a="sundo">Undo</button></div>${nw.length?`<div class="rrow" aria-label="New words from the last page">${nw.map(w=>`<span class="rchip"><span class="he">${esc(unv(w))}</span><span class="mute">${esc(w.en)}</span></span>`).join('')}</div>`:''}</div>`}
+      else h+=`<p class="mute small" style="text-align:center;margin:0">Tap the words you know. The rest go to your lessons.</p>`;
+      h+=`<div class="sgrid">${pg.map(id=>{const w=byId(id),on=s.sel.has(id);return`<button class="gtile ${on?'on':''} ${Array.from(w.he).length>9?'long':''}" data-a="gtile" data-id="${esc(id)}" aria-pressed="${on}"><span class="ck">${ic('check')}</span><span class="he">${esc(w.he)}</span><small>#${w.rank}</small></button>`}).join('')}</div>`;
+      h+=`<div class="gfoot"><button class="btn ghost" data-a="gall">Know all</button><button class="btn" data-a="gnext"><span>Next ${pg.length}</span><small id="gsub">${gridSub()}</small></button></div>`;
+    }
+  }else{
+    const q=s.cur,w=q.w,c=q.check,l=s.last,lw=l&&byId(l.id);
+    h+=lw?`<div class="slast ${l.ok?'k':'l'} pop">${ic(l.ok?'check':'bulb')}<div class="grow"><b class="he">${esc(unv(lw))}</b> <span>${esc(lw.en)}</span><div class="mute small">${esc(l.msg)}</div></div><button class="link" data-a="sundo" ${c?'disabled':''}>Undo</button></div>`:`<div class="slast intro">Swipe right if you know the word, left to learn it.</div>`;
+    if(c)h+=`<div class="deck ask"><div class="scard top ask ${c.ans?'':'enter'}">${sortCardInner(w,c,'scheck',c.vol?'What does it mean?':'Quick check: what does it mean?')}</div></div>`;
+    else h+=`<div class="deck"><div class="scard g2"></div><div class="scard g1"></div><div class="scard top enter" id="scard" role="group" aria-label="${esc(unv(w))}, number ${w.rank}"><span class="stamp know" aria-hidden="true">Know it</span><span class="stamp learn" aria-hidden="true">Learn it</span>${sortCardInner(w,null)}</div></div>
+    <div class="sbtns"><div class="sb"><button class="sround learn" data-a="sno" aria-label="Learn it: I don't know this word">${ic('x')}</button>Learn it</div><button class="sround undo" data-a="sundo" aria-label="Undo" ${s.hist.length?'':'disabled'}>${ic('undo')}</button><div class="sb"><button class="sround know" data-a="syes" aria-label="Know it">${ic('check')}</button>Know it</div></div>`;
+  }
+  if(s.n){const mins=(now()-s.t0)/MIN;h+=`<div class="sstats"><span><b>${s.n}</b> sorted</span><span><b>${s.known}</b> known</span>${mins>=1&&s.n>=10?`<span><b>${Math.round(s.n/mins)}</b> a minute</span>`:''}${s.best>=5?`<span>best run <b>${s.best}</b></span>`:''}</div>`}
+  else if(!grid)h+=`<p class="mute small" style="text-align:center;margin:0">Known words count as mastered; some get a quick check first. It saves as you go.</p>`;
+  ovb.innerHTML=h+'</div>';
+  if(!grid&&s.cur&&!s.cur.check){bindSwipe();if(UI.say&&heVoice&&s.spoken!==s.cur.w.id){s.spoken=s.cur.w.id;speak(unv(s.cur.w))}}
+}
+// Dragging the card: it follows your finger and tilts, a stamp shows which side it's going, and letting go past
+// the threshold (or flicking) decides. A tap without moving tests you.
+function bindSwipe(){
+  const c=$('#scard');if(!c)return;
+  let id=null,x0=0,y0=0,dx=0,dy=0,t0=0,moved=false;
+  const lim=v=>Math.max(0,Math.min(1,v));
+  c.addEventListener('pointerdown',e=>{if(e.button>0||SS.busy)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=dy=0;moved=false;t0=now();try{c.setPointerCapture(id)}catch(err){}c.style.transition='none'});
+  c.addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;dx=e.clientX-x0;dy=e.clientY-y0;
+    if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;
+    c.style.transform=`translate(${dx}px,${dy*.2}px) rotate(${dx/16}deg)`;
+    c.style.setProperty('--k',lim(dx/110));c.style.setProperty('--l',lim(-dx/110));
+  });
+  const end=e=>{
+    if(e.pointerId!==id)return;id=null;
+    if(!moved){if(e.type==='pointerup')sortTest();return}
+    const v=Math.abs(dx)/Math.max(1,now()-t0);
+    if(Math.abs(dx)>100||(Math.abs(dx)>40&&v>.5)){if(dx>0)sortYes();else sortNo();return}
+    c.style.transition='transform .3s cubic-bezier(.3,1.4,.5,1)';c.style.transform='';c.style.setProperty('--k',0);c.style.setProperty('--l',0);
+  };
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+}
 function sortDone(){
-  const s=SS,g=goalStats();s.phase='sum';
-  ovb.innerHTML=`<div class="sum" style="text-align:center"><h2>All sorted</h2><p class="mute">${g.k.toLocaleString()} words you knew count as mastered. ${(g.top-g.done).toLocaleString()} are left to learn, in order, ${S.newPerDay} a day.</p><button class="btn wide" data-a="close">Done</button></div>`;
+  const s=SS,g=goalStats();s.phase='sum';s.cur=null;
+  if(s.n)confetti(140);
+  ovb.innerHTML=`<div class="sum" style="text-align:center"><h2>All sorted</h2><p class="mute">${g.k.toLocaleString()} words you knew count as mastered. ${(g.top-g.done).toLocaleString()} are left to learn, in order, ${S.newPerDay} a day.</p>${s.n?`<p style="margin:0">This time: <b>${s.n}</b> sorted, <b>${s.known}</b> known.</p>`:''}<button class="btn wide" data-a="close">Done</button></div>`;
 }
 
 ov.addEventListener('click',e=>{
@@ -2256,22 +2614,34 @@ function afterPlace(){
   const q=SS.cur;paintQ();
   if(q.placed.length===q.target.length){const l=q.placed.map(p=>p.l);setTimeout(()=>{if(SS&&SS.cur===q&&SS.phase==='ask')answer(l)},180)}
 }
-$('#ovx').addEventListener('click',()=>{if(!SS)return;if(SS.phase==='sum'||SS.phase==='empty'||!SS.results.length)closeSession();else summary()});
+$('#ovx').addEventListener('click',()=>{
+  if(!SS)return;
+  if(SS.mode==='sort'){const n=SS.n,k=SS.known,sum=SS.phase==='sum';closeSession();if(n&&!sum)toast(`Saved: ${n} sorted, ${k} known.`);return}
+  if(SS.phase==='sum'||SS.phase==='empty'||!SS.results.length)closeSession();else summary();
+});
 const QW={q:'/',w:"'",e:'ק',r:'ר',t:'א',y:'ט',u:'ו',i:'ן',o:'ם',p:'פ',a:'ש',s:'ד',d:'ג',f:'כ',g:'ע',h:'י',j:'ח',k:'ל',l:'ך',';':'ף',z:'ז',x:'ס',c:'ב',v:'ה',b:'נ',n:'מ',m:'צ',',':'ת','.':'ץ'};
 document.addEventListener('keydown',e=>{
   if(!SS||ov.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
   const s=SS,q=s.cur;
   if(e.target&&e.target.id==='hookin'){if(e.key==='Enter'){e.preventDefault();const b=ov.querySelector('[data-a=hooksave]');if(b)b.click()}return}
   if(e.target&&e.target.id==='sentin')return;
-  if(e.key==='Escape'){e.preventDefault();$('#ovx').click();return}
-  if(s.mode==='sort'){
-    if(!q||s.phase!=='ask')return;
-    if(q.check){if(/^[1-4]$/.test(e.key)){const o=q.check[+e.key-1];if(o){e.preventDefault();sortAct('scheck',{dataset:{id:o.id}})}}return}
-    if(e.key==='ArrowLeft'||e.key==='1'){e.preventDefault();sortAct('sno')}
-    else if(e.key==='ArrowRight'||e.key==='2'){e.preventDefault();sortAct('syes')}
-    else if(e.key==='Backspace'){e.preventDefault();sortAct('sundo')}
+  if(s.mode==='sort'&&s.phase!=='sum'){
+    // Cards: → know, ← learn, ↓ or T test me. Grid: Enter next page, A know all. Both: 1–4 answer a check, Backspace undo.
+    const k=e.key,act=(a,ds)=>{e.preventDefault();sortAct(a,{dataset:ds||{}})};
+    if(s.map){if(k==='Escape')act('smap');return}
+    if(k==='Escape'){e.preventDefault();$('#ovx').click();return}
+    if(s.celebrate!=null){if(k==='Enter'||k==='ArrowRight')act('scont');return}
+    if(k==='Backspace'){act('sundo');return}
+    const check=s.checks?s.checks.list[s.checks.i]:q&&q.check;
+    if(check){if(/^[1-4]$/.test(k)){const o=check.opts[+k-1];if(o)act(s.checks?'gcheck':'scheck',{id:o.id})}return}
+    if(UI.sortView==='grid'){if(k==='Enter')act('gnext');else if(k==='a'||k==='A')act('gall');return}
+    if(k==='ArrowRight'||k==='2')act('syes');
+    else if(k==='ArrowLeft'||k==='1')act('sno');
+    else if(k==='ArrowDown'||k==='t'||k==='T')act('stest');
     return;
   }
+  if(e.key==='Escape'){e.preventDefault();$('#ovx').click();return}
+  if(s.mode==='sort')return;
   if(s.phase==='fb'&&e.key==='Enter'){e.preventDefault();clearTimeout(s.auto);nextQ();return}
   if(s.phase!=='ask'||!q)return;
   if(q.kind==='meet'&&e.key==='Enter'){e.preventDefault();nextQ();return}
@@ -2315,7 +2685,10 @@ function paintToday(){
   ${waiting?`<button class="btn red wide" data-a="start">${ic('play')} Start · ${S.secs} seconds</button>${waiting>6?`<button class="btn wide" style="background:rgba(255,255,255,.16)" data-a="all">Do all ${waiting}, no timer</button>`:''}`:`<button class="btn wide" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`}
   ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
   const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
-  if(gs.unsorted)h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
+  if(gs.unsorted&&(sortFirst||!hideNudge('sort'))){
+    const bs=bandStats(),cb=Math.max(0,bs.findIndex(x=>x.left>0)),started=gs.k||gs.learn;
+    h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Swipe through the list and keep the words you already know: they count as mastered at once, and lessons skip them.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div>${bandMap(bs,cb,null,true)}<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn grow" data-a="sort">${ic('play')} ${started?'Keep sorting':'Start sorting'} · words ${bandName(cb)}</button>${started?'<button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sort">Done sorting</button>':''}</div>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
+  }
   h=fromSafariCard()+h;
   // Fewer new words today, and why: the reviews come first.
   if(S.newPerDay&&np.why==='backlog'&&newWords().length)h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('clock')}</span><div class="grow"><b>${np.n?`Only ${np.n} new ${np.n===1?'word':'words'} for now`:'New words wait until your reviews are done'}</b><div class="mute small">${due} ${due===1?'word is':'words are'} waiting for review, more than you usually do in a day. Reviews come first: new words on top of a pile are how words get forgotten. More new words open up as you catch up.</div></div></div>`;
@@ -2362,7 +2735,7 @@ function installCard(){
 }
 $('#v-today').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='nonudge'){try{localStorage.setItem(LK+'.hide.'+b.dataset.k,'1')}catch(e){}render();return}
+  if(a==='nonudge'){try{localStorage.setItem(LK+'.hide.'+b.dataset.k,'1')}catch(e){}render();if(b.dataset.k==='sort')toast('Sorting is still there in Progress and Settings.');return}
   if(a==='copyprog'){copyText(pack(backupText())).then(ok=>toast(ok?'Copied. Open the Home Screen app, then Settings › Paste progress.':'Copying was blocked. Use Settings › Save a backup instead.'));return}
   if(a==='pasteprog'){
     const manual=()=>{location.hash='#setup';setTimeout(()=>{const box=$('#s-pastebox');if(box){box.hidden=false;$('#s-pastetxt').focus()}},150)};
@@ -2678,6 +3051,7 @@ function paintProgress(){
   ${lw.length?`<div class="mrows"><div><span>Right in 1 way</span><b>${byN[1]}</b></div><div><span>Right in 2 ways</span><b>${byN[2]}</b></div><div><span>All 3 ways, needs a week or a sentence</span><b>${needS}</b></div><div><span>Met, not right yet</span><b>${byN[0]}</b></div></div>`:''}
   <p class="mute small" style="margin:10px 0 0">Mastered means you showed its meaning, understood it in a sentence and produced it yourself, each on a different day, were still right a week later, and used it in a sentence of your own; or you already knew it. Miss a mastered word later and it slips until you get it right on another day.</p>
   ${kHist.some(x=>x)?`<svg class="known-chart" id="kchart" role="img" aria-label="Mastered words over the last 30 days, from ${kHist[0]} to ${kHist[29]}"></svg>`:''}</div>`;
+  if(gs.top){const bs=bandStats();h+=`<div class="card" style="display:grid;gap:12px"><h3 class="t">By how common <span>100 words a square</span></h3>${bandMap(bs,-1,gs.unsorted?'pband':null)}${bandLegend}<p class="mute small" style="margin:0">The most common words come first; the fill shows how many of each 100 you know or mastered.${gs.unsorted?' Tap a square to sort from there.':''}</p></div>`}
   // Heatmap: 17 weeks, a column per week (Sunday on top), today in the last column.
   const weeks=Math.max(12,Math.min(52,Math.floor(((progW||700)-40)/17))),t0=startOfDay(now()),pad=new Date(t0).getDay(),N=weeks*7,cells=[];
   for(let i=0;i<N;i++){const t=t0+(i-(N-1)+(6-pad))*DAY;cells.push([t,t>t0?-1:(DAYS[dayKey(t)]||{n:0}).n])}
@@ -2710,7 +3084,11 @@ function drawKnown(hist){
     +`<circle cx="${x(hist.length-1)}" cy="${y(hist[hist.length-1])}" r="4" fill="var(--s3)"/><text x="${p.l}" y="${h-4}" font-size="12" fill="var(--mute)">30 days ago</text><text x="${w-p.r}" y="${h-4}" font-size="12" fill="var(--mute)" text-anchor="end">All mastered words, yours included: ${hist[hist.length-1]}</text>`;
 }
 let progW=0;const progRO=new ResizeObserver(()=>{const w=$('#v-progress').clientWidth;if(w&&w!==progW&&!$('#v-progress').hidden){progW=w;paintProgress()}});progRO.observe($('#v-progress'));
-$('#v-progress').addEventListener('click',e=>{const b=e.target.closest('[data-a=hardgo]');if(b)openSession('words',b.dataset.ids.split(','))});
+$('#v-progress').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.dataset.a==='hardgo')openSession('words',b.dataset.ids.split(','));
+  else if(b.dataset.a==='pband'){if(goalStats().unsorted)openSort(+b.dataset.b)}
+});
 
 /* settings */
 function paintSetup(){
@@ -2941,7 +3319,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={CORE,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={CORE,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }
