@@ -149,6 +149,11 @@ private struct HeroCard: View {
                         Text(detail)
                             .font(.subheadline)
                             .opacity(0.85)
+                        if let note = newWordsNote {
+                            Text(note)
+                                .font(.footnote)
+                                .opacity(0.8)
+                        }
                     } else {
                         Text("All caught up")
                             .font(.title2.bold())
@@ -201,6 +206,15 @@ private struct HeroCard: View {
         if stats.dueNow > 0 { parts.append("\(stats.dueNow) to review") }
         if stats.newLeftToday > 0 { parts.append("\(stats.newLeftToday) new") }
         return parts.joined(separator: " · ") + (stats.reviewsToday > 0 ? " · \(stats.reviewsToday) done today" : "")
+    }
+
+    /// Why fewer new words than your setting today.
+    private var newWordsNote: String? {
+        switch stats.newWordsWhy {
+        case .backlog: return "Fewer new words today: reviews come first, so they don't pile up."
+        case .accuracy: return "Fewer new words today: recent words are slipping, so they get the time."
+        default: return nil
+        }
     }
 
     private var nextText: String {

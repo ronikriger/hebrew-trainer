@@ -52,7 +52,8 @@ public enum WordList {
                 source: .list,
                 addedAt: shippedAt,
                 rank: i + 1,
-                pos: str(5)
+                pos: str(5),
+                root: str(7)
             ))
         }
         return out
@@ -108,6 +109,7 @@ public extension Library {
             if w.pos == p.pos { w.pos = "" }
             if w.transliteration == p.transliteration { w.transliteration = "" }
             if w.plain == p.plain { w.plain = nil }
+            if w.root == p.root { w.root = "" }
             kept.append(w)
         }
         lib.words = kept
@@ -123,6 +125,7 @@ public extension Library {
             if words[i].pos.isEmpty { words[i].pos = p.pos }
             if words[i].transliteration.isEmpty { words[i].transliteration = p.transliteration }
             if words[i].plain == nil { words[i].plain = p.plain }
+            if words[i].root.isEmpty { words[i].root = p.root }
         }
     }
 }

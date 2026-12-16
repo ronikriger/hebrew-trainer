@@ -14,7 +14,7 @@ const TOP4000: &str = include_str!("../../../Packages/HebrewCore/Sources/HebrewC
 /// One row: [hebrew, plain or "", transliteration, meaning, notes, part of speech, [[sentence, translation, form?]]].
 /// A tuple struct reads a JSON array straight into typed fields, with no intermediate values.
 #[derive(Deserialize)]
-struct Row(String, String, String, String, String, String, #[serde(default)] Vec<Vec<String>>);
+struct Row(String, String, String, String, String, String, #[serde(default)] Vec<Vec<String>>, #[serde(default)] String);
 
 pub struct WordList {
     /// Index `rank - 1`.
@@ -40,13 +40,14 @@ pub fn pristine(rank: u32) -> Option<&'static Word> {
 pub fn parse(json: &str) -> WordList {
     let rows: Vec<Row> = serde_json::from_str(json).unwrap_or_default();
     let mut words = Vec::with_capacity(rows.len());
-    for (i, Row(he, plain, tr, en, notes, pos, exs)) in rows.into_iter().enumerate() {
+    for (i, Row(he, plain, tr, en, notes, pos, exs, root)) in rows.into_iter().enumerate() {
         let rank = i as u32 + 1;
         let mut w = Word::new(id_for_rank(rank), he, en);
         w.plain = if plain.is_empty() { None } else { Some(plain) };
         w.transliteration = tr;
         w.notes = notes;
         w.pos = pos;
+        w.root = root;
         w.source = Source::List;
         w.rank = Some(rank);
         w.examples = exs

@@ -33,77 +33,21 @@ public struct Scheduler: Sendable {
         self.init(retention: settings.desiredRetention)
     }
 
+    /// With the memory weights fitted to your own answers, when there are some.
+    public init(library: Library) {
+        self.init(settings: library.settings)
+        if let p = library.memoryFit { parameters = p }
+    }
+
     /// Predicted chance of recalling the word right now.
     public func retrievability(_ card: CardState, at now: Date) -> Double {
         guard card.phase != .new, let last = card.lastReview, card.stability > 0 else { return 0 }
         return FSRS.retrievability(elapsedDays: now.timeIntervalSince(last) / Self.day, stability: card.stability)
     }
 
-    /// Applies one review and returns the new card state.
+    /// Applies one review to the meaning's card (see `step` for any way) and returns the new card state.
     public func review(_ card: CardState, grade: Grade, at now: Date, seed: UInt64 = 0) -> CardState {
-        var c = card
-        let p = parameters
-
-        switch c.phase {
-        case .new:
-            c.stability = FSRS.initialStability(grade, p)
-            c.difficulty = FSRS.initialDifficulty(grade, p)
-            switch grade {
-            case .again:
-                enterSteps(&c, phase: .learning, step: 0, now: now)
-            case .hard:
-                c.phase = .learning
-                c.step = 0
-                c.due = now + hardDelay(learningSteps, step: 0)
-            case .good:
-                enterSteps(&c, phase: .learning, step: 1, now: now)
-            case .easy:
-                graduate(&c, now: now, seed: seed)
-            }
-
-        case .learning, .relearning:
-            let steps = c.phase == .learning ? learningSteps : relearningSteps
-            c.difficulty = FSRS.nextDifficulty(c.difficulty, grade, p)
-            switch grade {
-            case .again:
-                if c.phase == .learning {
-                    c.stability = min(c.stability, FSRS.initialStability(.again, p))
-                }
-                enterSteps(&c, phase: c.phase, step: 0, now: now)
-            case .hard:
-                c.due = now + hardDelay(steps, step: c.step)
-            case .good:
-                enterSteps(&c, phase: c.phase, step: c.step + 1, now: now)
-            case .easy:
-                if c.phase == .learning {
-                    c.stability = max(c.stability, FSRS.initialStability(.easy, p))
-                }
-                graduate(&c, now: now, seed: seed)
-            }
-
-        case .review:
-            let elapsed = c.lastReview.map { max(0, now.timeIntervalSince($0) / Self.day) } ?? 0
-            let r = FSRS.retrievability(elapsedDays: elapsed, stability: max(c.stability, 0.1))
-            let oldD = c.difficulty
-            if grade == .again {
-                c.lapses += 1
-                c.stability = FSRS.forgetStability(d: oldD, s: max(c.stability, 0.1), r: r, p)
-                c.difficulty = FSRS.nextDifficulty(oldD, grade, p)
-                if relearningSteps.isEmpty {
-                    graduate(&c, now: now, seed: seed)
-                } else {
-                    enterSteps(&c, phase: .relearning, step: 0, now: now)
-                }
-            } else {
-                c.stability = FSRS.recallStability(d: oldD, s: max(c.stability, 0.1), r: r, g: grade, p)
-                c.difficulty = FSRS.nextDifficulty(oldD, grade, p)
-                c.due = now + intervalDays(c.stability, seed: seed) * Self.day
-            }
-        }
-
-        c.reps += 1
-        c.lastReview = now
-        return c
+        step(card, grade: grade, at: now, seed: seed, way: .meaning)
     }
 
     /// Where each grade would send this card. Useful for showing "next: in 3 days".
@@ -113,41 +57,14 @@ public struct Scheduler: Sendable {
         return out
     }
 
-    // MARK: helpers
-
-    private func enterSteps(_ c: inout CardState, phase: CardPhase, step: Int, now: Date) {
-        let steps = phase == .learning ? learningSteps : relearningSteps
-        if step >= steps.count {
-            graduate(&c, now: now, seed: 0)
-        } else {
-            c.phase = phase
-            c.step = step
-            c.due = now + steps[step]
-        }
-    }
-
-    private func hardDelay(_ steps: [TimeInterval], step: Int) -> TimeInterval {
-        guard !steps.isEmpty else { return 600 }
-        let current = steps[min(step, steps.count - 1)]
-        if step == 0, steps.count > 1 { return (steps[0] + steps[1]) / 2 }
-        return current
-    }
-
-    private func graduate(_ c: inout CardState, now: Date, seed: UInt64) {
-        c.phase = .review
-        c.step = 0
-        c.due = now + intervalDays(c.stability, seed: seed) * Self.day
-    }
-
-    /// Whole days, at least 1, with a little deterministic fuzz so reviews don't bunch up.
+    /// Whole days, at least 1, spread a little (by the seed) so words learned together don't stay together.
+    /// The same formula as the web app's.
     func intervalDays(_ stability: Double, seed: UInt64) -> Double {
         var days = FSRS.interval(stability: stability, retention: retention)
         days = min(max(days.rounded(), 1), maximumIntervalDays)
         if fuzz, days >= 3 {
-            var rng = SplitMix64(seed: seed &+ UInt64(days))
             let spread = max(1, (days * 0.05).rounded())
-            let offset = Double(Int.random(in: -Int(spread)...Int(spread), using: &rng))
-            days = min(max(days + offset, 2), maximumIntervalDays)
+            days = min(max(days + Double(seed % UInt64(2 * spread + 1)) - spread, 2), maximumIntervalDays)
         }
         return days
     }

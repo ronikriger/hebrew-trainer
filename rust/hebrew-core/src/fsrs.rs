@@ -22,11 +22,47 @@ pub const FACTOR: f64 = 19.0 / 81.0;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Parameters {
     pub w: [f64; 17],
+    /// First-answer stabilities for understanding it in a sentence and producing it (Swift:
+    /// `s0c`, `s0r`). The meaning uses `w[0..4]`. Fitted to your answers by the web app.
+    pub s0c: [f64; 4],
+    pub s0r: [f64; 4],
 }
 
 impl Default for Parameters {
     fn default() -> Self {
-        Parameters { w: DEFAULT_WEIGHTS }
+        let s0 = [DEFAULT_WEIGHTS[0], DEFAULT_WEIGHTS[1], DEFAULT_WEIGHTS[2], DEFAULT_WEIGHTS[3]];
+        Parameters { w: DEFAULT_WEIGHTS, s0c: s0, s0r: s0 }
+    }
+}
+
+impl Parameters {
+    /// Weights fitted by the web app (its `META.fit.P`: `{ w: [17], s0: { c: [4], r: [4] } }`).
+    pub fn from_web_fit(v: &serde_json::Value) -> Option<Parameters> {
+        fn arr<const N: usize>(v: &serde_json::Value) -> Option<[f64; N]> {
+            let a = v.as_array()?;
+            if a.len() != N {
+                return None;
+            }
+            let mut out = [0.0; N];
+            for (o, x) in out.iter_mut().zip(a) {
+                *o = x.as_f64()?;
+            }
+            Some(out)
+        }
+        let w: [f64; 17] = arr(&v["w"])?;
+        let s0 = [w[0], w[1], w[2], w[3]];
+        Some(Parameters { w, s0c: arr(&v["s0"]["c"]).unwrap_or(s0), s0r: arr(&v["s0"]["r"]).unwrap_or(s0) })
+    }
+
+    /// Stability after a way's first answer.
+    pub fn initial_stability_for(&self, g: Grade, way: crate::mastery::Side) -> f64 {
+        let i = g as usize - 1;
+        let v = match way {
+            crate::mastery::Side::Meaning => self.w[i],
+            crate::mastery::Side::Context => self.s0c[i],
+            crate::mastery::Side::Produce => self.s0r[i],
+        };
+        v.max(0.1)
     }
 }
 

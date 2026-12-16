@@ -223,6 +223,8 @@ public struct Mastery: Codable, Hashable, Sendable {
 
     /// The ways it has shown.
     public var sides: Set<Side> { Set(bestChecks.compactMap { Self.side(of: $0.kind) }) }
+    /// Every way with a right answer on record, in or out of the best set.
+    public var shownSides: Set<Side> { Set(checks.compactMap { Self.side(of: $0.kind) }) }
 
     /// The first day it was right (since its last miss in each way).
     public var firstRightDay: Int? { checks.map(\.day).min() }
@@ -397,15 +399,14 @@ public extension Library {
         var rng = SplitMix64(seed: id.stableSeed &+ UInt64(now.timeIntervalSince1970))
         let soon = Int.random(in: 0..<3, using: &rng) == 0
         let days = soon ? Int.random(in: 30..<120, using: &rng) : Int.random(in: 180..<540, using: &rng)
-        var c = words[i].card
-        c.phase = .review
-        c.step = 0
-        c.stability = Double(days)
-        if c.difficulty == 0 { c.difficulty = 3 }
-        c.due = now.addingTimeInterval(Double(days) * Scheduler.day)
-        c.lastReview = now
-        c.reps += 1
-        words[i].card = c
+        let before = words[i].ways
+        var rec = words[i].record, base = words[i].recordBase
+        AnswerRecord.log(RecordEntry(t: Int(now.timeIntervalSince1970.rounded()), code: "k", g: 3, x: days), to: &rec,
+                         base: &base, before: before, scheduler: Scheduler(library: self))
+        words[i].record = rec
+        words[i].recordBase = base
+        words[i].ways = Ways.knew(before, days: Double(days), at: now)
+        words[i].card = Scheduler(library: self).summary(words[i].ways, startOfDay: Calendar.current.startOfDay(for: now))
         words[i].mastery.knewAt = now
         words[i].mastery.slippedOn = nil
         words[i].mastery.sortedUnknown = false
@@ -425,11 +426,18 @@ public extension Library {
         words[i].mastery.masteredAt = nil
         words[i].mastery.update(at: Date())
         if words[i].mastery.masteredAt == nil {
-            // Due now, at the start of relearning.
-            words[i].card.phase = .relearning
-            words[i].card.step = 0
-            words[i].card.stability = min(words[i].card.stability, 1)
-            words[i].card.due = Date()
+            // Every way started is due now, at the start of relearning.
+            let now = Date()
+            for x in words[i].ways.started {
+                var c = words[i].ways[x]
+                c.phase = .relearning
+                c.step = 0
+                c.stability = min(c.stability, 1)
+                c.due = now
+                words[i].ways[x] = c
+            }
+            words[i].card = Scheduler(library: self).summary(words[i].ways, startOfDay: Calendar.current.startOfDay(for: now))
+            words[i].card.due = now
         }
         words[i].mastery.sortedUnknown = true
     }

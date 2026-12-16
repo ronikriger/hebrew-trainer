@@ -74,6 +74,15 @@ struct WordDetailView: View {
                     MemoryGauge(recall: recall)
                     LabeledContent("Comes back", value: word.card.isDue(at: now) ? "Now" : word.card.due.formatted(.relative(presentation: .named)))
                     LabeledContent("Memory lasts about", value: Self.days(word.card.stability))
+                    ForEach(word.ways.started, id: \.self) { side in
+                        let k = word.ways[side]
+                        LabeledContent(side.name) {
+                            Text(k.phase == .review
+                                 ? "\(Int((scheduler.retrievability(k, at: now) * 100).rounded()))% · lasts \(Self.days(k.stability))"
+                                 : "Still learning")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     LabeledContent("Reviews", value: "\(word.card.reps)")
                     if word.card.lapses > 0 {
                         LabeledContent("Forgotten", value: "\(word.card.lapses) \(word.card.lapses == 1 ? "time" : "times")")
@@ -85,6 +94,28 @@ struct WordDetailView: View {
                 Section {
                     Label("New: you'll meet it in a coming session.", systemImage: "sparkle")
                         .foregroundStyle(.secondary)
+                }
+            }
+
+            let family = model.library.family(of: word)
+            if !family.isEmpty {
+                Section {
+                    ForEach(family.prefix(12)) { f in
+                        NavigationLink(value: f.id) {
+                            HStack {
+                                Text(f.unvocalized).font(Theme.hebrew(18, weight: .semibold))
+                                Text(f.meaning).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer()
+                                if f.isMastered || f.mastery.knew {
+                                    Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.sea)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Family · root \(word.root)")
+                } footer: {
+                    Text("Words built from the same root share a core meaning. Knowing one makes the others easier.")
                 }
             }
 

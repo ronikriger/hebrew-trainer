@@ -55,12 +55,27 @@ public extension Library {
         let before = words[i].card
         let wasKnown = words[i].maturity(knownThreshold: settings.knownThresholdDays) == .known
         let wasMastered = words[i].isMastered
-        let seed = id.stableSeed &+ UInt64(before.reps)
-        words[i].card = scheduler.review(before, grade: grade, at: now, seed: seed)
-        if before.phase == .new {
-            newIntroduced[DayKey.of(now, calendar: calendar), default: 0] += 1
+        // The answer changes the memory of the way it tested (a self-report from a widget or notification: the
+        // meaning). Your own sentence and real-life use go into the record but don't move the schedule.
+        let way: Side? = kind == .sentence || use ? nil : kind.map { Mastery.side(of: $0) } ?? .meaning
+        let code = RecordEntry.code(for: kind, widget: kind == nil, use: use)
+        let waysBefore = words[i].ways
+        let entry = RecordEntry(t: Int(now.timeIntervalSince1970.rounded()), code: code, g: grade.rawValue, x: min(6000, Int(((seconds ?? 0) * 10).rounded())))
+        var rec = words[i].record, base = words[i].recordBase
+        AnswerRecord.log(entry, to: &rec, base: &base, before: waysBefore, scheduler: scheduler)
+        words[i].record = rec
+        words[i].recordBase = base
+        if let way {
+            let seed = (id + way.rawValue).stableSeed &+ UInt64(waysBefore[way].reps)
+            words[i].ways = scheduler.answer(waysBefore, way: way, grade: grade, at: now, seed: seed)
+            words[i].card = scheduler.summary(words[i].ways, startOfDay: calendar.startOfDay(for: now))
+            if waysBefore.m.phase == .new {
+                newIntroduced[DayKey.of(now, calendar: calendar), default: 0] += 1
+            }
         }
-        logs.append(ReviewLog(wordID: id, date: now, grade: grade, correct: correct, kind: kind, surface: surface, seconds: seconds, phaseBefore: before.phase))
+        var entryLog = ReviewLog(wordID: id, date: now, grade: grade, correct: correct, kind: kind, surface: surface, seconds: seconds, phaseBefore: before.phase)
+        if let way { entryLog.young = waysBefore[way].phase == .review && waysBefore[way].stability < 21 }
+        logs.append(entryLog)
         // Trim in chunks, so the history file is rewritten once in a while, not on every answer.
         if logs.count > Library.maxLogs { logs.removeFirst(logs.count - Library.maxLogs + 2_000) }
 
@@ -112,6 +127,29 @@ public extension Library {
                              gained: gained, wiped: wiped)
     }
 
+    /// Roots of words you know: said you knew, mastered, or whose meaning is in long-term review.
+    func knownRoots() -> Set<String> {
+        var s = Set<String>()
+        for w in words where !w.root.isEmpty && (w.mastery.knew || w.isMastered || w.ways.m.phase == .review) { s.insert(w.root) }
+        return s
+    }
+
+    /// Other words with the same root.
+    public func family(of word: Word) -> [Word] {
+        guard !word.root.isEmpty else { return [] }
+        return words.filter { $0.root == word.root && $0.id != word.id }
+    }
+
+    /// Normalized spellings of the words you might type by mistake → their id (the first word with each spelling).
+    func otherSpellings(than id: String) -> [String: String] {
+        var m: [String: String] = [:]
+        for w in words where !w.suspended {
+            let k = Judge.key(w.unvocalized)
+            if !k.isEmpty, m[k] == nil { m[k] = w.id }
+        }
+        return m
+    }
+
     // MARK: queues
 
     func dueWords(at now: Date, scheduler: Scheduler) -> [Word] {
@@ -132,7 +170,25 @@ public extension Library {
     }
 
     func newWordsLeftToday(at now: Date, calendar: Calendar = .current) -> Int {
-        max(0, settings.newWordsPerDay - newWordsIntroduced(on: now, calendar: calendar))
+        newWordPlan(at: now, calendar: calendar).count
+    }
+
+    /// Today's new words: your setting at most, fewer while reviews pile up beyond what you usually answer in a day,
+    /// or while recently learned words keep slipping (see `NewWordPlan`).
+    public func newWordPlan(at now: Date, calendar: Calendar = .current) -> NewWordPlan {
+        let today = calendar.startOfDay(for: now)
+        var perDay = [Int](repeating: 0, count: 15)
+        var young = (n: 0, ok: 0)
+        for l in logs.reversed() {
+            let d = calendar.dateComponents([.day], from: calendar.startOfDay(for: l.date), to: today).day ?? 99
+            if d > 14 { break }
+            if d < 0 { continue }
+            perDay[14 - d] += 1
+            if d <= 7, l.young { young.n += 1; if l.correct { young.ok += 1 } }
+        }
+        let due = words.reduce(0) { $0 + (!$1.suspended && $1.card.phase != .new && $1.card.due <= now ? 1 : 0) }
+        return NewWordPlan.make(setting: settings.newWordsPerDay, introduced: newWordsIntroduced(on: now, calendar: calendar), due: due,
+                                answeredToday: perDay[14], capacity: NewWordPlan.capacity(Array(perDay[0..<14])), young: young)
     }
 
     /// New words in teaching order: your own words first (newest first), then the 4,000 by
@@ -140,13 +196,18 @@ public extension Library {
     func newWordsInOrder() -> [Word] {
         let fresh = words.filter { !$0.suspended && $0.card.phase == .new && !$0.mastery.knew }
         let own = fresh.filter(\.isOwn).sorted { $0.addedAt > $1.addedAt }
-        let ranked = fresh.filter { !$0.isOwn && $0.rank != nil }.sorted { ($0.rank ?? .max) < ($1.rank ?? .max) }
+        var ranked = fresh.filter { !$0.isOwn && $0.rank != nil }.sorted { ($0.rank ?? .max) < ($1.rank ?? .max) }
         let packOrder = settings.enabledPacks
         let phrases = fresh.filter { !$0.isOwn && $0.rank == nil }.enumerated().sorted { a, b in
             let ia = packOrder.firstIndex(of: a.element.pack ?? "") ?? Int.max
             let ib = packOrder.firstIndex(of: b.element.pack ?? "") ?? Int.max
             return ia != ib ? ia < ib : a.offset < b.offset
         }.map(\.element)
+        // Of the next 30, words whose family you already know come first: the root you know makes them easier.
+        let head = Array(ranked.prefix(30))
+        let known = knownRoots()
+        let fam = head.filter { !$0.root.isEmpty && known.contains($0.root) }
+        if !fam.isEmpty { ranked.replaceSubrange(0..<head.count, with: fam + head.filter { $0.root.isEmpty || !known.contains($0.root) }) }
         var out = own
         out.reserveCapacity(fresh.count)
         var p = 0
@@ -291,6 +352,9 @@ public extension Library {
         for i in words.indices {
             words[i].card = CardState()
             words[i].mastery = Mastery()
+            words[i].ways = Ways()
+            words[i].record = []
+            words[i].recordBase = RecordBase(t: Int(Date().timeIntervalSince1970), ways: Ways(), reset: true)
         }
         logs.removeAll()
         newIntroduced.removeAll()

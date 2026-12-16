@@ -300,7 +300,8 @@ final class LibraryAndSessionTests: XCTestCase {
         XCTAssertEqual(engine.candidateKinds(for: w).map(\.0), [.meet])
         w.card.phase = .review
         w.card.stability = 40
-        // A mastered word gets the general mix for its strength.
+        w.ways = Ways(m: w.card, c: w.card, r: w.card)
+        // A mastered word, equally strong in every way: the hardest way (producing it) is asked first.
         w.mastery.masteredAt = Date()
         let kinds = Set(engine.candidateKinds(for: w).map(\.0))
         XCTAssertTrue(kinds.contains(.build))
@@ -571,17 +572,18 @@ final class MemoryAndSpeakingTests: XCTestCase {
         var w = lib.words[0]
         w.card.phase = .review
         w.card.stability = 10
+        w.ways = Ways(m: w.card, c: w.card, r: w.card)
         w.mastery.masteredAt = Date()
         let on = QuizEngine(settings: lib.settings, canSpeak: true)
         XCTAssertTrue(on.candidateKinds(for: w).contains { $0.0 == .speak })
         var off = lib.settings
         off.allowSpeaking = false
         XCTAssertFalse(QuizEngine(settings: off, canSpeak: true).candidateKinds(for: w).contains { $0.0 == .speak })
-        // Not while the word is still being learned.
-        w.card.phase = .learning
+        // Not while its meaning is still in its learning steps.
+        w.ways.m.phase = .learning
         XCTAssertFalse(on.candidateKinds(for: w).contains { $0.0 == .speak })
         var rng = SplitMix64(seed: 2)
-        w.card.phase = .review
+        w.ways.m.phase = .review
         let q = on.makeQuestion(for: w, kind: .speak, pool: lib.words, using: &rng)
         XCTAssertEqual(q.kind, .speak)
         XCTAssertTrue(on.isCorrect(q, .selfReport(true)))

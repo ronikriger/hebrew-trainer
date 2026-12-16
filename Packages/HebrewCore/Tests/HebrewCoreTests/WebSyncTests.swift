@@ -58,6 +58,9 @@ final class WebSyncTests: XCTestCase {
                 // Your own word that took a list word's place on the web: here its progress goes on the list word.
                 for k in ["c", "m", "hook", "mine", "hidden", "uses", "at"] { XCTAssertNil(same(web[k], mine[k], id + "." + k)) }
             } else {
+                // This file is from before the ways were separate: here each word's ways come from its card.
+                var mine = mine
+                if web["k"] == nil { mine["k"] = nil }
                 XCTAssertNil(same(web, mine, id), "word \(id) differs")
             }
         }
@@ -98,6 +101,8 @@ final class WebSyncTests: XCTestCase {
         lib.words[rec].card.lastReview = now.addingTimeInterval(-60)
         lib.words[rec].mastery.checks = [MasteryCheck(day: 1070, kind: .build), MasteryCheck(day: 1072, kind: .read)]
         lib.words[rec].mastery.confusedWith = ["t41"]
+        lib.words[rec].ways = Ways.from(card: lib.words[rec].card, shown: [.produce, .context], knew: false)
+        lib.words[rec].record = [RecordEntry(t: Int(now.timeIntervalSince1970) - 60, code: "b", g: 3, x: 41)]
         _ = lib.add([ImportedWord(hebrew: "כַּפִּית", plain: "כפית", transliteration: "kapit", meaning: "teaspoon (test)", notes: "f.", example: Example(hebrew: "יש כפית?", english: "Is there a spoon?"), tags: ["home"], memoryHook: "a cup-it")], source: .imported)
         a.stamp(lib, now: now)
         let data = WebFormat.json(a.payload(lib, now: now))

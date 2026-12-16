@@ -1287,7 +1287,9 @@ function kindsFor(w,x){
   const c=k[x]||k.m,fresh=c.ph==='new'||CORE.inSteps(c);
   if(x==='c')return fresh?[['read',3],['context',2]]:[['context',3],['read',2]];
   if(x==='r'){const nl=lettersOf(w).length,o=[];if(nl>=2&&nl<=14)o.push(['build',fresh?3:2]);if(S.typing)o.push(['type',fresh?1:3]);if(S.speak)o.push(['speak',fresh?1:2]);return o.length?o:[['type',1]]}
-  const o=fresh?[['recognize',3],['pickHebrew',2],['trueFalse',1]]:[['pickHebrew',2],['recognize',2]];
+  // True or false can be guessed half the time: not when the answer has to count as proof of its meaning.
+  const needsProof=!w.m.knew&&!isM(w)&&!proof(w).sides.has('m');
+  const o=fresh?[['recognize',3],['pickHebrew',2],...(needsProof?[]:[['trueFalse',1]])]:[['pickHebrew',2],['recognize',2]];
   if(canSpeak()&&S.listen)o.push(['listen',fresh?2:1]);
   return o;
 }

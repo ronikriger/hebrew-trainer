@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::mastery::Mastery;
+use crate::ways::Ways;
 
 /// How well a recall went (Swift: `enum Grade: Int`). The numbers follow FSRS.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -170,9 +171,26 @@ pub struct Word {
     pub pos: String,
     #[serde(default, skip_serializing_if = "Mastery::is_empty")]
     pub mastery: Mastery,
+    /// A memory for each way of knowing it (Swift: `ways`).
+    #[serde(default, skip_serializing_if = "Ways::is_empty")]
+    pub ways: Ways,
+    /// Its Hebrew root, letters separated by dots ("כ.ת.ב").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub root: String,
 }
 
 impl Word {
+    /// Its ways, worked out from its single card when it was saved before each way had its own
+    /// memory (Swift does this while decoding; serde's derive can't look at other fields, so Rust
+    /// does it on first use).
+    pub fn current_ways(&self) -> Ways {
+        if !self.ways.is_empty() || self.card.phase == crate::word::Phase::New {
+            return self.ways.clone();
+        }
+        let shown: Vec<crate::mastery::Side> = self.mastery.checks.iter().filter_map(|c| crate::mastery::side_of(c.kind)).collect();
+        Ways::from_card(&self.card, &shown, self.mastery.knew() || self.mastery.mastered_at.is_some())
+    }
+
     pub fn new(id: impl Into<String>, hebrew: impl Into<String>, meaning: impl Into<String>) -> Word {
         Word {
             id: id.into(),
@@ -194,6 +212,8 @@ impl Word {
             rank: None,
             pos: String::new(),
             mastery: Mastery::default(),
+            ways: Ways::default(),
+            root: String::new(),
         }
     }
 

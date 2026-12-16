@@ -37,6 +37,10 @@ practice: about 1,000 answers, 10 words marked "I knew it" and 5 marked "don't k
   the ways blocked for the day, what each answer gained or wiped), and whether it was mastered or
   slipped.
 - The two engines then open each other's save files and get the same numbers.
+- [`tests/web_cases.rs`](tests/web_cases.rs) replays the phone web app's own cases
+  ([`web/test/cases.json`](../../web/test/cases.json), written by its engine): 2,400 answers in
+  the three ways with default and fitted memory weights, answer records, typed and built answers,
+  and the new-words-per-day rule. Swift replays the same file, so all three engines agree.
 
 GitHub runs both sides on every push.
 
@@ -282,3 +286,105 @@ returns the error to the caller.
 The words that come back "soon" after "I knew it" are chosen at random from a seed. Rust's
 [`SplitMix64`](src/scheduler.rs) and `below()` copy Swift's generator and its
 `Int.random(in:using:)` bit for bit, so the same word gets the same date in both languages.
+
+### Three memories per word: an `Index` impl instead of a subscript
+
+Each word now has a separate memory for its meaning (`m`), for understanding it in a sentence
+(`c`) and for producing it (`r`). Swift reaches one with a `subscript`; Rust implements the
+`Index` and `IndexMut` traits, and then `k[Side::Context]` reads and writes the same way.
+
+```swift
+// Swift (Ways.swift)
+public subscript(_ way: Side) -> CardState {
+    get { switch way { case .meaning: return m; case .context: return c; case .produce: return r } }
+    set { switch way { case .meaning: m = newValue; case .context: c = newValue; case .produce: r = newValue } }
+}
+```
+
+```rust
+// Rust (src/ways.rs)
+impl std::ops::Index<Side> for Ways {
+    type Output = CardState;
+    fn index(&self, way: Side) -> &CardState {
+        match way { Side::Meaning => &self.m, Side::Context => &self.c, Side::Produce => &self.r }
+    }
+}
+impl std::ops::IndexMut<Side> for Ways {
+    fn index_mut(&mut self, way: Side) -> &mut CardState {
+        match way { Side::Meaning => &mut self.m, Side::Context => &mut self.c, Side::Produce => &mut self.r }
+    }
+}
+```
+
+### One answer moves more than one memory
+
+A right answer in a sentence also counts as a Good review of the meaning (you couldn't have
+understood the sentence otherwise). Forgetting the meaning weakens the other two.
+
+```swift
+// Swift
+var k = ways
+k[way] = step(k[way], grade: grade, at: now, seed: seed, way: way)
+if way != .meaning, grade != .again, k.m.phase == .review {
+    let reps = k.m.reps
+    k.m = step(k.m, grade: .good, at: now, seed: seed &+ 1, way: .meaning)
+    k.m.reps = reps
+}
+```
+
+```rust
+// Rust
+let mut k = ways.clone();
+k[way] = self.step(&k[way], grade, now, seed, way);
+if way != Side::Meaning && grade != Grade::Again && k.m.phase == Phase::Review {
+    let reps = k.m.reps;
+    k.m = self.step(&k.m, Grade::Good, now, seed.wrapping_add(1), Side::Meaning);
+    k.m.reps = reps;
+}
+```
+
+Swift's `&+` (add, wrapping around on overflow) is `wrapping_add` in Rust. Plain `+` would
+stop the program in a debug build if it ever overflowed.
+
+### Nested helper functions that change a value
+
+Swift's `step` has small nested functions (`graduate`, `enter`) that change the card they're
+inside. A Rust closure that changes a variable borrows it for as long as the closure lives, so two
+such closures can't both hold the card. The Rust version passes the card in instead:
+
+```swift
+// Swift: captures `c`
+func graduate() { c.phase = .review; c.step = 0; c.due = now + intervalDays(c.stability, seed: seed) * Self.day }
+...
+case .easy: graduate()
+```
+
+```rust
+// Rust: takes `c` as an argument
+let graduate = |c: &mut CardState| {
+    c.phase = Phase::Review;
+    c.step = 0;
+    c.due = now + self.interval_days(c.stability, seed) * DAY;
+};
+...
+Grade::Good | Grade::Easy => graduate(&mut c),
+```
+
+### A typo is a slip, not a miss
+
+The typing judge ([`src/judge.rs`](src/judge.rs)) works on `Vec<char>` where Swift uses
+`[Unicode.Scalar]`. The edit distance that allows one swapped pair of letters is a 2-D table in both:
+
+```rust
+for i in 1..=n {
+    for j in 1..=m {
+        let sub = d[i - 1][j - 1] + usize::from(a[i - 1] != b[j - 1]);
+        d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(sub);
+        if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+            d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
+        }
+    }
+}
+```
+
+`usize::from(bool)` turns `true` into 1, where Swift writes `(a == b ? 0 : 1)`.

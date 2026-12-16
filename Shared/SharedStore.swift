@@ -21,7 +21,7 @@ enum SharedStore {
     static var defaults: UserDefaults { UserDefaults(suiteName: groupID) ?? .standard }
 
     static func scheduler(for library: Library) -> Scheduler {
-        Scheduler(settings: library.settings)
+        Scheduler(library: library)
     }
 
     /// A one-tap review from a widget or a notification: knew it = good, didn't = again.

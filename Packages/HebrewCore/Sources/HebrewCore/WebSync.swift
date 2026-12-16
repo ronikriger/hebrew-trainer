@@ -88,6 +88,14 @@ public enum WebFormat {
             if c.lapses != 0 { o["lapses"] = c.lapses }
             b["c"] = o
         }
+        // Each way's memory and the record of answers (the web app's k, L and LB).
+        if !w.ways.started.isEmpty { b["k"] = WayPacking.pack(w.ways) }
+        if !w.record.isEmpty { b["L"] = w.record.map { [$0.t, $0.code, $0.g, $0.x] as [Any] } }
+        if let lb = w.recordBase {
+            var o: [String: Any] = ["t": lb.t, "k": WayPacking.pack(lb.ways)]
+            if lb.reset { o["r"] = 1 }
+            b["LB"] = o
+        }
         if w.suspended { b["hidden"] = true }
         if w.realLifeUses != 0 { b["uses"] = w.realLifeUses }
         if !w.personalSentences.isEmpty { b["mine"] = Array(w.personalSentences.prefix(10)) }
@@ -171,6 +179,9 @@ public enum WebFormat {
         w.personalSentences = JSONValue.strings(b["mine"], limit: 10)
         w.memoryHook = JSONValue.str(b["hook"], max: 200) ?? ""
         w.mastery = mastery(from: b["m"] as? [String: Any])
+        // A body from an app version before the ways were separate: derived from its card, as the web app does.
+        w.ways = b["k"] is [String: Any] ? WayPacking.unpack(ways: b["k"]) : Ways.from(card: c, shown: w.mastery.shownSides, knew: w.mastery.knew || w.mastery.masteredAt != nil)
+        mergeRecord(b, into: &w)
         if JSONValue.bool(b["own"]), !w.isOwn {
             // A list word the other device made yours (you added it there).
             w.source = .imported
@@ -191,6 +202,27 @@ public enum WebFormat {
                 else { w.examples[0].english = exEn }
             }
         }
+    }
+
+    /// Joins another copy's record of answers with this one's: every answer once. Returns whether it changed.
+    @discardableResult
+    static func mergeRecord(_ b: [String: Any], into w: inout Word) -> Bool {
+        let theirs: [RecordEntry] = ((b["L"] as? [Any]) ?? []).suffix(500).compactMap { any in
+            guard let e = any as? [Any], e.count >= 3, let t = JSONValue.num(e[0]), t.isFinite, let code = e[1] as? String, code.count == 1,
+                  let g = JSONValue.int(e[2]) else { return nil }
+            return RecordEntry(t: Int(t.rounded()), code: code, g: g, x: e.count > 3 ? JSONValue.int(e[3]) ?? 0 : 0)
+        }
+        var base: RecordBase?
+        if let o = b["LB"] as? [String: Any], let t = JSONValue.num(o["t"]), t.isFinite, o["k"] is [String: Any] {
+            base = RecordBase(t: Int(t.rounded()), ways: WayPacking.unpack(ways: o["k"]), reset: JSONValue.bool(o["r"]))
+        }
+        let L = AnswerRecord.merge(w.record, theirs), B = AnswerRecord.merge(w.recordBase, base)
+        guard L != w.record || B != w.recordBase else { return false }
+        var rec = L, rb = B
+        AnswerRecord.cap(&rec, base: &rb, scheduler: Scheduler())
+        w.record = rec
+        w.recordBase = rb
+        return true
     }
 
     /// One of your own words, made from another device's body.
@@ -431,6 +463,11 @@ public struct WebSync {
             state.metaPrint = WebFormat.fingerprint(WebFormat.settings(lib.settings))
             n += 1
         }
+        // Memory weights the web app fitted to your answers.
+        if let fit = (m["META"] as? [String: Any])?["fit"] as? [String: Any], let p = FSRSParameters(webFit: fit["P"]), p != lib.memoryFit {
+            lib.memoryFit = p
+            n += 1
+        }
         if let D = m["DAYS"] as? [String: Any] {
             var days = lib.syncedDays ?? [:]
             for (k, v) in D {
@@ -466,7 +503,11 @@ public struct WebSync {
             if let d = state.deleted[id], d >= at { continue }
             let i: Int
             if let found = Self.localIndex(id, in: lib) {
-                if (state.changed[lib.words[found].id] ?? 0) >= at { continue }
+                // This device's copy is newer: it stays, but answers given only on the other device join its record.
+                if (state.changed[lib.words[found].id] ?? 0) >= at {
+                    if WebFormat.mergeRecord(b, into: &lib.words[found]) { n += 1 }
+                    continue
+                }
                 WebFormat.apply(b, to: &lib.words[found])
                 let cf = lib.words[found].mastery.confusedWith.map { Self.localIndex($0, in: lib).map { lib.words[$0].id } ?? $0 }
                 lib.words[found].mastery.confusedWith = cf

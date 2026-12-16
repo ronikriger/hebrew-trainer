@@ -107,102 +107,77 @@ public struct QuizEngine: Sendable {
     /// Today's day number (see `MasteryDay`), to steer each word towards the checks it still needs.
     public var today: Int
 
-    public init(settings: LearnerSettings, canSpeak: Bool, today: Int = MasteryDay.number(of: Date())) {
+    /// The moment questions are chosen for (which ways are due).
+    public var now: Date
+
+    public init(settings: LearnerSettings, canSpeak: Bool, today: Int? = nil, now: Date = Date()) {
         self.settings = settings
         self.canSpeak = canSpeak
-        self.today = today
+        self.now = now
+        self.today = today ?? MasteryDay.number(of: now)
     }
 
     // MARK: choosing the kind of question
 
-    /// How useful each kind is as proof when a word still needs a way. True or false can be
-    /// guessed half the time, so it isn't used for that.
-    static let proofWeight: [QuestionKind: Int] = [.recognize: 3, .pickHebrew: 3, .listen: 2, .trueFalse: 0, .context: 3, .read: 3, .build: 3, .type: 2, .speak: 2]
-
-    /// Weighted kinds that suit this word right now.
-    ///
-    /// Until a word is mastered, each day asks for a way it hasn't shown yet: its meaning first,
-    /// then understanding it in a sentence, then producing it yourself. Once all three are shown, it
-    /// asks again on a later day until a week has passed. Once it has shown two ways, it asks for a
-    /// sentence of your own, once a day until you write one.
-    /// `allowSentence: false` once a round has asked for enough sentences.
-    public func candidateKinds(for word: Word, allowSentence: Bool = true) -> [(QuestionKind, Int)] {
-        let c = word.card
-        if c.phase == .new { return [(.meet, 1)] }
+    /// The way of knowing the word to test now: a way in its learning steps first; until the word is mastered, a
+    /// way not started yet, then one not yet shown on a day of its own (right answers in the other ways keep its
+    /// memory fresh, so it might not come up again for weeks otherwise); then the due way most likely forgotten;
+    /// otherwise the weakest. In a sentence needs a sentence that hides the word.
+    public func targetWay(for word: Word) -> Side {
+        let k = word.ways
+        if k.m.phase == .new { return .meaning }
+        let sched = Scheduler()
+        let sod = Calendar.current.startOfDay(for: now)
         let hasContext = !contextClozes(word).isEmpty
-        let speak = settings.allowSpeaking
-        let buildable = (2...14).contains(HebrewText.letters(of: word.unvocalized).count)
-        let listen = canSpeak && settings.allowListening
-        var k: [(QuestionKind, Int)] = []
-
+        func can(_ x: Side) -> Bool { x != .context || hasContext }
+        let due = sched.dueWay(k, at: now, startOfDay: sod)
+        if let d = due, k[d].inSteps, can(d) { return d }
         let m = word.mastery
-        if m.masteredAt == nil, !m.knew {
-            if !m.checked(on: today) {
-                let have = Set(m.checks.map(\.kind))
-                let available: [QuestionKind: Bool] = [
-                    .recognize: true, .trueFalse: true, .pickHebrew: true, .listen: listen,
-                    .context: hasContext, .read: hasContext,
-                    .build: buildable, .type: settings.allowTyping, .speak: speak,
-                ]
-                func pick(_ side: Side) -> [(QuestionKind, Int)] {
-                    Mastery.checkKinds.compactMap { kind in
-                        guard Mastery.side(of: kind) == side, available[kind] == true, let w = Self.proofWeight[kind], w > 0 else { return nil }
-                        return (kind, w * (have.contains(kind) ? 1 : 2))
-                    }
-                }
-                let sides = m.sides
-                for side in Side.allCases where !sides.contains(side) {
-                    let ks = pick(side)
-                    // Producing it can always be typed.
-                    if side == .produce && ks.isEmpty { return [(.type, 1)] }
-                    if !ks.isEmpty { return ks }
-                }
-                // All three shown: it still needs to be right a week or more after the first time.
-                if !m.spansWeek {
-                    let ks = pick(.context) + pick(.produce) + pick(.meaning).map { ($0.0, 1) }
-                    if !ks.isEmpty { return ks }
-                }
-            }
-            if allowSentence, m.wantsSentence(today: today, hasContext: hasContext) { return [(.sentence, 1)] }
+        if !m.knew, !word.isMastered, k.m.phase == .review, !k.answered(since: sod) {
+            for x in [Side.context, .produce] where k[x].phase == .new && can(x) { return x }
+            let shown = m.sides
+            for x in Side.allCases where !shown.contains(x) && can(x) { return x }
         }
+        if let d = due, can(d) { return d }
+        var best = Side.meaning
+        var lo = Double.infinity
+        for x in [Side.produce, .context, .meaning] where k[x].phase != .new && can(x) {
+            let r = sched.retrievability(k[x], at: now)
+            if r < lo - 1e-9 { lo = r; best = x }
+        }
+        return best
+    }
 
-        switch c.phase {
-        case .new:
-            return [(.meet, 1)]
-        case .learning, .relearning:
-            if c.step <= 1 {
-                k = [(.recognize, 6), (.trueFalse, 2)]
-                if listen { k.append((.listen, 2)) }
-            } else {
-                k = [(.recognize, 2), (.pickHebrew, 4), (.trueFalse, 1)]
-                if listen { k.append((.listen, 3)) }
-                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
-            }
-        case .review:
-            let s = c.stability
-            if s < 7 {
-                k = [(.recognize, 2), (.pickHebrew, 3)]
-                if listen { k.append((.listen, 2)) }
-                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
-                if buildable { k.append((.build, 2)) }
-                if speak { k.append((.speak, 1)) }
-            } else if s < settings.knownThresholdDays {
-                k = [(.pickHebrew, 2)]
-                if listen { k.append((.listen, 1)) }
-                if hasContext { k.append((.context, 3)); k.append((.read, 2)) }
-                if buildable { k.append((.build, 3)) }
-                if settings.allowTyping { k.append((.type, 2)) }
-                if speak { k.append((.speak, 2)) }
-            } else {
-                k = [(.pickHebrew, 1)]
-                if hasContext { k.append((.context, 3)); k.append((.read, 1)) }
-                if buildable { k.append((.build, 3)) }
-                if settings.allowTyping { k.append((.type, 3)) }
-                if listen { k.append((.listen, 1)) }
-                if speak { k.append((.speak, 2)) }
-            }
+    /// Weighted kinds that suit this word right now: the kinds for the way `targetWay` picks. Early on the easier
+    /// kinds come more (picking, building); later the ones that make you recall more (typing, filling the gap).
+    /// True or false only while the way is fresh: it can be guessed half the time. Once the word has been answered
+    /// today and is ready for a sentence of your own, that's what it asks.
+    public func candidateKinds(for word: Word, allowSentence: Bool = true) -> [(QuestionKind, Int)] {
+        if word.ways.m.phase == .new { return [(.meet, 1)] }
+        let m = word.mastery
+        let hasContext = !contextClozes(word).isEmpty
+        if allowSentence, !m.knew, m.masteredAt == nil, m.checked(on: today), m.wantsSentence(today: today, hasContext: hasContext) {
+            return [(.sentence, 1)]
         }
-        return k
+        let way = targetWay(for: word)
+        let c = word.ways[way]
+        let fresh = c.phase == .new || c.inSteps
+        switch way {
+        case .context:
+            return fresh ? [(.read, 3), (.context, 2)] : [(.context, 3), (.read, 2)]
+        case .produce:
+            var k: [(QuestionKind, Int)] = []
+            if (2...14).contains(HebrewText.letters(of: word.unvocalized).count) { k.append((.build, fresh ? 3 : 2)) }
+            if settings.allowTyping { k.append((.type, fresh ? 1 : 3)) }
+            if settings.allowSpeaking { k.append((.speak, fresh ? 1 : 2)) }
+            return k.isEmpty ? [(.type, 1)] : k
+        case .meaning:
+            // True or false can be guessed half the time: not when the answer has to count as proof.
+            let needsProof = !m.knew && !word.isMastered && !m.sides.contains(.meaning)
+            var k: [(QuestionKind, Int)] = fresh ? [(.recognize, 3), (.pickHebrew, 2)] + (needsProof ? [] : [(.trueFalse, 1)]) : [(.pickHebrew, 2), (.recognize, 2)]
+            if canSpeak && settings.allowListening { k.append((.listen, fresh ? 2 : 1)) }
+            return k
+        }
     }
 
     public func chooseKind(for word: Word, avoiding previous: QuestionKind?, allowSentence: Bool = true, using rng: inout some RandomNumberGenerator) -> QuestionKind {
@@ -396,6 +371,20 @@ public struct QuizEngine: Sendable {
     }
 
     // MARK: checking and grading
+
+    /// Right or wrong, and for typed or built answers how: a spelling variant, a slip, or another word (`others`:
+    /// normalized spellings of the other words, see `Library.otherSpellings`).
+    public func judge(_ q: Question, _ answer: Answer, others: [String: String] = [:]) -> Judgement {
+        switch answer {
+        case .text(let typed):
+            let j = Judge.typed(typed, spellings: [q.word.hebrew, q.word.unvocalized], others: others)
+            return j.other == q.word.id ? Judgement(ok: true) : j
+        case .tiles(let letters):
+            return Judge.tiles(letters.map(HebrewText.normalizeFinals), target: q.targetLetters.map(HebrewText.normalizeFinals))
+        default:
+            return Judgement(ok: isCorrect(q, answer))
+        }
+    }
 
     public func isCorrect(_ q: Question, _ answer: Answer) -> Bool {
         switch answer {

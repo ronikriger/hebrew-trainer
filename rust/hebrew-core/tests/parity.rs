@@ -109,7 +109,10 @@ fn every_answer_matches_swift() {
         }
         for key in ["stability", "difficulty", "due"] {
             let (x, y) = (a[key].as_f64().unwrap(), b[key].as_f64().unwrap());
-            assert!(close(x, y), "answer {n} ({}), {key}: rust {x} swift {y}", a["id"]);
+            // Before a word is answered its due date is "the far past"; the two languages write
+            // that as slightly different dates, so any two dates before year 100 count as equal.
+            let never = |v: f64| key == "due" && v < -6.0e10;
+            assert!(close(x, y) || (never(x) && never(y)), "answer {n} ({}), {key}: rust {x} swift {y}", a["id"]);
         }
     }
     let f = &swift["final"];

@@ -78,6 +78,12 @@ public struct AnswerResult: Sendable {
     public var wiped: Side? = nil
     /// The word you picked instead, when you mixed it up.
     public var mixedUpWith: String? = nil
+    /// Typed or built one letter off: counted right but shaky (Hard), and it comes back this round.
+    public var slip: Bool = false
+    /// Typed in the other common spelling (with more or fewer ו and י): right.
+    public var spellingVariant: Bool = false
+    /// What you typed or built, to show next to the word after a slip.
+    public var typedAnswer: Answer? = nil
 }
 
 /// Runs one session: hands out questions, takes answers, schedules missed words to come back.
@@ -178,8 +184,11 @@ public struct SessionRunner: Sendable {
         calendar: Calendar = .current
     ) -> AnswerResult? {
         guard let q = current, q.kind != .meet else { return nil }
-        let correct = engine.isCorrect(q, answer)
-        let grade = engine.grade(correct: correct, seconds: seconds, hinted: hinted, kind: q.kind)
+        var others: [String: String] = [:]
+        if case .text = answer { others = library.otherSpellings(than: q.word.id) }
+        let judged = engine.judge(q, answer, others: others)
+        let correct = judged.ok
+        let grade = judged.slip ? .hard : engine.grade(correct: correct, seconds: seconds, hinted: hinted, kind: q.kind)
         let wasNew = library.word(q.word.id)?.card.phase == .new
         let day = MasteryDay.number(of: now, calendar: calendar)
         if q.kind == .sentence, let i = library.index(of: q.word.id) {
@@ -194,6 +203,7 @@ public struct SessionRunner: Sendable {
         var mixedUp: String?
         if !correct {
             switch answer {
+            case _ where judged.other != nil: mixedUp = judged.other
             case .option(let id) where id != q.word.id: mixedUp = id
             case .truth(true): mixedUp = q.statementWordID
             default: break
@@ -201,7 +211,7 @@ public struct SessionRunner: Sendable {
             if let other = mixedUp, other != q.word.id { library.noteConfusion(q.word.id, with: other) } else { mixedUp = nil }
         }
         guard let outcome = library.review(q.word.id, grade: grade, correct: correct, kind: q.kind, surface: surface, seconds: seconds, at: now, scheduler: scheduler, hinted: hinted, calendar: calendar) else { return nil }
-        if !correct, !comeback.contains(where: { $0.id == q.word.id }) {
+        if !correct || judged.slip, !comeback.contains(where: { $0.id == q.word.id }) {
             comeback.append((q.word.id, asked + 2))
         }
         // Right today and ready for a sentence of your own: ask for one a couple of questions later.
@@ -217,6 +227,13 @@ public struct SessionRunner: Sendable {
         r.gained = outcome.gained
         r.wiped = outcome.wiped
         r.mixedUpWith = mixedUp
+        r.slip = judged.slip
+        r.spellingVariant = judged.variant != nil
+        switch answer {
+        case .text: r.typedAnswer = answer
+        case .tiles(let letters): r.typedAnswer = .text(letters.joined())
+        default: break
+        }
         results.append(r)
         current = nil
         return r

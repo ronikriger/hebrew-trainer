@@ -45,6 +45,12 @@ impl Scheduler {
     /// Applies one review and returns the new card. Rust passes the card by reference and returns
     /// a new value, just like Swift's value types: nothing is changed behind your back.
     pub fn review(&self, card: &CardState, grade: Grade, now: f64, seed: u64) -> CardState {
+        self.step(card, grade, now, seed, crate::mastery::Side::Meaning)
+    }
+
+    /// The single-card rules from before each way had its own memory, kept to show the shape of
+    /// a `match` on two levels. `step` (in `ways.rs`) is what the app uses.
+    pub fn review_single(&self, card: &CardState, grade: Grade, now: f64, seed: u64) -> CardState {
         let mut c = card.clone();
         let p = &self.parameters;
 
@@ -135,9 +141,9 @@ impl Scheduler {
         let mut days = fsrs::interval(stability, self.retention);
         days = days.round().max(1.0).min(self.maximum_interval_days);
         if self.fuzz && days >= 3.0 {
-            let mut rng = SplitMix64::new(seed.wrapping_add(days as u64));
-            let spread = (days * 0.05).round().max(1.0) as i64;
-            let offset = rng.int_in(-spread, spread) as f64;
+            // The same spread as the web app: up to 5% either way, picked by the seed.
+            let spread = (days * 0.05).round().max(1.0);
+            let offset = (seed % (2 * spread as u64 + 1)) as f64 - spread;
             days = (days + offset).max(2.0).min(self.maximum_interval_days);
         }
         days

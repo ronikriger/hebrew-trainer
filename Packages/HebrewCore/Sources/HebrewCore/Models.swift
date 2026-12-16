@@ -102,6 +102,13 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
     public var pos: String
     /// Progress towards mastery: right answers by kind and day, use in a sentence, "I knew it".
     public var mastery: Mastery
+    /// A separate memory for each way of knowing it: its meaning, in a sentence, producing it. `card` sums them up.
+    public var ways: Ways
+    /// Every answer, for fitting the memory model to you (see `AnswerRecord`), and where the kept part starts.
+    public var record: [RecordEntry]
+    public var recordBase: RecordBase?
+    /// Its root, like "כ־ל־ל" (a ² marks a second root with the same letters); empty when unknown.
+    public var root: String
 
     public init(
         id: String = UUID().uuidString,
@@ -122,7 +129,9 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         memoryHook: String = "",
         rank: Int? = nil,
         pos: String = "",
-        mastery: Mastery = Mastery()
+        mastery: Mastery = Mastery(),
+        ways: Ways? = nil,
+        root: String = ""
     ) {
         self.id = id
         self.hebrew = hebrew
@@ -143,10 +152,14 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         self.rank = rank
         self.pos = pos
         self.mastery = mastery
+        self.ways = ways ?? Ways.from(card: card, shown: mastery.shownSides, knew: mastery.knew || mastery.masteredAt != nil)
+        self.record = []
+        self.recordBase = nil
+        self.root = root
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, hebrew, plain, transliteration, meaning, notes, examples, tags, pack, source, addedAt, suspended, card, realLifeUses, personalSentences, memoryHook, rank, pos, mastery
+        case id, hebrew, plain, transliteration, meaning, notes, examples, tags, pack, source, addedAt, suspended, card, realLifeUses, personalSentences, memoryHook, rank, pos, mastery, ways, record, recordBase, root
     }
 
     /// Leaves out empty fields: most words have no notes, tags, hook or sentences of their own.
@@ -171,6 +184,10 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         try c.encodeIfPresent(rank, forKey: .rank)
         if !pos.isEmpty { try c.encode(pos, forKey: .pos) }
         if mastery != Mastery() { try c.encode(mastery, forKey: .mastery) }
+        if !ways.started.isEmpty { try c.encode(ways, forKey: .ways) }
+        if !record.isEmpty { try c.encode(record, forKey: .record) }
+        try c.encodeIfPresent(recordBase, forKey: .recordBase)
+        if !root.isEmpty { try c.encode(root, forKey: .root) }
     }
 
     /// Decodes leniently so fields added later never break an older saved file.
@@ -195,6 +212,11 @@ public struct Word: Codable, Identifiable, Hashable, Sendable {
         rank = try c.decodeIfPresent(Int.self, forKey: .rank)
         pos = try c.decodeIfPresent(String.self, forKey: .pos) ?? ""
         mastery = (try? c.decodeIfPresent(Mastery.self, forKey: .mastery)) ?? Mastery()
+        // Saved before the ways were separate: derived from the word's card, as the web app does.
+        ways = (try? c.decodeIfPresent(Ways.self, forKey: .ways)) ?? Ways.from(card: card, shown: mastery.shownSides, knew: mastery.knew || mastery.masteredAt != nil)
+        record = (try? c.decodeIfPresent([RecordEntry].self, forKey: .record)) ?? []
+        recordBase = try? c.decodeIfPresent(RecordBase.self, forKey: .recordBase)
+        root = (try? c.decodeIfPresent(String.self, forKey: .root)) ?? ""
     }
 
     /// The word as Israelis write it: no niqqud.
@@ -244,6 +266,9 @@ public struct ReviewLog: Codable, Hashable, Sendable {
     public var seconds: Double?
     /// Phase before the review, so retention can exclude first-time answers.
     public var phaseBefore: CardPhase
+    /// An answer on a recently learned way (in review, under 21 days strong): this week's accuracy on these sets how
+    /// many new words you get.
+    public var young = false
 
     public init(wordID: String, date: Date, grade: Grade, correct: Bool, kind: QuestionKind?, surface: Surface, seconds: Double?, phaseBefore: CardPhase) {
         self.wordID = wordID
@@ -257,7 +282,7 @@ public struct ReviewLog: Codable, Hashable, Sendable {
     }
 
     /// Short keys keep the answer history small: one answer is about 70 bytes.
-    enum Short: String, CodingKey { case w, t, g, c, k, s, d, p }
+    enum Short: String, CodingKey { case w, t, g, c, k, s, d, p, y }
     /// The keys older versions wrote; still read.
     enum Long: String, CodingKey { case wordID, date, grade, correct, kind, surface, seconds, phaseBefore }
 
@@ -271,6 +296,7 @@ public struct ReviewLog: Codable, Hashable, Sendable {
         try c.encode(surface, forKey: .s)
         if let seconds { try c.encode((seconds * 10).rounded() / 10, forKey: .d) }
         try c.encode(phaseBefore, forKey: .p)
+        if young { try c.encode(1, forKey: .y) }
     }
 
     public init(from decoder: Decoder) throws {
@@ -284,6 +310,7 @@ public struct ReviewLog: Codable, Hashable, Sendable {
             surface = (try? c.decode(Surface.self, forKey: .s)) ?? .session
             seconds = try c.decodeIfPresent(Double.self, forKey: .d)
             phaseBefore = (try? c.decode(CardPhase.self, forKey: .p)) ?? .review
+            young = ((try? c.decodeIfPresent(Int.self, forKey: .y)) ?? 0) != 0
         } else {
             let l = try decoder.container(keyedBy: Long.self)
             wordID = try l.decode(String.self, forKey: .wordID)
@@ -366,6 +393,8 @@ public struct Library: Codable, Sendable {
     public var newIntroduced: [String: Int] = [:]
     /// Day key -> answers that day on all your devices, as last synced (see WebSync). Nil before any sync.
     public var syncedDays: [String: Int]?
+    /// Memory weights fitted to your own answers (by the web app, arriving through sync), nil for the standard ones.
+    public var memoryFit: FSRSParameters?
 
     public init() {}
 

@@ -53,7 +53,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate, @unchecke
         center.removePendingNotificationRequests(withIdentifiers: old)
 
         let now = Date()
-        let scheduler = Scheduler(settings: library.settings)
+        let scheduler = Scheduler(library: library)
         let plan = NotificationPlanner(days: 2).plan(library, at: now, scheduler: scheduler)
         var categories: Set<UNNotificationCategory> = []
 

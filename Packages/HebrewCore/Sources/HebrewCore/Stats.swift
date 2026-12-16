@@ -4,6 +4,8 @@ import Foundation
 public struct Stats: Sendable {
     public var dueNow: Int
     public var newLeftToday: Int
+    /// Why there are fewer new words today than your setting: reviews piling up, or recent words slipping.
+    public var newWordsWhy: NewWordPlan.Why = .none
     public var newCount: Int
     public var learningCount: Int
     public var youngCount: Int
@@ -35,9 +37,10 @@ public extension Library {
         let reviewLogs = logs.filter { $0.date >= monthAgo && $0.phaseBefore == .review && $0.surface != .mission }
         let retention = reviewLogs.count >= 10 ? Double(reviewLogs.filter(\.correct).count) / Double(reviewLogs.count) : nil
 
-        return Stats(
+        let plan = newWordPlan(at: now, calendar: calendar)
+        var stats = Stats(
             dueNow: active.reduce(0) { $1.card.isDue(at: now) ? $0 + 1 : $0 },
-            newLeftToday: min(newWordsLeftToday(at: now, calendar: calendar), active.filter { $0.card.phase == .new }.count),
+            newLeftToday: min(plan.count, active.filter { $0.card.phase == .new }.count),
             newCount: counts[.new] ?? 0,
             learningCount: counts[.learning] ?? 0,
             youngCount: counts[.young] ?? 0,
@@ -50,6 +53,8 @@ public extension Library {
             forecast: forecast(days: 7, at: now, calendar: calendar),
             nextDue: active.filter { $0.card.phase != .new && $0.card.due > now }.map(\.card.due).min()
         )
+        stats.newWordsWhy = plan.why
+        return stats
     }
 
     /// Days in a row with at least one review. The rest weekday never breaks it,

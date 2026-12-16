@@ -40,7 +40,7 @@ final class AppModel {
     init() {
         let lib = SharedStore.store.load()
         library = lib
-        stats = lib.stats(at: Date(), scheduler: Scheduler(settings: lib.settings))
+        stats = lib.stats(at: Date(), scheduler: Scheduler(library: lib))
         mastery = lib.masteryStats()
         sync.model = self
     }
@@ -80,7 +80,7 @@ final class AppModel {
     }
 
     var settings: LearnerSettings { library.settings }
-    var scheduler: Scheduler { Scheduler(settings: library.settings) }
+    var scheduler: Scheduler { Scheduler(library: library) }
     var engine: QuizEngine { QuizEngine(settings: library.settings, canSpeak: speech.hasHebrewVoice) }
     var needsOnboarding: Bool { !library.settings.onboarded }
 

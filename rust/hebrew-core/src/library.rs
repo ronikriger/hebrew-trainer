@@ -9,7 +9,14 @@ use serde_json::{Map, Value};
 use crate::mastery::{day_number, side_of, Mastery, MasteryCheck, MasteryState, Side, MAX_CHECKS};
 use crate::scheduler::{stable_seed, Scheduler, SplitMix64, DAY};
 use crate::word::{CardState, Grade, Phase, QuestionKind, ReviewLog, Source, Surface, Word};
+use crate::ways::Ways;
 use crate::word_list;
+
+/// The start of the day `t` falls in, for a time zone `tz_offset` seconds from UTC.
+pub fn start_of_day(t: f64, tz_offset: i32) -> f64 {
+    let local = t + tz_offset as f64;
+    local - local.rem_euclid(DAY) - tz_offset as f64
+}
 
 pub const MAX_LOGS: usize = 20_000;
 
@@ -315,11 +322,20 @@ impl Library {
         let i = self.index_of(id)?;
         let before = self.words[i].card.clone();
         let was_mastered = self.words[i].mastery.is_mastered();
-        let seed = stable_seed(id).wrapping_add(before.reps as u64);
-        let card = scheduler.review(&before, grade, now, seed);
         let day = day_number(now, tz_offset);
-        if before.phase == Phase::New {
-            *self.new_introduced.entry(day_key(day)).or_insert(0) += 1;
+        // The answer changes the memory of the way it tested (a self-report from a widget or a
+        // notification: the meaning). Your own sentence and real-life use don't move the schedule.
+        let way: Option<Side> = if kind == Some(QuestionKind::Sentence) || use_it { None } else { kind.map_or(Some(Side::Meaning), side_of) };
+        let ways_before = self.words[i].current_ways();
+        let mut card = before.clone();
+        if let Some(way) = way {
+            let seed = stable_seed(&format!("{id}{}", way.letter())).wrapping_add(ways_before[way].reps as u64);
+            let ways = scheduler.answer(&ways_before, way, grade, now, seed);
+            card = scheduler.summary(&ways, start_of_day(now, tz_offset));
+            self.words[i].ways = ways;
+            if ways_before.m.phase == Phase::New {
+                *self.new_introduced.entry(day_key(day)).or_insert(0) += 1;
+            }
         }
         self.logs.push(ReviewLog {
             word_id: id.to_string(),
@@ -416,16 +432,8 @@ impl Library {
         let soon = rng.below(3) == 0;
         let days = if soon { 30 + rng.below(90) } else { 180 + rng.below(360) } as f64;
         let w = &mut self.words[i];
-        let c = &mut w.card;
-        c.phase = Phase::Review;
-        c.step = 0;
-        c.stability = days;
-        if c.difficulty == 0.0 {
-            c.difficulty = 3.0;
-        }
-        c.due = now + days * DAY;
-        c.last_review = Some(now);
-        c.reps += 1;
+        w.ways = Ways::knew(&w.current_ways(), days, now);
+        w.card = Scheduler::default().summary(&w.ways, start_of_day(now, 0));
         w.mastery.knew_at = Some(now);
         w.mastery.slipped_on = None;
         w.mastery.sorted_unknown = false;

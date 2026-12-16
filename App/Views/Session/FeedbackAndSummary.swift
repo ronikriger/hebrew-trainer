@@ -40,6 +40,26 @@ struct FeedbackPanel: View {
                 MasteryLine(word: now)
             }
 
+            if result.slip, case .text(let typed)? = result.typedAnswer {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("You wrote")
+                    Text(typed).font(Theme.hebrew(18, weight: .semibold))
+                    Text("· it's")
+                    Text(word.unvocalized).font(Theme.hebrew(18, weight: .semibold)).foregroundStyle(Theme.right)
+                }
+                .font(.footnote)
+                .accessibilityElement(children: .combine)
+            } else if result.spellingVariant {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Right. Here it's spelled")
+                    Text(word.unvocalized).font(Theme.hebrew(17, weight: .semibold))
+                    Text("; both spellings are used.")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+            }
+
             if let id = result.mixedUpWith, let other = model.library.word(id) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("Mixed up with")
@@ -87,6 +107,7 @@ struct FeedbackPanel: View {
 
     private var headline: String {
         if result.becameMastered { return "Mastered! Three ways, a week apart, and your own sentence 🎉" }
+        if result.slip { return "Almost! One letter off. It counts as shaky, and comes back soon" }
         if result.slipped != nil { return "Slipped. Get it right on another day to master it again" }
         if !result.correct {
             if result.wasNew { return "Not yet. That's normal for a new word" }
