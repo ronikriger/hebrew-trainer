@@ -65,14 +65,25 @@ function store(res) {
 let hadOld = false;
 self.addEventListener('install', (event) => {
   hadOld = !!self.registration.active;
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'no-cache' }))).then(() => saveFonts(c))).then(() => self.skipWaiting()));
+  // The page is downloaded once and saved under both of its addresses; fonts are saved after taking over,
+  // so on a slow connection the new version is ready as soon as possible.
+  event.waitUntil(caches.open(CACHE).then(async (c) => {
+    const res = await fetch('./index.html', { cache: 'no-cache', credentials: 'same-origin' });
+    if (!res.ok) throw new Error('page ' + res.status);
+    const html = await res.text();
+    const page = () => new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    await c.addAll(CORE.filter((u) => u !== './' && u !== './index.html').map((u) => new Request(u, { cache: 'no-cache' })));
+    await prefetchData(c, html);
+    await c.put('./index.html', page());
+    await c.put('./', page());
+  }).then(() => self.skipWaiting()));
 });
 
 // Asks a page whether it can switch to a new version by itself. Pages from before this existed don't answer.
 function canSwitch(cl) {
   return new Promise((resolve) => {
     const ch = new MessageChannel();
-    const t = setTimeout(() => resolve(false), 1500);
+    const t = setTimeout(() => resolve(false), 600);
     ch.port1.onmessage = () => { clearTimeout(t); resolve(true); };
     try { cl.postMessage({ type: 'hello' }, [ch.port2]); } catch (e) { clearTimeout(t); resolve(false); }
   });
@@ -85,15 +96,18 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(async () => {
-        if (!updating) return;
-        // This worker replaced an older one and saved the newest page while installing. Open pages that know how
-        // are told a new version is ready; older ones can't be, and would stay old, so they're reopened now.
-        for (const cl of await self.clients.matchAll({ type: 'window' })) {
-          if (await canSwitch(cl)) cl.postMessage({ type: 'updated' });
+        // This worker saved the newest page while installing. Open pages that know how are told a new version
+        // is ready (when this replaced an older worker); pages from before this existed can't be told, and would
+        // stay old, so they're reopened now.
+        const open = await self.clients.matchAll({ type: 'window' });
+        await Promise.all(open.map(async (cl) => {
+          if (await canSwitch(cl)) { if (updating) cl.postMessage({ type: 'updated' }); }
+          // Not awaited: the reopened page is served by this worker, which can't serve it until it finishes taking over.
           else if (cl.navigate) cl.navigate(cl.url).catch(() => {});
-        }
+        }));
       })
       .catch(() => {})
+      .then(() => caches.open(CACHE).then(saveFonts))
   );
 });
 
