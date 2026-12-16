@@ -26,7 +26,7 @@ a{color:#6ec6ff}</style></head><body><main>
     if(window.caches){
       const ks=await caches.keys();say('Saved copies found: '+(ks.join(', ')||'none'));
       for(const k of ks){const c=await caches.open(k);const hit=await c.match('../index.html');
-        if(hit){const t=await hit.clone().text();say(' - saved app page is the '+(/sortFling/.test(t)?'NEW':'OLD')+' version ('+t.length+' bytes)')}}
+        if(hit){const t=await hit.clone().text();say(' - saved app page is the '+(t.includes('function sort'+'Fling')?'NEW':'OLD')+' version ('+t.length+' bytes)')}}
       await Promise.all(ks.map(k=>caches.delete(k)));say('Saved copies cleared.');
     }
     say('Done. Opening the newest version…');
