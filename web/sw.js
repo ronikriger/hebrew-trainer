@@ -62,7 +62,7 @@ function store(res) {
   })().catch(() => {});
 }
 
-let hadOld = false;
+let hadOld = false, fontsSaved = false;
 self.addEventListener('install', (event) => {
   hadOld = !!self.registration.active;
   // The page is downloaded once and saved under both of its addresses; fonts are saved after taking over,
@@ -107,7 +107,6 @@ self.addEventListener('activate', (event) => {
         }));
       })
       .catch(() => {})
-      .then(() => caches.open(CACHE).then(saveFonts))
   );
 });
 
@@ -129,6 +128,12 @@ self.addEventListener('fetch', (event) => {
   if (!sameOrigin && !isFont) return;
 
   if (req.mode === 'navigate') {
+    // Only the app itself is opened from the saved copy; any other page (like the reset page) loads normally.
+    const scope = new URL(self.registration.scope).pathname;
+    if (url.pathname !== scope && url.pathname !== scope + 'index.html') return;
+    // Fonts are saved in the background the first time the app opens, never while this worker is taking over
+    // (nothing can load until that finishes).
+    if (!fontsSaved) { fontsSaved = true; event.waitUntil(caches.open(CACHE).then(saveFonts).catch(() => {})); }
     const saved = caches.match('./index.html');
     // GitHub Pages lets browsers reuse a page for 10 minutes; ask it each time instead (a quick "not changed" if not).
     const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(req)).then((res) => {
