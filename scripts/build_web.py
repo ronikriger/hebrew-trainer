@@ -47,10 +47,17 @@ html = (src.replace("<!--CORE-->", '<script id="core">\n' + core + "\n</script>"
         .replace("/*PACKS*/", packs, 1)
         .replace("/*SENTS*/", f"'sents.js?v={sver}'", 1)
         .replace("<!--WORDS-->", f'<script src="words.js?v={ver}"></script>', 1))
-# The version shown in Settings: when it was built and a short fingerprint of the page.
-import datetime
+# The version shown in Settings: the git commit it was built from and when. GitHub Actions passes the commit
+# being published (GITHUB_SHA); a local build uses the checked-out commit.
+import datetime, os, subprocess
 stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y %H:%M UTC")
-build = hashlib.sha256(html.encode("utf-8")).hexdigest()[:7] + " · " + stamp
+commit = os.environ.get("GITHUB_SHA", "")
+if not commit:
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        commit = ""
+build = (commit[:7] or "local") + " · " + stamp
 html = html.replace("/*BUILD*/'dev'", json.dumps(build), 1)
 (root / "index.html").write_text(html, encoding="utf-8")
 print("wrote", root / "index.html", "words.js", f"({len(words)} words, v={ver})", "sents.js", f"({len(sents['s'])} sentences, v={sver})")

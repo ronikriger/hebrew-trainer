@@ -2925,13 +2925,13 @@ function start(data){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   syncNow('start');
   // Offline support when it runs as its own site (GitHub Pages, Home Screen).
-  if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-  // The app always opens from its saved copy; a new version downloads in the background (sw.js). When one is
-  // ready, it opens the next time you come back to the app, never in the middle of a quiz. Your progress is
-  // already saved on this device by then.
-  try{navigator.serviceWorker.addEventListener('message',e=>{const t=e.data&&e.data.type;
-    if(t==='hello'&&e.ports&&e.ports[0]){e.ports[0].postMessage('ok');return}
-    if(t!=='updated')return;updateReady=true;
+  if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  // Opening asks GitHub first and falls back to the saved copy after 3 s (sw.js). If the saved copy opened and a
+  // newer version arrives, it switches once: right away if you haven't touched anything yet, otherwise the next
+  // time you come back to the app, never in the middle of a quiz. Your progress is already saved by then.
+  try{navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data&&e.data.type==='hello'&&e.ports&&e.ports[0]){e.ports[0].postMessage({v:2,build:BUILD});return}
+    if(!(e.data&&e.data.type==='updated'&&e.data.v>=2)||updateReady)return;updateReady=true;
     // Arrived in the first seconds after opening or coming back, before you've touched anything: switch now.
     // Otherwise, the next time you come back.
     if(!touched&&!SS&&dr.hidden&&now()-openedAt<15000)location.reload()});navigator.serviceWorker.startMessages()}catch(e){}
