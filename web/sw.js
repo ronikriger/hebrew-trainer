@@ -1,6 +1,8 @@
 // Offline support for the Hebrew trainer.
-// The page itself is fetched from the network first, so updates arrive as soon as you're online;
-// everything else (icons, fonts) comes from the cache and refreshes in the background.
+// The page itself is fetched from the network first, so updates arrive as soon as you're online. On a slow
+// connection the saved copy opens after 3 seconds and the new version finishes downloading for the next launch,
+// word list and sentences included, so an update never shows a blank screen.
+// Everything else (icons, fonts) comes from the cache and refreshes in the background.
 // Keep the CACHE name unless old files must go: renaming it also drops the saved word list.
 const CACHE = 'hebrew-trainer-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -24,6 +26,27 @@ async function saveFonts(c) {
   } catch (e) { /* offline or blocked: fonts are cached on the next visit instead */ }
 }
 
+const WAIT_MS = 3000;
+
+// Keeps one copy of the word list and of the sentences: the newest.
+async function keepNewest(c, req, res) {
+  const file = new URL(req.url || req).pathname.split('/').pop();
+  for (const k of await c.keys()) if (new URL(k.url).pathname.endsWith('/' + file) && k.url !== (req.url || req)) await c.delete(k);
+  await c.put(req, res);
+}
+
+// The word list and sentences a newly downloaded page asks for, fetched now so its first launch is instant.
+async function prefetchData(c, html) {
+  for (const m of html.matchAll(/(?:words|sents)\.js\?v=[0-9a-f]+/g)) {
+    const url = new URL(m[0], self.registration.scope).href;
+    if (await c.match(url)) continue;
+    try {
+      const res = await fetch(url);
+      if (res.ok) await keepNewest(c, url, res);
+    } catch (e) { /* offline: fetched when the page asks for it */ }
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE).then(() => saveFonts(c))).then(() => self.skipWaiting()));
 });
@@ -45,15 +68,22 @@ self.addEventListener('fetch', (event) => {
   if (!sameOrigin && !isFont) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+    const net = fetch(req).then(async (res) => {
+      if (res && res.ok) {
+        const page = res.clone(), text = res.clone();
+        const c = await caches.open(CACHE);
+        await c.put('./index.html', page);
+        await prefetchData(c, await text.text());
+      }
+      return res;
+    });
+    event.waitUntil(net.catch(() => {}));
+    event.respondWith((async () => {
+      const saved = await caches.match('./index.html');
+      if (!saved) return net.catch(() => Response.error());
+      const slow = new Promise((resolve) => setTimeout(() => resolve(null), WAIT_MS));
+      return (await Promise.race([net.catch(() => null), slow])) || saved;
+    })());
     return;
   }
 
@@ -65,10 +95,7 @@ self.addEventListener('fetch', (event) => {
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then(async (c) => {
-            for (const k of await c.keys()) if (new URL(k.url).pathname.endsWith('/' + file) && k.url !== req.url) await c.delete(k);
-            await c.put(req, copy);
-          });
+          caches.open(CACHE).then((c) => keepNewest(c, req, copy));
         }
         return res;
       }))

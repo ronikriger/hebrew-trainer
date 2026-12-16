@@ -342,6 +342,7 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 </style>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:var(--bg);color:var(--mute);font:500 17px/1.4 system-ui,sans-serif">Loading your words…</div>
 <div class="sbar" aria-hidden="true"></div>
 <header class="top">
   <div class="topin">
@@ -2916,6 +2917,7 @@ function toast(msg,undo){
 
 function start(data){
   loadLocal();linkTop();
+  requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
   refreshMissions();
   // The IndexedDB copy also holds your answer records. Once they're in, fitting runs if it's due.
   idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
