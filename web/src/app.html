@@ -267,6 +267,13 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;text-align:end;font-weight:500}
 .foot{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:14px}
 /* new in v3: hooks, speaking, editing, install, reminders */
 .hook{display:flex;gap:8px;align-items:flex-start;background:var(--card2);border-radius:14px;padding:10px 12px;font-size:15px;text-align:start}
+.famhint{display:flex;gap:8px;align-items:flex-start;background:var(--card2);border-radius:14px;padding:10px 12px;font-size:15px;text-align:start}
+.famhint svg{color:var(--sun);margin-top:2px;flex:none}.famhint b{font-weight:600}.famhint .he{font-size:17px}
+.guessres{display:flex;gap:8px;align-items:center;justify-content:center;font-weight:600;color:var(--ok);text-align:center}.guessres.no{color:var(--mute)}
+.ways{display:grid;gap:8px}.way{display:grid;grid-template-columns:7.5em 1fr auto auto;gap:8px;align-items:center;font-size:15px}
+.way .gauge.sm{height:6px}.way b{min-width:3ch;text-align:end}
+.fam{display:flex;flex-wrap:wrap;gap:6px}.famw{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:start;color:inherit;font:inherit;cursor:pointer}
+.famw .he{font-size:18px}.famw.on{border-color:var(--ok)}
 .hook svg{color:var(--sun);margin-top:2px}
 .hook b{font-weight:600}
 .fb .hook{background:rgba(255,255,255,.45)}
@@ -431,10 +438,13 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 <div class="dr" id="dr" hidden></div>
 <div id="toast" hidden role="status"></div>
 
+<!--CORE-->
 <!--WORDS-->
 <script>
 {
 /*PACKS*/
+// Example sentences for the 4,000 words, loaded once the app has opened (web/sents.js).
+const SENTS_URL=/*SENTS*/;
 // v1 built-in words, only to carry over progress saved by the first version.
 const V1=["תּוֹר","מִי אַחֲרוֹן?","רֶגַע","סַבְלָנוּת","פָּקִיד","טוֹפֶס","מִסְפָּר","תְּעוּדַת זֶהוּת","קוּפַּת חוֹלִים","חֶשְׁבּוֹן","מְחִיר","זוֹל","יָקָר","מַכּוֹלֶת","אוֹטוֹבּוּס","תַּחֲנָה","רַכֶּבֶת","רְחוֹב","דִּירָה","מַפְתֵּחַ","אַרְנָק","מַזְגָן","מִשְׂרָד","עֲבוֹדָה","כֶּסֶף","מִשְׁפָּחָה","אֲרוּחָה","מָחָר","אֶתְמוֹל","עַכְשָׁיו","לְאַט","בְּסֵדֶר","אֵין בְּעָיָה","אַחְלָה","חַיָּל","מְפַקֵּד","בָּסִיס","שְׁמִירָה","מַדִּים","טִירוֹנוּת","יְצִיאָה"];
 const V1EXTRA={b21:["אַרְנָק","arnak","wallet"],b25:["כֶּסֶף","kesef","money"],b26:["מִשְׁפָּחָה","mishpacha","family"],b27:["אֲרוּחָה","arucha","meal"]};
@@ -493,47 +503,24 @@ let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(typeof render==='function')render()});
 function lev(a,b){a=Array.from(a);b=Array.from(b);const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 
-/* ---------- memory model (FSRS-4.5, same as the iPhone app) ---------- */
-const FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
-const DECAY=-0.5,FACTOR=19/81,LSTEPS=[MIN,10*MIN,60*MIN,240*MIN],RSTEPS=[10*MIN,60*MIN];
-const Rof=(t,s)=>s>0?Math.pow(1+FACTOR*Math.max(t,0)/s,DECAY):0;
-const clampD=d=>Math.min(Math.max(d,1),10);
-const S0=g=>Math.max(FW[g-1],0.1), D0=g=>clampD(FW[4]-FW[5]*(g-3));
-const nextD=(d,g)=>clampD(FW[7]*D0(3)+(1-FW[7])*(d-FW[6]*(g-3)));
-const recallS=(d,s,r,g)=>s*(1+Math.exp(FW[8])*(11-d)*Math.pow(s,-FW[9])*(Math.exp(FW[10]*(1-r))-1)*(g===2?FW[15]:1)*(g===4?FW[16]:1));
-const forgetS=(d,s,r)=>Math.min(Math.max(FW[11]*Math.pow(d,-FW[12])*(Math.pow(s+1,FW[13])-1)*Math.exp(FW[14]*(1-r)),0.1),s);
-function ivlDays(s,seed){
-  let d=s/FACTOR*(Math.pow(S.ret,1/DECAY)-1);
-  d=Math.min(Math.max(Math.round(d),1),1095);
-  if(d>=3){const sp=Math.max(1,Math.round(d*.05));d=Math.min(Math.max(d+(seed%(2*sp+1))-sp,2),1095)}
-  return d;
-}
-const NEWCARD=()=>({ph:'new',st:0,S:0,D:0,due:0,last:0,reps:0,lapses:0});
+/* ---------- memory model: FSRS-4.5, kept for each way of knowing a word (core.js, the same in the iPhone app) ---------- */
+// Each word has a card for each way: k.m its meaning, k.c understanding it in a sentence, k.r producing it yourself.
+// w.c sums them up for the rest of the app: the meaning's strength and steps, and when the next way is due.
+// The weights are the standard FSRS ones until the app has fitted them to your own answers (META.fit).
+const NEWCARD=CORE.NEWCARD,Rof=CORE.Rof;
+let MODEL=CORE.model(null);
+function setModel(){MODEL=CORE.model(META.fit&&META.fit.P)}
+const S0=g=>MODEL.S0('m',g),D0=g=>MODEL.D0(g);
 // Mastery record: e = right answers [day, kind], u = day first used in a sentence, knew = when you said you knew it,
 // at = when it became mastered, lost = day it slipped after mastery, s = sorted as "don't know yet".
 const MNEW=()=>({e:[],u:0,knew:0,at:0,lost:0,s:0});
-function review(card,g,t,seed){
-  const c={...card};
-  const grad=()=>{c.ph='review';c.st=0;c.due=t+ivlDays(c.S,seed)*DAY};
-  const enter=(ph,st)=>{const steps=ph==='learning'?LSTEPS:RSTEPS;if(st>=steps.length)grad();else{c.ph=ph;c.st=st;c.due=t+steps[st]}};
-  const hard=(steps,st)=>st===0&&steps.length>1?(steps[0]+steps[1])/2:steps[Math.min(st,steps.length-1)];
-  if(c.ph==='new'){
-    c.S=S0(g);c.D=D0(g);
-    if(g===1)enter('learning',0);else if(g===2){c.ph='learning';c.st=0;c.due=t+hard(LSTEPS,0)}else if(g===3)enter('learning',1);else grad();
-  }else if(c.ph==='learning'||c.ph==='relearning'){
-    const steps=c.ph==='learning'?LSTEPS:RSTEPS;c.D=nextD(c.D,g);
-    if(g===1){if(c.ph==='learning')c.S=Math.min(c.S,S0(1));enter(c.ph,0)}
-    else if(g===2)c.due=t+hard(steps,c.st);
-    else if(g===3)enter(c.ph,c.st+1);
-    else{if(c.ph==='learning')c.S=Math.max(c.S,S0(4));grad()}
-  }else{
-    const r=Rof(c.last?Math.max(0,(t-c.last)/DAY):0,Math.max(c.S,.1)),d0=c.D;
-    if(g===1){c.lapses++;c.S=forgetS(d0,Math.max(c.S,.1),r);c.D=nextD(d0,1);enter('relearning',0)}
-    else{c.S=recallS(d0,Math.max(c.S,.1),r,g);c.D=nextD(d0,g);c.due=t+ivlDays(c.S,seed)*DAY}
-  }
-  c.reps++;c.last=t;return c;
-}
-const recall=(w,t=now())=>w.c.ph==='new'||!w.c.last?0:Rof((t-w.c.last)/DAY,w.c.S);
+// A word's cards changed: work out its summary card again.
+function setWays(w,k){w.k=k;w.c=CORE.summary(k,startOfDay(now()))}
+// The chance you'd remember a word now: its weakest way.
+const recall=(w,t=now())=>CORE.recallOf(w.k,t);
+// Every answer goes into the word's record [time, question, grade, extra]: the app learns your memory from it.
+// It lives in the IndexedDB copy and the synced copy, not in the quick local copy (which has little room).
+function logIt(w,e){const rec={L:w.L,LB:w.LB};CORE.logAnswer(rec,e,w.k,MODEL);w.L=rec.L;w.LB=rec.LB}
 // The item with the smallest score, in one pass: cheaper than sorting everything to take the first.
 function minBy(a,f){let best,bv=Infinity;for(const x of a){const v=f(x);if(v<bv){bv=v;best=x}}return best}
 
@@ -543,7 +530,7 @@ let META={missions:[],mday:'',intro:{}};
 let DAYS={};
 let W=[];
 for(const p of PACKS) p.w.forEach((x,i)=>W.push(mk({id:p.id+'.'+(i+1),he:x[0],plain:x[1],tr:x[2],en:x[3],ex:x[4],exEn:x[5],notes:x[6],tags:p.tags.slice(),pack:p.id,own:false,added:0})));
-function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn:'',notes:'',hook:'',tags:[],pack:null,own:false,added:0,hidden:false,uses:0,mine:[],at:0,rank:0,pos:'',exs:[],alias:null,m:MNEW(),c:NEWCARD()},o)}
+function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn:'',notes:'',hook:'',tags:[],pack:null,own:false,added:0,hidden:false,uses:0,mine:[],at:0,rank:0,pos:'',exs:[],alias:null,root:'',m:MNEW(),c:NEWCARD(),k:CORE.NEWWAYS(),L:null,LB:null},o)}
 const unv=w=>w.plain||strip(w.he).trim();
 const wkey=w=>keyOf(unv(w));
 const packOn=w=>!w.pack||w.rank>0||S.packs.includes(w.pack);
@@ -559,8 +546,8 @@ const TOPW=typeof TOP!=='undefined'&&Array.isArray(TOP)?TOP:[];
   TOPW.forEach((x,i)=>{
     const r=i+1,k=keys[i],exs=Array.isArray(x[6])?x[6]:[];
     const pw=many.get(k)===1&&pk.get(k);
-    if(pw&&!pw.rank){pw.rank=r;pw.pos=x[5]||'';pw.exs=exs;if(!pw.tr)pw.tr=x[2];return}
-    W.push(mk({id:'t'+r,he:x[0],plain:x[1]||'',tr:x[2]||'',en:x[3]||'',notes:x[4]||'',pos:x[5]||'',exs,rank:r,pack:'top'}));
+    if(pw&&!pw.rank){pw.rank=r;pw.pos=x[5]||'';pw.exs=exs;pw.root=x[7]||'';if(!pw.tr)pw.tr=x[2];return}
+    W.push(mk({id:'t'+r,he:x[0],plain:x[1]||'',tr:x[2]||'',en:x[3]||'',notes:x[4]||'',pos:x[5]||'',exs,rank:r,pack:'top',root:x[7]||''}));
   });
 }
 // Your own words that are on the list take its place there, so nothing is learned twice.
@@ -570,7 +557,7 @@ function linkTop(){
   for(const w of W){
     if(!w.own||w.rank)continue;
     const t=top.get(wkey(w));if(!t||t.alias||t.c.ph!=='new'||t.at)continue;
-    w.rank=t.rank;w.pos=w.pos||t.pos;if(!w.exs.length)w.exs=t.exs;t.alias=w.id;
+    w.rank=t.rank;w.pos=w.pos||t.pos;w.root=t.root;if(!w.exs.length)w.exs=t.exs;t.alias=w.id;
   }
 }
 function maturity(w){if(w.c.ph==='new')return'new';if(w.c.ph!=='review')return'learning';return w.c.S>=21?'known':'young'}
@@ -633,11 +620,14 @@ function noteDay(t){const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,
 function markKnew(w,t=now()){
   const r=rng(seedOf(w.id)+t),days=r()<1/3?30+Math.floor(r()*90):180+Math.floor(r()*360);
   w.m.knew=t;w.m.lost=0;w.m.s=0;
-  w.c={...w.c,ph:'review',st:0,S:days,D:w.c.D||3,due:t+days*DAY,last:t,reps:w.c.reps+1};
+  logIt(w,[Math.round(t/1000),'k',3,days]);
+  setWays(w,CORE.knewWays(w.k,days,t));
   updateMastery(w,t);saveWord(w);noteDay(t);
 }
-const snapW=w=>({c:{...w.c},m:JSON.parse(JSON.stringify(w.m))});
-function restoreW(w,snap){w.c=snap.c;w.m=snap.m;w._ck=undefined;saveWord(w);noteDay(now())}
+const snapW=w=>({k:CORE.copyWays(w.k),m:JSON.parse(JSON.stringify(w.m)),n:w.L?w.L.length:0,LB:w.LB});
+function restoreW(w,snap){w.m=snap.m;if(w.L){w.L.length=Math.min(w.L.length,snap.n);if(!w.L.length)w.L=null}w.LB=snap.LB;setWays(w,snap.k);w._ck=undefined;saveWord(w);noteDay(now())}
+// Starting a word over: new cards, and its record restarts here.
+function resetWord(w){setWays(w,CORE.NEWWAYS());w.m=MNEW();w._ck=undefined;w.L=null;w.LB=CORE.resetBase(Math.round(now()/1000))}
 function mline(w){
   const st=mstate(w);
   if(st==='knew')return'You already knew it';
@@ -664,9 +654,12 @@ const LK='hebtrainer.v2',LK1='hebtrainer.v1';
 let backend='mem',col=null;const writing=new Map();
 // Saved compactly: fields at their default are left out, and every version of the app reads them back as defaults.
 const r4=v=>Math.round(v*1e4)/1e4;
-function wbody(w){
+// full: with the word's answer record (for the IndexedDB copy, sync and backups).
+function wbody(w,full){
   const b={v:2,at:w.at},c=w.c;
   if(c.ph!=='new'||c.reps||c.due){const o={ph:c.ph,S:r4(c.S),D:r4(c.D),due:c.due,reps:c.reps};if(c.st)o.st=c.st;if(c.last)o.last=c.last;if(c.lapses)o.lapses=c.lapses;b.c=o}
+  if(w.k.m.ph!=='new'||w.k.c.ph!=='new'||w.k.r.ph!=='new')b.k=CORE.packWays(w.k);
+  if(full){if(w.L&&w.L.length)b.L=w.L;if(w.LB)b.LB=w.LB}
   if(w.hidden)b.hidden=true;
   if(w.uses)b.uses=w.uses;
   if(w.mine.length)b.mine=w.mine.slice(0,10);
@@ -714,6 +707,10 @@ function applyBody(id,b){
   w.mine=Array.isArray(b.mine)?b.mine.filter(x=>typeof x==='string').map(x=>x.slice(0,300)):[];
   w.hook=typeof b.hook==='string'?b.hook.slice(0,200):'';
   w.m=sanM(b.m);w._ck=undefined;
+  // Cards for each way; a word saved by an older version gets them from its single card.
+  const k=b.k&&typeof b.k==='object'?CORE.unpackWays(b.k):null;
+  setWays(w,k&&k.m.ph!=='new'?k:CORE.waysFrom(w.c,new Set(w.m.e.map(x=>SIDE[x[1]])),!!(w.m.knew||w.m.at)));
+  mergeLog(w,b);
   if(w.own){for(const k of ['he','plain','tr','en','ex','exEn','notes'])w[k]=str(b[k],w[k]);w.added=num(b.added,0);w.tags=Array.isArray(b.tags)?b.tags.filter(x=>typeof x==='string').slice(0,8):[]}
   else if(typeof b.ex==='string'){w.ex=str(b.ex,w.ex);w.exEn=str(b.exEn,w.exEn)}
   return w;
@@ -739,6 +736,7 @@ function migrateV1(id,b){
     w.c=c;
   }
   w.hidden=w.hidden||!!b.hidden;w.at=Math.max(w.at,num(b.at,0));
+  setWays(w,CORE.waysFrom(w.c,new Set(),false));
   w.migrated=id!==w.id?id:null;
   return w;
 }
@@ -748,7 +746,7 @@ function loadLocal(){
     if(raw){
       const m=JSON.parse(raw)||{};
       if(m.S&&typeof m.S==='object')Object.assign(S,sanS(m.S));
-      if(m.META&&typeof m.META==='object')META=sanMeta(m.META);
+      if(m.META&&typeof m.META==='object'){META=sanMeta(m.META);setModel()}
       if(m.DAYS&&typeof m.DAYS==='object')DAYS=sanDays(m.DAYS);
       metaAt=num(m.mAt,0);setAt=num(m.sAt,metaAt);daysAt=num(m.dAt,0);dirtyAt=num(m.dirty,0);
       if(m.DEL&&typeof m.DEL==='object')for(const [k,v] of Object.entries(m.DEL))if(typeof v==='number')DEL[k]=v;
@@ -777,6 +775,9 @@ function sanMeta(o){
   if(Array.isArray(o.missions))m.missions=o.missions.filter(x=>x&&typeof x.id==='string'&&typeof x.w==='string'&&typeof x.k==='string').slice(0,5).map(x=>({id:x.id,w:x.w,k:x.k,sit:typeof x.sit==='string'?x.sit:null,done:!!x.done}));
   if(typeof o.mday==='string')m.mday=o.mday;
   if(o.intro&&typeof o.intro==='object')for(const [k,v] of Object.entries(o.intro))if(typeof v==='number')m.intro[k]=v;
+  // The memory model fitted to your answers, and the last time fitting was tried.
+  if(o.fit&&typeof o.fit==='object'&&CORE.validP(o.fit.P))m.fit={P:CORE.fromVec(CORE.tidy(CORE.toVec(o.fit.P))),n:num(o.fit.n,0),at:num(o.fit.at,0),before:num(o.fit.before,0),after:num(o.fit.after,0),testN:num(o.fit.testN,0)};
+  if(o.fitTry&&typeof o.fitTry==='object')m.fitTry={at:num(o.fitTry.at,0),n:num(o.fitTry.n,0),why:str(o.fitTry.why,'',20)};
   return m;
 }
 function sanDays(o){
@@ -784,20 +785,20 @@ function sanDays(o){
   for(const [k,v] of Object.entries(o)){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=='object')continue;
     const src={};if(v.src&&typeof v.src==='object')for(const [a,b] of Object.entries(v.src))if(typeof b==='number')src[a]=b;
-    d[k]={n:num(v.n,0),ok:num(v.ok,0),k:num(v.k,0),m:num(v.m,0),e:num(v.e,0),src};
+    d[k]={n:num(v.n,0),ok:num(v.ok,0),k:num(v.k,0),m:num(v.m,0),e:num(v.e,0),y:num(v.y,0),yk:num(v.yk,0),src};
   }
   return d;
 }
 let localT=null,dirtyAt=0;
 // Every change is written to this device within a moment, and right away when the app is closed or hidden.
-function snapshot(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return{S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,dAt:daysAt,DEL,dirty:dirtyAt}}
+function snapshot(full){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w,full);return{S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,dAt:daysAt,DEL,dirty:dirtyAt}}
 function writeLocal(){
   localT=null;
   const snap=snapshot();let ok=false;
   try{localStorage.setItem(LK,JSON.stringify(snap));ok=true}catch(e){}
   if(ok){idbSoon();return true}
   // The local store is full or blocked: the IndexedDB copy has room for years of progress.
-  idbWrite(snap).then(done=>{if(!done&&!saveWarned){saveWarned=true;toast("Your progress couldn't be saved on this device. Turn on sync in Settings, or save a backup.")}});
+  idbWrite(snapshot(true)).then(done=>{if(!done&&!saveWarned){saveWarned=true;toast("Your progress couldn't be saved on this device. Turn on sync in Settings, or save a backup.")}});
   return false;
 }
 let saveWarned=false;
@@ -819,8 +820,8 @@ async function idbRead(){
   const db=await idbOpen();if(!db)return null;
   return new Promise(res=>{try{const r=db.transaction('kv').objectStore('kv').get('state');r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(e){res(null)}});
 }
-function idbSoon(){if(!IDB.t)IDB.t=setTimeout(()=>{IDB.t=null;idbWrite(snapshot())},2500)}
-function idbNow(){if(IDB.t){clearTimeout(IDB.t);IDB.t=null;return idbWrite(snapshot())}return Promise.resolve(true)}
+function idbSoon(){if(!IDB.t)IDB.t=setTimeout(()=>{IDB.t=null;idbWrite(snapshot(true))},2500)}
+function idbNow(){if(IDB.t){clearTimeout(IDB.t);IDB.t=null;return idbWrite(snapshot(true))}return Promise.resolve(true)}
 // After another copy (IndexedDB, the gist, a backup) changed words here: refresh everything that depends on them.
 function afterMerge(){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
 // Saved before the app does anything else: several changes from one tap are written together, at once.
@@ -857,7 +858,13 @@ function saveMeta(){metaAt=now();saveLocal();put('meta')}
 // A change you made to the settings (missions and daily counts use saveMeta only).
 function saveSet(){setAt=now();saveMeta()}
 // Another device's daily notes: the newer copy, keeping the larger count of new words for each day.
-function takeMeta(r){r=sanMeta(r);for(const [k,v] of Object.entries(META.intro||{}))if((r.intro[k]||0)<v)r.intro[k]=v;META=r}
+function takeMeta(r){
+  r=sanMeta(r);for(const [k,v] of Object.entries(META.intro||{}))if((r.intro[k]||0)<v)r.intro[k]=v;
+  // The newer fitted model is kept, whichever copy's other notes win.
+  if(META.fit&&(!r.fit||r.fit.at<META.fit.at))r.fit=META.fit;
+  if(META.fitTry&&(!r.fitTry||r.fitTry.at<META.fitTry.at))r.fitTry=META.fitTry;
+  META=r;setModel();
+}
 function saveDays(){daysAt=now();saveLocal();put('days')}
 function showStore(){
   $('#store').textContent=backend==='db'?'Saved to your Claude account, so it follows you to any device.':gh&&gh.token?(syncErr?SYNCMSG[syncErr]||SYNCMSG.http:'Saved on this device and synced to your GitHub'+(gh.last?' ('+ago(gh.last)+')':'')+'.'):backend==='local'?'Saved on this device. Turn on sync in Settings to share it with your other devices.':"Progress isn't saved in this view.";
@@ -932,11 +939,11 @@ function remoteLacks(m){
   if(metaAt>num(m.mAt,0)||setAt>num(m.sAt,num(m.mAt,0)))return true;
   const rd=m.DAYS&&typeof m.DAYS==='object'?m.DAYS:{};
   for(const [k,v] of Object.entries(DAYS)){const r=rd[k];if(!r||num(r.n,0)<v.n)return true}
-  for(const w of W){if(!(w.own||w.at))continue;const b=m.W[w.id];if(!b||num(b.at,0)<(w.at||0))return true}
+  for(const w of W){if(!(w.own||w.at))continue;const b=m.W[w.id];if(!b||num(b.at,0)<(w.at||0)||(w.L&&w.L.length>(Array.isArray(b.L)?b.L.length:0)))return true}
   for(const [id,t] of Object.entries(DEL))if(!m.DEL||num(m.DEL[id],0)<t)return true;
   return false;
 }
-function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
+function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w,true);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 // Merge another device's copy into this one. Returns how many words changed here.
 function mergeIn(m){
   if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object')return 0;
@@ -952,10 +959,17 @@ function mergeIn(m){
   }
   for(const [id,b] of Object.entries(m.W)){
     if(!b||typeof b!=='object'||(DEL[id]&&DEL[id]>=num(b.at,0)))continue;
-    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0))continue;
+    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0)){if(mergeLog(local,b))n++;continue}
     const w=applyBody(id,b);if(w){w.migrated=null;n++}
   }
   return n;
+}
+// Answers recorded on another device, or in the other saved copy, join this word's record.
+function mergeLog(w,b){
+  if(!b||(!b.L&&!b.LB))return false;
+  const n0=w.L?w.L.length:0,b0=w.LB,rec={L:CORE.mergeLogs(w.L,CORE.cleanLog(b.L)),LB:CORE.mergeBase(w.LB,CORE.cleanBase(b.LB))};
+  CORE.capLog(rec,MODEL);w.L=rec.L.length?rec.L:null;w.LB=rec.LB;
+  return (w.L?w.L.length:0)!==n0||w.LB!==b0;
 }
 function scheduleSync(){if(!gh||!gh.token)return;const t=now();if(!syncFirst)syncFirst=t;clearTimeout(syncT);syncT=setTimeout(()=>syncNow('change'),Math.max(300,Math.min(SYNCT.idle,syncFirst+SYNCT.max-t)))}
 async function syncNow(why){
@@ -1044,7 +1058,17 @@ function dueWords(t=now()){
   return active().filter(w=>w.c.ph!=='new'&&w.c.due<=t).sort((a,b)=>(isStep(b)-isStep(a))||(recall(a,t)-recall(b,t)));
 }
 const introToday=()=>META.intro[dayKey(now())]||0;
-const newLeft=()=>Math.max(0,S.newPerDay-introToday());
+// New words today: your setting at most, fewer while reviews are piling up or recent words keep slipping (core.js).
+let NP=null;
+function newPlan(){
+  const t=now(),k=dayKey(t),d=DAYS[k]||{n:0},key=[k,d.n,introToday(),S.newPerDay,Math.floor(t/6e4),W.length].join('|');
+  if(NP&&NP.key===key)return NP.v;
+  const counts=[],young={n:0,ok:0};
+  for(let i=14;i>=0;i--){const x=DAYS[dayKey(t-i*DAY)];if(i)counts.push(x?x.n:0);if(i<=7&&x){young.n+=x.y||0;young.ok+=x.yk||0}}
+  const v=CORE.newToday({setting:S.newPerDay,introduced:introToday(),due:dueWords(t).length,answeredToday:d.n,capacity:CORE.capacityOf(counts),young});
+  v.young=young;NP={key,v};return v;
+}
+const newLeft=()=>newPlan().n;
 const packIndex=w=>{if(w.own)return -1;const i=PACKS.findIndex(p=>p.id===w.pack);return i*1000+(+w.id.split('.')[1]||0)};
 // New words: yours first, then the 4,000 in frequency order, with one situation phrase mixed in after every 4.
 function newWords(){
@@ -1054,6 +1078,9 @@ function newWords(){
     if(w.own)own.push(w);else if(w.rank)ranked.push(w);else if(packOn(w))extra.push(w);
   }
   own.sort((a,b)=>b.added-a.added);ranked.sort((a,b)=>a.rank-b.rank);extra.sort((a,b)=>packIndex(a)-packIndex(b));
+  // Of the next 30, words whose family you already know come first: the root you know makes them easier to learn.
+  const head=ranked.slice(0,30),fam=head.filter(w=>famKnown(w).length);
+  if(fam.length)ranked.splice(0,30,...fam,...head.filter(w=>!fam.includes(w)));
   const out=own;let i=0,j=0;
   while(i<ranked.length||j<extra.length){for(let n=0;n<4&&i<ranked.length;n++)out.push(ranked[i++]);if(j<extra.length)out.push(extra[j++])}
   return out;
@@ -1062,6 +1089,17 @@ function weakest(t=now(),skipRecent=true){
   const rc=new Map();for(const w of active())if(w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN))rc.set(w,recall(w,t));
   return[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b));
 }
+/* ---------- word families: words that share a root ---------- */
+let FAM=null;
+function families(){
+  if(FAM&&FAM.n===W.length)return FAM.m;
+  const m=new Map();for(const w of W)if(w.root&&!w.alias){const a=m.get(w.root);if(a)a.push(w);else m.set(w.root,[w])}
+  FAM={n:W.length,m};return m;
+}
+const rootLetters=r=>String(r||'').replace(/[²³¹⁴]/g,'');
+const family=w=>w.root?(families().get(w.root)||[]).filter(x=>x!==w&&!x.alias):[];
+// Family words you know: past their first day, or ones you said you knew.
+const famKnown=w=>family(w).filter(x=>x.m.knew||isM(x)||x.k.m.ph==='review').sort((a,b)=>(a.rank||1e6)-(b.rank||1e6));
 const inSit=(w,sid)=>{const s=SITS.find(x=>x.id===sid);return s?w.tags.some(t=>s.tags.includes(t)):true};
 function plan(mode,arg){
   const t=now(),ids=[],max=mode==='all'?400:24;
@@ -1069,7 +1107,9 @@ function plan(mode,arg){
   if(mode==='standard'||mode==='all'){
     push(dueWords(t));
     push(newWords().slice(0,mode==='all'?newLeft():Math.min(newLeft(),8)));
-    if(ids.length<6)push(weakest(t));
+    // Too few to make a round: add the words closest to being forgotten, never ones already answered today
+    // (a second go on the same day does nothing for next week's memory). Extra practice is its own button.
+    if(ids.length<6){const sod=startOfDay(t);push(weakest(t).filter(w=>!CORE.answeredToday(w.k,sod)).slice(0,6-ids.length))}
   }else if(mode==='situation'){
     const f=w=>inSit(w,arg);
     push(dueWords(t).filter(f));
@@ -1088,17 +1128,21 @@ function spotlight(exclude){
 }
 
 /* ---------- logging one answer ---------- */
-// o.kind: the question kind; o.hint: a hint was used; o.use: used in real life (a mission).
+// o.kind: the question kind; o.hint: a hint was used; o.slip: right but one letter off; o.secs: answer time;
+// o.use: used in real life (a mission). The answer updates the card of the way it tested, and goes into the record.
 function record(w,g,ok,src,o={}){
-  const t=o.t||now(),day=dayNum(t),wasNew=w.c.ph==='new',wasM=isM(w),wasReview=w.c.ph==='review';
-  w.c=review(w.c,g,t,seedOf(w.id)+w.c.reps);
-  if(wasNew){const k=dayKey(t);META.intro[k]=(META.intro[k]||0)+1;saveMeta()}
+  const t=o.t||now(),day=dayNum(t),wasNew=w.k.m.ph==='new',wasM=isM(w);
+  const code=o.kind==='sentence'?'x':o.use?'u':src==='widget'?'w':KC[o.kind]||'',x=CORE.SIDE[code]||'';
+  const card=x?w.k[x]:w.c,wasReview=card.ph==='review',young=wasReview&&card.S<21;
+  logIt(w,[Math.round(t/1000),code||'u',g,Math.min(6000,Math.round((o.secs||0)*10))]);
+  if(x)setWays(w,CORE.answerWays(w.k,x,g,t,seedOf(w.id+x)+card.reps,MODEL,S.ret));
+  if(wasNew&&x){const k=dayKey(t);META.intro[k]=(META.intro[k]||0)+1;saveMeta()}
   let slipped=null,gained=null,wiped=null;
   const c=KC[o.kind],sd=c&&SIDE[c],before=proof(w).sides,learning=!w.m.at&&!w.m.knew;
   const block=x=>{const b=w.m.x&&w.m.x.d===day?w.m.x.s:'';w.m.x={d:day,s:[...new Set(b+x)].join('')}};
   // The day you meet a word, you've just seen the answer: today's answers don't count yet.
   if(wasNew&&learning)block('mcr');
-  if(ok&&!o.hint){
+  if(ok&&!o.hint&&!o.slip){
     if(c&&!blockedToday(w,sd,day)&&!w.m.e.some(x=>x[0]===day&&x[1]===c)){w.m.e.push([day,c]);if(w.m.e.length>40)w.m.e.splice(0,w.m.e.length-40)}
     if((o.kind==='sentence'||o.use)&&!w.m.u)w.m.u=day;
     if(w.m.lost&&day>w.m.lost)w.m.lost=0;
@@ -1113,10 +1157,12 @@ function record(w,g,ok,src,o={}){
   w._ck=undefined;
   if(sd&&!before.has(sd)&&proof(w).sides.has(sd))gained=sd;
   updateMastery(w,t);
-  const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,src:{}});
+  const k=dayKey(t),d=DAYS[k]||(DAYS[k]={n:0,ok:0,k:0,m:0,e:0,y:0,yk:0,src:{}});
   d.n++;if(ok)d.ok++;d.src[src]=(d.src[src]||0)+1;d.m=masteredCount();d.e=masteredCount(true);
+  // Answers on recently learned words: how well they hold decides how many new words come next.
+  if(x&&young){d.y=(d.y||0)+1;if(g>1)d.yk=(d.yk||0)+1}
   saveWord(w);saveDays();
-  return{mastered:!wasM&&isM(w),wasNew,slipped,gained,wiped};
+  return{mastered:!wasM&&isM(w),wasNew,slipped,gained,wiped,x};
 }
 
 /* ---------- questions ---------- */
@@ -1158,58 +1204,96 @@ function decoys(w,n,r){
   shuffle(all,r);
   return pool.concat(all).slice(0,n);
 }
-// Sentences that can hide this word: your own ones from missions, then the example.
+// Example sentences for the 4,000 (sents.js): loaded after the app opens, kept offline like the word list.
+let SN=null,SNI=null;
+function loadSents(){
+  if(SN||typeof SENTS_URL!=='string'||loadSents.busy)return;loadSents.busy=true;
+  const sc=document.createElement('script');sc.src=SENTS_URL;sc.async=true;
+  sc.onload=()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined}loadSents.busy=false};
+  sc.onerror=()=>{loadSents.busy=false};document.head.appendChild(sc);
+}
+let RANKW=null;
+function byRank(r){if(!RANKW||RANKW.n!==W.length){const a=[];for(const w of W)if(w.rank&&!w.alias)a[w.rank]=w;RANKW={n:W.length,a}}return RANKW.a[r]}
+const knownW=w=>!!w&&(w.m.knew||isM(w)||w.k.m.ph!=='new');
+// How hard a sentence is for you: the words in it you haven't learned yet (names and rare words count half).
+function unknownIn(sid,w){
+  if(!SN||sid==null)return 0;let n=0;
+  for(const r of SN.t[sid]||[]){if(r===w.rank)continue;if(!r)n+=.5;else if(!knownW(byRank(r)))n++}
+  return n;
+}
+// Sentences that can hide this word: your own ones, the word's examples, then more real sentences with it.
 function ctxOptions(w){
-  if(w._cx&&w._cx.k===w.mine.length+'|'+w.ex)return w._cx.v;
-  const out=[],add=(s,en,mine,form)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form})};
+  const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0);
+  if(w._cx&&w._cx.k===key)return w._cx.v;
+  const out=[],add=(s,en,mine,form,sid)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form,sid:sid??(SNI?SNI.get(s):undefined)})};
   for(const m of w.mine)add(m,'',true);
   add(w.ex,w.mine.includes(w.ex)?'':w.exEn,false);
   for(const x of w.exs||[])if(Array.isArray(x))add(x[0],x[1],false,x[2]);
-  w._cx={k:w.mine.length+'|'+w.ex,v:out};
+  if(SN&&w.rank)for(const [i,form] of SN.w[w.rank]||[]){const p=SN.s[i];if(p)add(p[0],p[1],false,form,i)}
+  w._cx={k:key,v:out};
   return out;
 }
-// The example to show with a word: your sentence, then the word's own example, then one from the list.
-function firstEx(w){if(w.mine[0])return[w.mine[0],'Your sentence'];if(w.ex)return[w.ex,w.exEn];const x=(w.exs||[])[0];return x?[x[0],x[1]]:null}
+// The sentence to ask: the one you can read best (fewest words you haven't learned), not the one you saw last time,
+// with a little chance so the same word meets different sentences. Your own sentences count as fully readable,
+// but a real sentence you can read is preferred: new contexts make the word easier to recall anywhere.
+function bestCtx(w,cs,r=Math.random){
+  let best=cs[0],bv=Infinity;
+  for(const o of cs){const v=(o.mine?1:unknownIn(o.sid,w))+(o.s===w._ls?100:0)+r()*.8;if(v<bv){bv=v;best=o}}
+  if(best)w._ls=best.s;
+  return best;
+}
+// Examples to show with a word, easiest to read first: your sentences, then real sentences with it.
+function examples(w,n){
+  const out=[];for(const m of w.mine)out.push([m,'Your sentence']);
+  const rest=ctxOptions(w).filter(o=>!o.mine).map(o=>[o.s,o.en,unknownIn(o.sid,w)]);
+  if(w.ex&&!w.mine.includes(w.ex)&&!rest.some(x=>x[0]===w.ex))rest.push([w.ex,w.exEn,0]);
+  for(const x of w.exs||[])if(Array.isArray(x)&&!rest.some(y=>y[0]===x[0])&&!w.mine.includes(x[0]))rest.push([x[0],x[1],0]);
+  rest.sort((a,b)=>a[2]-b[2]);
+  return out.concat(rest.map(x=>[x[0],x[1]])).slice(0,n);
+}
+// The example to show with a word: your sentence, then the easiest real sentence.
+function firstEx(w){return examples(w,1)[0]||null}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
-// Question kinds for a word. Until it's mastered, each day asks for a way it hasn't shown yet:
-// its meaning first, then understanding it in a sentence, then producing it yourself.
-// Once it has shown two ways, it asks for a sentence of your own (once a day until you write one).
+// Once it has shown two ways, a word you're learning asks for a sentence of your own (once a day until you write one).
 const needsUse=w=>!w.m.u&&!w.m.knew&&!w.m.at;
 function wantsSentence(w,day=dayNum(now())){
   if(!needsUse(w)||w.m.sd===day||w.c.ph==='new')return false;
   const n=ck(w);return n>=2||(n>=1&&!ctxOptions(w).length);
 }
-// How useful each kind is as proof: true or false can be guessed half the time, so it rarely counts.
-const PROOFW={recognize:3,pickHebrew:3,listen:2,trueFalse:0,context:3,read:3,build:3,type:2,speak:2};
-function kindsFor(w,noSent){
-  const c=w.c;
-  if(c.ph==='new')return[['meet',1]];
-  const ctx=ctxOptions(w).length>0,nl=lettersOf(w).length,build=nl>=2&&nl<=14,listen=canSpeak()&&S.listen;
-  const can={recognize:true,trueFalse:true,pickHebrew:true,listen,build,type:S.typing,speak:S.speak,context:ctx,read:ctx};
-  const day=dayNum(now()),p=proof(w),today=w.m.e.some(x=>x[0]===day),have=new Set(w.m.e.map(x=>x[1]));
-  let k=[];
-  if(!w.m.at&&!w.m.knew){
-    if(!today){
-      const pick=sd=>Object.keys(PROOFW).filter(x=>can[x]&&PROOFW[x]&&SIDE[KC[x]]===sd).map(x=>[x,PROOFW[x]*(have.has(KC[x])?1:2)]);
-      for(const sd of SIDES){
-        if(p.sides.has(sd))continue;
-        k=pick(sd);
-        // Producing it can always be typed on the on-screen keyboard.
-        if(sd==='r'&&!k.length)return[['type',1]];
-        if(k.length)return k;
-      }
-      // All three shown: it still needs to be right a week or more after the first time.
-      if(!p.week){k=pick('c').concat(pick('r'),pick('m').map(x=>[x[0],1]));if(k.length)return k}
-    }
-    if(!noSent&&wantsSentence(w,day))return[['sentence',1]];
+// The ways a word can be asked here: in a sentence needs one that hides it; producing it can always be typed.
+const waysOk=w=>({m:true,c:ctxOptions(w).length>0,r:true});
+// Which way to ask a word now. Learning steps first. A word you're still learning then starts a way it hasn't
+// started yet (in a sentence, then producing it), once its meaning is past the first day. Otherwise the due way you're
+// most likely to have forgotten; in extra practice, the weakest way.
+function targetWay(w,t=now()){
+  const k=w.k;if(k.m.ph==='new')return'm';
+  const sod=startOfDay(t),can=waysOk(w),d=CORE.dueWay(k,t,sod);
+  if(d&&CORE.inSteps(k[d])&&can[d])return d;
+  if(!w.m.knew&&!isM(w)&&k.m.ph==='review'&&!CORE.answeredToday(k,sod)){
+    for(const x of ['c','r'])if(k[x].ph==='new'&&can[x])return x;
+    // A way not yet shown on a day of its own: ask that one. Right answers in the other ways keep its memory fresh,
+    // so without this it might not come up again for weeks, and the word could never prove all three.
+    const p=proof(w);for(const x of ['m','c','r'])if(!p.sides.has(x)&&can[x])return x;
   }
-  if(isStep(w)){k=[['recognize',3],['pickHebrew',2],['trueFalse',1]];if(listen)k.push(['listen',2]);if(ctx)k.push(['context',2],['read',2])}
-  else{k=[['pickHebrew',2],['recognize',1]];if(listen)k.push(['listen',1]);if(ctx)k.push(['context',3],['read',2]);if(build)k.push(['build',3]);if(S.typing)k.push(['type',2]);if(S.speak)k.push(['speak',2])}
-  return k;
+  if(d&&can[d])return d;
+  let best='m',lo=Infinity;
+  for(const x of ['r','c','m']){if(k[x].ph==='new'||!can[x])continue;const r=CORE.recallNow(k[x],t);if(r<lo-1e-9){lo=r;best=x}}
+  return best;
 }
-function chooseKind(w,prev,r,noSent){
-  let k=kindsFor(w,noSent);if(k.length>1&&prev)k=k.filter(x=>x[0]!==prev);
-  const tot=k.reduce((a,x)=>a+x[1],0);let roll=Math.floor(r()*tot);
+// Question kinds for a way. Early on the easier kinds come more (picking, building); later the ones that make you
+// recall more (typing, filling the gap). True or false only while the word is new: it can be guessed half the time.
+function kindsFor(w,x){
+  const k=w.k;if(k.m.ph==='new')return[['meet',1]];
+  const c=k[x]||k.m,fresh=c.ph==='new'||CORE.inSteps(c);
+  if(x==='c')return fresh?[['read',3],['context',2]]:[['context',3],['read',2]];
+  if(x==='r'){const nl=lettersOf(w).length,o=[];if(nl>=2&&nl<=14)o.push(['build',fresh?3:2]);if(S.typing)o.push(['type',fresh?1:3]);if(S.speak)o.push(['speak',fresh?1:2]);return o.length?o:[['type',1]]}
+  const o=fresh?[['recognize',3],['pickHebrew',2],['trueFalse',1]]:[['pickHebrew',2],['recognize',2]];
+  if(canSpeak()&&S.listen)o.push(['listen',fresh?2:1]);
+  return o;
+}
+function chooseKind(w,x,prev,r){
+  let k=kindsFor(w,x);if(k.length>1&&prev)k=k.filter(y=>y[0]!==prev);
+  const tot=k.reduce((a,y)=>a+y[1],0);let roll=Math.floor(r()*tot);
   for(const [kind,wt] of k){if(roll<wt)return kind;roll-=wt}
   return'recognize';
 }
@@ -1247,19 +1331,22 @@ function distract(w,n,by,r){
   }
   return out;
 }
-const QTITLE={meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',read:'What does the marked word mean here?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew',sentence:'Use it in a sentence'};
+const QTITLE={guess:'New word: guess it from its family',meet:'New word',recognize:'What does this mean?',listen:'Listen. What does it mean?',trueFalse:'True or false?',pickHebrew:'Which one is the Hebrew?',context:'Which word fills the gap?',read:'What does the marked word mean here?',build:'Build the word',type:'Type it in Hebrew',speak:'Say it in Hebrew',sentence:'Use it in a sentence'};
 const SLOW={build:20,type:20,context:16,read:14,trueFalse:6,speak:12,sentence:900};
-function makeQ(w,kind,prev,r,noSent){
-  kind=kind||chooseKind(w,prev,r,noSent);
+// x: the way to ask (m meaning, c in a sentence, r producing it); worked out when not given.
+function makeQ(w,kind,x,prev,r){
+  x=x||targetWay(w);
+  kind=kind||chooseKind(w,x,prev,r);
   const cs=kind==='context'||kind==='read'?ctxOptions(w):null;
   if(kind==='context'&&!cs.length)kind='pickHebrew';
   if(kind==='read'&&!cs.length)kind='recognize';
   if(kind==='listen'&&!canSpeak())kind='recognize';
-  const q={kind,w,niq:showNiq(w),t0:now()};
+  const q={kind,w,x:CORE.SIDE[KC[kind]]||x,niq:showNiq(w),t0:now()};
   if(kind==='recognize'||kind==='listen')q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}));
   else if(kind==='pickHebrew')q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:q.niq?x.he:unv(x),he:true}));
-  else if(kind==='context'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.clForm=pick.form;q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:x.id===w.id&&!pick.form?q.cl.answer:unv(x),he:true}))}
-  else if(kind==='read'){const pick=cs[Math.floor(r()*cs.length)];q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}))}
+  else if(kind==='guess'){q.fam=famKnown(w).slice(0,3);q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}))}
+  else if(kind==='context'){const pick=bestCtx(w,cs,r);q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.clForm=pick.form;q.opts=shuffle([w,...distract(w,3,'he',r)],r).map(x=>({id:x.id,text:x.id===w.id&&!pick.form?q.cl.answer:unv(x),he:true}))}
+  else if(kind==='read'){const pick=bestCtx(w,cs,r);q.cl=pick.cl;q.clEn=pick.en;q.clMine=pick.mine;q.opts=shuffle([w,...distract(w,3,'en',r)],r).map(x=>({id:x.id,text:x.en,he:false}))}
   else if(kind==='trueFalse'){const o=distract(w,1,'en',r);q.truth=!o.length||r()<.5;q.stmt=q.truth?w.en:o[0].en;q.stmtId=q.truth?w.id:o[0].id}
   else if(kind==='build'){const L=lettersOf(w);q.target=L;q.tiles=shuffle(L.concat(decoys(w,L.length<=4?2:3,r)),r).map((l,i)=>({i,l}));q.placed=[]}
   else if(kind==='type'){q.typed=''}
@@ -1267,13 +1354,23 @@ function makeQ(w,kind,prev,r,noSent){
   else if(kind==='sentence'){q.text='';q.written=false}
   return q;
 }
-function isRight(q,a){
+// Right or wrong, and how: a typed word or built letters one letter off is a slip (right but shaky), another
+// accepted spelling is right, and typing another word you know is a mix-up (core.js judgeTyped).
+function judge(q,a){
   const w=q.w;
-  if(q.kind==='trueFalse')return a===q.truth;
-  if(q.kind==='speak'||q.kind==='sentence')return a===true;
-  if(q.kind==='build'){const t=q.target.map(fin).join('');return a.map(fin).join('')===t}
-  if(q.kind==='type'){const k=fin(keyOf(a)).replace(/\s/g,'');return!!k&&(k===fin(wkey(w)).replace(/\s/g,'')||k===fin(keyOf(w.he)).replace(/\s/g,''))}
-  return a===w.id;
+  if(q.kind==='trueFalse')return{ok:a===q.truth};
+  if(q.kind==='speak'||q.kind==='sentence')return{ok:a===true};
+  if(q.kind==='build')return CORE.judgeTiles(a.map(fin),q.target.map(fin));
+  if(q.kind==='type'){const j=CORE.judgeTyped(a,[w.he,unv(w)],otherSpellings(w));if(j.other===w.id)return{ok:true};return j}
+  return{ok:a===w.id};
+}
+const isRight=(q,a)=>judge(q,a).ok;
+// Spellings of the other words you might type by mistake.
+let OTH=null;
+function otherSpellings(){
+  if(OTH&&OTH.n===W.length)return OTH.m;
+  const m=new Map();for(const x of W)if(!x.alias&&!x.hidden){const k=CORE.normHe(unv(x));if(k&&!m.has(k))m.set(k,x.id)}
+  OTH={n:W.length,m};return m;
 }
 function gradeOf(ok,secs,hinted,kind){
   if(!ok)return 1;const slow=SLOW[kind]||8;
@@ -1281,6 +1378,36 @@ function gradeOf(ok,secs,hinted,kind){
   if((kind==='build'||kind==='type')&&secs<slow*.4)return 4;
   return 3;
 }
+
+/* ---------- fitting the memory model to your own answers ---------- */
+// Once there are enough answers given days after the last time (150 or more), a background worker fits the model's
+// weights to them, at most once a day and when 25% more have come in. The new weights are kept only if they predict
+// answers they didn't learn from better than the current ones (core.js fit). They time every review from then on.
+const answerRecords=()=>W.filter(w=>w.L&&w.L.length>=2&&!w.alias).map(w=>({id:w.id,L:w.L,LB:w.LB}));
+let fitBusy=false;
+function maybeFit(force){
+  if(fitBusy||typeof Worker==='undefined')return false;
+  const t=now(),f=META.fit,tr=META.fitTry;
+  if(!force&&tr&&t-tr.at<DAY)return false;
+  const words=answerRecords(),n=CORE.countReviews(words);
+  if(!force&&(n<150||(f&&n<f.n*1.25)||(tr&&tr.why==='no-gain'&&n<tr.n*1.25)))return false;
+  let wk;
+  try{const src=document.getElementById('core').textContent+'\nself.onmessage=e=>{const d=e.data;self.postMessage(CORE.fit(d.words,d.start,{iters:d.iters}))};';
+    wk=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(e){return false}
+  fitBusy=true;
+  const done=res=>{
+    fitBusy=false;try{wk.terminate()}catch(e){}
+    if(!res)return;
+    META.fitTry={at:now(),n:res.n||n,why:res.ok?'ok':res.why||'error'};
+    if(res.ok)META.fit={P:res.P,n:res.n,at:now(),before:res.testBefore,after:res.testAfter,testN:res.testN};
+    setModel();saveMeta();if(!$('#v-progress').hidden)paintProgress();
+  };
+  wk.onmessage=e=>done(e.data);wk.onerror=()=>done(null);
+  wk.postMessage({words,start:f?f.P:null,iters:80});
+  return true;
+}
+// How well the schedule fits you: how often you remembered against how often it expected you to.
+function calib(days=30){return CORE.calibration(MODEL.P,answerRecords(),now()-days*DAY)}
 
 /* ---------- missions: use words in real life ---------- */
 const MK={say:['Say it','say'],write:['Write it','write'],spot:['Spot it','spot'],sentence:['Make a sentence','sentence'],teach:['Teach it','teach']};
@@ -1431,17 +1558,20 @@ function nextQ(){
   const s=SS;fbw.innerHTML='';stopRec();
   if(s.timeUp&&s.timed){summary();return}
   let q=null;
-  const ask=(w,kind)=>{q=makeQ(w,kind,s.last[w.id],s.r,s.mode!=='sentences'&&(s.sentN||0)>=2);if(q.kind!=='meet')s.asked++;s.last[w.id]=q.kind;if(q.kind==='sentence'){w.m.sd=dayNum(now());s.sentN=(s.sentN||0)+1}};
+  const ask=(w,kind,x)=>{q=makeQ(w,kind,x,s.last[w.id],s.r);if(q.kind!=='meet'&&q.kind!=='guess')s.asked++;s.last[w.id]=q.kind;if(q.kind==='sentence'){w.m.sd=dayNum(now());s.sentN=(s.sentN||0)+1}};
+  // A word you missed comes back a couple of questions later, in the same way; one ready for your own sentence asks for it.
+  const back=c=>{const w=byId(c.id);if(w&&!w.hidden)ask(w,c.sent?'sentence':w.k.m.ph==='new'?'recognize':null,c.sent?null:c.x)};
   const ci=s.comeback.findIndex(c=>c.after<=s.asked);
-  if(ci>-1){const id=s.comeback.splice(ci,1)[0].id,w=byId(id);if(w)ask(w,w.c.ph==='new'?'recognize':null)}
+  if(ci>-1)back(s.comeback.splice(ci,1)[0]);
   while(!q&&s.queue.length){
     const id=s.queue.shift(),w=byId(id);if(!w||w.hidden)continue;
-    if(w.c.ph==='new'){
-      if(s.met.has(id))ask(w,'recognize');
-      else{s.met.add(id);s.queue.unshift(id);ask(w,'meet')}
+    if(w.k.m.ph==='new'){
+      if(s.met.has(id))ask(w,'recognize','m');
+      // Meeting a word whose family you know: first a guess at its meaning from the root.
+      else{s.met.add(id);s.queue.unshift(id);ask(w,famKnown(w).length?'guess':'meet','m')}
     }else ask(w,s.mode==='sentences'&&needsUse(w)?'sentence':null);
   }
-  if(!q&&s.comeback.length){const w=byId(s.comeback.shift().id);if(w)ask(w,w.c.ph==='new'?'recognize':null)}
+  if(!q&&s.comeback.length)back(s.comeback.shift());
   if(!q){summary();return}
   s.cur=q;s.phase='ask';s.hinted=false;
   paintQ();
@@ -1488,9 +1618,16 @@ function paintQ(){
   const s=SS,q=s.cur,w=q.w,done=s.phase==='fb';
   $('#score').textContent=s.results.filter(r=>r.ok).length;
   let h=`<div class="qin"><div class="qk">${QTITLE[q.kind]}</div>`;
-  if(q.kind==='meet'){
+  if(q.kind==='guess'){
+    const fam=q.fam.map(x=>`<span class="he">${esc(unv(x))}</span> ${esc(x.en)}`).join(' · ');
+    h+=`<div class="prompt-he">${esc(w.he)}</div><div style="text-align:center">${spkBtn(unv(w))}</div><div class="famhint">${ic('bulb')}<div><b>Same root as words you know</b> <span class="he">${esc(rootLetters(w.root))}</span><div class="small">${fam}</div></div></div><p class="mute small" style="text-align:center;margin:0">Guessing first helps it stick, even when the guess is wrong.</p>`;
+    h+=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-a="opt" data-id="${esc(o.id)}"><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
+  }else if(q.kind==='meet'){
+    if(q.guess){const gw=q.guess.ans&&q.guess.ans!==w.id?byId(q.guess.ans):null;h+=`<div class="guessres ${q.guess.ok?'':'no'}">${ic(q.guess.ok?'check':'bulb')}<span>${q.guess.ok?'Good guess! The family gave it away.':`Not “${esc(gw?gw.en:'')}”. Here’s what it means:`}</span></div>`}
     h+=`<div class="meet"><span class="pill">${w.own?'From your practice':w.rank?'#'+w.rank+' most common':'New word'}</span><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}${spkBtn(unv(w))}<div class="en">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>`;
     h+=hookHtml(w);
+    const fk=famKnown(w).slice(0,3);
+    if(fk.length&&!q.guess)h+=`<div class="famhint">${ic('bulb')}<div><b>Family you know</b> <span class="he">${esc(rootLetters(w.root))}</span><div class="small">${fk.map(x=>`<span class="he">${esc(unv(x))}</span> ${esc(x.en)}`).join(' · ')}</div></div></div>`;
     const ex=firstEx(w);
     if(ex)h+=`<div class="ex"><div class="he">${esc(ex[0])}</div>${ex[1]?`<div class="mute small">${esc(ex[1])}</div>`:''}</div>`;
     h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment, and again on later days. It's mastered once you know its meaning, understand it in a sentence and can produce it, on different days over a week, and use it in a sentence of your own.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
@@ -1544,13 +1681,17 @@ function paintQ(){
 }
 function answer(a){
   const s=SS,q=s.cur;if(!q||s.phase!=='ask')return;
+  // A guess from the root isn't a test: whatever you picked, you now meet the word.
+  if(q.kind==='guess'){const m=makeQ(q.w,'meet','m',null,s.r);m.guess={ok:a===q.w.id,ans:a,fam:q.fam};s.cur=m;paintQ();speak(unv(q.w));return}
   q.ans=a;
-  const secs=((q.tReveal||now())-q.t0)/1000,ok=isRight(q,a),g=gradeOf(ok,secs,s.hinted,q.kind);
-  if(!ok){if(q.opts&&typeof a==='string')noteConf(q.w,a);else if(q.kind==='trueFalse'&&a===true)noteConf(q.w,q.stmtId)}
-  const info=record(q.w,g,ok,s.mode==='situation'?'situation':s.mode==='extra'?'extra':'session',{kind:q.kind,hint:s.hinted});
-  if(!ok&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
+  const secs=((q.tReveal||now())-q.t0)/1000,j=judge(q,a),ok=j.ok,slip=!!j.slip,g=slip?2:gradeOf(ok,secs,s.hinted,q.kind);
+  q.j=j;
+  if(!ok){if(j.other)noteConf(q.w,j.other);else if(q.opts&&typeof a==='string')noteConf(q.w,a);else if(q.kind==='trueFalse'&&a===true)noteConf(q.w,q.stmtId)}
+  const info=record(q.w,g,ok,s.mode==='situation'?'situation':s.mode==='extra'?'extra':'session',{kind:q.kind,hint:s.hinted,slip,secs});
+  // Missed, or one letter off: it comes back a couple of questions later, in the same way.
+  if((!ok||slip)&&q.kind!=='sentence'&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2,x:q.x});
   // Right today, and ready for a sentence of your own: ask for one a couple of questions later.
-  else if(ok&&KC[q.kind]&&(s.sentN||0)<2&&wantsSentence(q.w)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2});
+  else if(ok&&KC[q.kind]&&(s.sentN||0)<2&&wantsSentence(q.w)&&!s.comeback.some(c=>c.id===q.w.id))s.comeback.push({id:q.w.id,after:s.asked+2,sent:true});
   s.results.push({w:q.w,ok,g,due:q.w.c.due,mastered:info.mastered,wasNew:info.wasNew});
   s.phase='fb';paintQ();paintFb(ok,g,info);
   if(ok){clearTimeout(s.auto);s.auto=setTimeout(()=>{if(SS===s&&s.phase==='fb'&&s.cur===q)nextQ()},info.mastered?2400:1100)}
@@ -1561,13 +1702,16 @@ const WIPED={m:'Its meaning has to be shown again on another day',c:'Understandi
 function paintFb(ok,g,info){
   const w=SS.cur.w;
   const q=SS.cur,said=q.kind==='speak'&&q.auto;
-  const head=info.mastered?'Mastered!':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":info.wiped?'Not quite. '+WIPED[info.wiped]:'Not quite'):q.kind==='sentence'?'Saved. Used in your own sentence':info.gained?`Right! ${GAINED[info.gained]}: ${ck(w)} of 3 ways`:said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
-  const pid=ok?null:q.opts&&typeof q.ans==='string'?q.ans:q.kind==='trueFalse'&&q.ans===true?q.stmtId:null,pw=pid&&pid!==w.id?byId(pid):null;
+  const j=q.j||{};
+  const head=info.mastered?'Mastered!':j.slip?'Almost! One letter off. It counts as shaky, and comes back soon':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":info.wiped?'Not quite. '+WIPED[info.wiped]:'Not quite'):q.kind==='sentence'?'Saved. Used in your own sentence':info.gained?`Right! ${GAINED[info.gained]}: ${ck(w)} of 3 ways`:said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
+  const pid=ok?null:j.other?j.other:q.opts&&typeof q.ans==='string'?q.ans:q.kind==='trueFalse'&&q.ans===true?q.stmtId:null,pw=pid&&pid!==w.id?byId(pid):null;
+  const yours=q.kind==='type'?q.typed:q.kind==='build'&&Array.isArray(q.ans)?q.ans.join(''):'';
+  const spell=j.slip?`<div class="small">You wrote <span class="he" style="font-size:18px">${esc(yours)}</span> · it's <span class="he" style="font-size:18px;color:var(--ok)">${esc(unv(w))}</span></div>`:j.variant?`<div class="mute small">Right. Here it's spelled <span class="he" style="font-size:17px">${esc(unv(w))}</span>; both spellings are used.</div>`:'';
   const mix=pw?`<div class="mute small">Mixed up with <span class="he" style="font-size:17px">${esc(pw.he)}</span>, “${esc(pw.en)}”. It will come up next to this word.</div>`:'';
   const exa=!ok&&firstEx(w);
   const slips=!ok&&!w.hook&&(w.c.lapses>=2||SS.results.filter(r=>r.w.id===w.id&&!r.ok).length>=2);
   const hk=!ok?(w.hook?hookHtml(w):slips?`<div class="hook">${ic('bulb')}<div class="grow" style="display:grid;gap:8px"><span>This one keeps slipping. A memory hook helps it stick: a sound-alike or a funny picture.</span><input type="text" id="hookin" maxlength="200" placeholder="${esc((w.tr||unv(w))+' sounds like…')}" aria-label="Memory hook"><div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn ghost" data-a="hooksave">Save hook</button><button class="link" data-a="hookclaude">Ask Claude for one</button></div></div></div>`:''):'';
-  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
+  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${spell}${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
 }
 function summary(){
   const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);
@@ -1766,7 +1910,7 @@ function ring(done,total,size=84,col='var(--sun)'){
 }
 let sentenceFor=null;
 function paintToday(){
-  const due=dueWords().length,nl=Math.min(newLeft(),newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet(),gs=goalStats();
+  const np=newPlan(),due=dueWords().length,nl=Math.min(np.n,newWords().length),waiting=due+nl,today=(DAYS[dayKey(now())]||{n:0}).n,st=streak(),g=greet(),gs=goalStats();
   const nextW=minBy(active(),w=>w.c.ph==='new'?Infinity:w.c.due);
   const pct=gs.top?gs.done/gs.top*100:0;
   let h=`<div class="greet"><div><div class="he">${g[0]}</div><div class="mute small">${g[1]} · ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</div></div><span class="streak ${today?'on':''}" aria-label="${st}-day streak">${ic('flame')}${st}</span></div>`;
@@ -1776,9 +1920,12 @@ function paintToday(){
   const sortFirst=gs.unsorted&&!gs.k&&!gs.learn&&!Object.keys(DAYS).length;
   if(gs.unsorted)h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Mark the words you already know, one tap each: they count as mastered right away, and lessons only teach what's new.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div><button class="btn wide" data-a="sort">${gs.k||gs.learn?'Keep sorting':'Start sorting'}</button>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
   h=fromSafariCard()+h;
+  // Fewer new words today, and why: the reviews come first.
+  if(S.newPerDay&&np.why==='backlog'&&newWords().length)h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('clock')}</span><div class="grow"><b>${np.n?`Only ${np.n} new ${np.n===1?'word':'words'} for now`:'New words wait until your reviews are done'}</b><div class="mute small">${due} ${due===1?'word is':'words are'} waiting for review, more than you usually do in a day. Reviews come first: new words on top of a pile are how words get forgotten. More new words open up as you catch up.</div></div></div>`;
+  else if(S.newPerDay&&np.why==='accuracy'&&newWords().length)h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('bulb')}</span><div class="grow"><b>${np.n?`${np.n} new words today instead of ${S.newPerDay}`:'New words are paused for today'}</b><div class="mute small">You got ${Math.round(np.young.ok/Math.max(1,np.young.n)*100)}% of your recently learned words right this week. Under 75%, new words slow down so those can settle; they come back as your answers improve.</div></div></div>`;
   const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=2);
   if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word is':'words are'} ready for your own sentence</b><div class="mute small">${needS.length===1?'It has':'They have'} shown 2 or more ways already. Writing a sentence of your own is the step that makes a word yours.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,10).map(w=>w.id).join(','))}">Write</button></div>`;
-  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you show you understand it three ways (its meaning, inside a sentence, and producing it yourself), each on a different day, still right a week later, and you use it in a sentence of your own. Each word comes back just before you'd forget it.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
+  if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you show you understand it three ways (its meaning, inside a sentence, and producing it yourself), each on a different day, still right a week later, and you use it in a sentence of your own.</li><li><b>Each of the three has its own memory</b> and comes back just before you'd forget it. The timing adjusts to your own memory once you've answered enough.</li><li><b>One letter off counts as shaky, not wrong</b>, and spelling with or without ו and י is right. New words that share a root with words you know come first, and you guess them from their family before you see them.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
   h+=installCard();
   if(!inFrame&&backend==='local'&&!(gh&&gh.token)&&(gs.k||Object.keys(DAYS).length)&&!hideNudge('sync'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('share')}</span><div class="grow"><b>Same progress on your phone and computer</b><div class="mute small">Right now your progress lives only on this device. Turn on sync once on each device, and it follows you everywhere.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Turn on sync</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sync">Not now</button></div></div></div>`;
   else if(gh&&gh.token&&syncErr&&syncErr!=='offline')h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('x')}</span><div class="grow"><b>Sync needs you</b><div class="mute small">${esc(SYNCMSG[syncErr]||SYNCMSG.http)}</div><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Open Settings</a></div></div>`;
@@ -1940,15 +2087,17 @@ function openWord(id,editing){
     const first=dr.querySelector('input');if(first)first.focus();
     return;
   }
-  const t=now(),m=mstate(w),r=recall(w,t);
-  const exs=[...w.mine.map(s=>[s,'Your sentence']),...(w.ex&&!w.mine.includes(w.ex)?[[w.ex,w.exEn]]:[]),...(w.exs||[]).filter(x=>Array.isArray(x)&&!w.mine.includes(x[0])).map(x=>[x[0],x[1]])];
+  const t=now(),m=mstate(w),r=recall(w,t),exs=examples(w,4),fam=family(w).sort((a,b)=>(knownW(b)-knownW(a))||((a.rank||1e6)-(b.rank||1e6))).slice(0,8);
+  // Each way's own memory: how likely you'd get it right now, and when it comes back.
+  const wayRows=CORE.WAYS.map(x=>{const c=w.k[x];if(c.ph==='new')return`<div class="way"><span>${SNAME[x]}</span><span class="mute small">${x==='m'?'not started':'starts once you know its meaning'}</span></div>`;const p=Math.round(CORE.recallNow(c,t)*100);return`<div class="way"><span>${SNAME[x]}</span><span class="gauge sm" role="img" aria-label="${p}%"><i style="width:${p}%"></i></span><b>${p}%</b><span class="mute small">${CORE.inSteps(c)?'learning':c.due<=t?'due now':'back '+esc(rel(c.due))}</span></div>`}).join('');
   dr.innerHTML=`<div class="drin" role="dialog" aria-modal="true" aria-label="${esc(w.en)}"><div class="row"><span class="pill" style="background:${MCOL[m]};color:${m==='mastered'||m==='knew'?'#fff':'inherit'}">${MLABEL[m]}</span>${w.rank?`<span class="mute small">#${w.rank} most common</span>`:''}<span class="grow"></span><button class="x" data-a="dclose" aria-label="Close">${ic('x')}</button></div>
   <div style="text-align:center;display:grid;gap:6px;justify-items:center"><div class="he" style="font-size:56px;font-weight:700;line-height:1.15">${esc(w.he)}</div>${w.tr?`<div class="mute"><i>${esc(w.tr)}</i></div>`:''}${spkBtnD(unv(w))}${unv(w)!==w.he?`<div class="mute small">Written without niqqud: <span class="he">${esc(unv(w))}</span></div>`:''}<div style="font-size:24px;font-weight:700">${esc(w.en)}</div>${w.notes?`<div class="mute small">${esc(w.notes)}</div>`:''}</div>
   ${masteryHtml(w)}
   ${hookHtml(w)}
   <div class="two"><button class="btn" data-a="dprac">${ic('play')} Practise now</button><button class="btn ghost" data-a="dedit">${ic('edit')} Edit</button></div>
-  ${w.c.ph!=='new'?`<div class="card" style="display:grid;gap:10px"><div class="row"><span class="grow">Chance you'd remember it now</span><b>${Math.round(r*100)}%</b></div><div class="gauge"><i style="width:${Math.round(r*100)}%"></i></div><dl class="kv"><dt>Comes back</dt><dd>${w.c.due<=t?'Now':esc(rel(w.c.due))}</dd><dt>Memory lasts about</dt><dd>${w.c.S<1?'less than a day':Math.round(w.c.S)+' days'}</dd><dt>Reviews</dt><dd>${w.c.reps}</dd><dt>Forgotten</dt><dd>${w.c.lapses} ${w.c.lapses===1?'time':'times'}</dd><dt>Used in real life</dt><dd>${w.uses} ${w.uses===1?'time':'times'}</dd><dt>Niqqud</dt><dd>${showNiq(w)?'Shown while it’s new':'Faded: you read it like a native'}</dd></dl></div>`:`<p class="mute" style="margin:0">${w.m.s?'Sorted as new: you\'ll meet it in order.':'Not started: you\'ll meet it in order, or sort it now.'}</p>`}
-  ${exs.length?`<h3 class="t">Examples</h3>${exs.map(([he,en])=>`<div class="ex"><div class="he">${esc(he)}</div>${en?`<div class="mute small">${esc(en)}</div>`:''}</div>`).join('')}`:''}
+  ${w.c.ph!=='new'?`<div class="card" style="display:grid;gap:10px"><div class="row"><span class="grow">Chance you'd get it right now, its weakest way</span><b>${Math.round(r*100)}%</b></div><div class="gauge"><i style="width:${Math.round(r*100)}%"></i></div><div class="ways">${wayRows}</div><dl class="kv"><dt>Comes back</dt><dd>${w.c.due<=t?'Now':esc(rel(w.c.due))}</dd><dt>Meaning remembered for about</dt><dd>${w.c.S<1?'less than a day':Math.round(w.c.S)+' days'}</dd><dt>Reviews</dt><dd>${w.c.reps}</dd><dt>Forgotten</dt><dd>${w.c.lapses} ${w.c.lapses===1?'time':'times'}</dd><dt>Used in real life</dt><dd>${w.uses} ${w.uses===1?'time':'times'}</dd><dt>Niqqud</dt><dd>${showNiq(w)?'Shown while it’s new':'Faded: you read it like a native'}</dd></dl></div>`:`<p class="mute" style="margin:0">${w.m.s?'Sorted as new: you\'ll meet it in order.':'Not started: you\'ll meet it in order, or sort it now.'}</p>`}
+  ${fam.length?`<h3 class="t">Family <span class="he" style="font-size:17px">${esc(rootLetters(w.root))}</span></h3><div class="fam">${fam.map(x=>`<button class="famw ${knownW(x)?'on':''}" data-a="dopen" data-id="${esc(x.id)}"><span class="he">${esc(unv(x))}</span><span class="small">${esc(x.en)}</span></button>`).join('')}</div><p class="mute small" style="margin:0">Words built on the same root. The ones you know are marked; they make the others easier.</p>`:''}
+  ${exs.length?`<h3 class="t">Examples <span>easiest to read first</span></h3>${exs.map(([he,en])=>`<div class="ex"><div class="he">${esc(he)}</div>${en?`<div class="mute small">${esc(en)}</div>`:''}</div>`).join('')}`:''}
   <div class="two"><button class="btn ghost" data-a="dclaude">Ask Claude for examples</button><button class="btn ghost" data-a="dhook">Ask Claude for a memory hook</button></div>
   <div class="row" style="flex-wrap:wrap">${m==='knew'?'<button class="btn ghost" data-a="dunknew">I don’t really know it</button>':m!=='mastered'?'<button class="btn ghost" data-a="dknew">I already know it</button>':''}<button class="btn ghost" data-a="dpause">${w.hidden?'Resume this word':'Pause this word'}</button>${w.c.ph!=='new'?'<button class="btn ghost" data-a="dreset">Start this word over</button>':''}${w.own?'<button class="btn ghost" style="color:var(--red)" data-a="ddel">Delete</button>':''}</div>
   <p class="mute small" style="margin:0">${w.own?'From your practice.':w.pack==='top'?'From the 4,000 most common words.':'From the '+esc((PACKS.find(p=>p.id===w.pack)||{}).t||'starter')+' pack.'}${w.pos?' · '+esc(w.pos):''}</p></div>`;
@@ -1984,11 +2133,11 @@ dr.addEventListener('click',async e=>{
   else if(a==='dhook')await copy(hookPrompt(w),b);
   else if(a==='dprac'){closeWord();openSession('words',[w.id])}
   else if(a==='dpause'){w.hidden=!w.hidden;saveWord(w);openWord(w.id);render()}
-  else if(a==='dreset'){w.c=NEWCARD();w.m=MNEW();w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('This word starts over.')}
+  else if(a==='dreset'){resetWord(w);saveWord(w);noteDay(now());openWord(w.id);render();toast('This word starts over.')}
   else if(a==='dknew'){markKnew(w);openWord(w.id);render();toast('Mastered: you already knew it.')}
-  else if(a==='dunknew'){w.m.knew=0;w.m.at=0;w.m.s=1;if(!w.m.e.length)w.c=NEWCARD();else w.c={...w.c,due:now()};w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('Back in your lessons.')}
+  else if(a==='dunknew'){w.m.knew=0;w.m.at=0;w.m.s=1;if(!w.m.e.length)resetWord(w);else{const k=CORE.copyWays(w.k),t=now();for(const x of CORE.WAYS)if(k[x].ph!=='new')k[x].due=Math.min(k[x].due,t);setWays(w,k)}w._ck=undefined;saveWord(w);noteDay(now());openWord(w.id);render();toast('Back in your lessons.')}
   else if(a==='ddel'){
-    const snap={...w,c:{...w.c}};W=W.filter(x=>x!==w);DEL[w.id]=now();put(w.id);saveLocal();closeWord();render();
+    const snap={...w,c:{...w.c},k:CORE.copyWays(w.k)};W=W.filter(x=>x!==w);DEL[w.id]=now();put(w.id);saveLocal();closeWord();render();
     toast('Word deleted.',()=>{delete DEL[snap.id];W.push(snap);saveWord(snap);render()});
   }
   else if(a==='dclaude')await copy(`Give me 3 short everyday example sentences with the Hebrew word ${unv(w)} (${w.en}), with niqqud, transliteration and English. Format them as a table: Hebrew | Transliteration | Meaning | Example | Example translation.`,b);
@@ -2144,6 +2293,8 @@ function paintProgress(){
   const src={};for(let i=0;i<30;i++){const d=DAYS[dayKey(now()-i*DAY)];if(d)for(const [k,v] of Object.entries(d.src))src[k]=(src[k]||0)+v}
   const sl=Object.entries(src).sort((a,b)=>b[1]-a[1]),stot=Math.max(1,sl.reduce((a,x)=>a+x[1],0));
   if(sl.length)h+=`<div class="card" style="display:grid;gap:12px"><h3 class="t">Where you practise <span>30 days</span></h3>${sl.map(([k,n])=>`<div class="hbar"><div class="row"><span class="grow">${SRC[k]||k}</span><span class="mute">${n}</span></div><div class="tr"><i style="width:${Math.max(2,n/stot*100)}%"></i></div></div>`).join('')}<p class="mute small" style="margin:0">The more places a word shows up, the better it sticks.</p></div>`;
+  const cb=calib(30),f=META.fit,nrev=CORE.countReviews(answerRecords());
+  h+=`<div class="card" style="display:grid;gap:10px"><h3 class="t">Your memory <span>${cb.n} reviews in 30 days</span></h3>${cb.n>=20?`<div class="mrows"><div><span>The schedule expected you to remember</span><b>${Math.round(cb.predicted*100)}%</b></div><div><span>You remembered</span><b>${Math.round(cb.actual*100)}%</b></div></div>`:''}<p class="mute small" style="margin:0">${f?`Timed by a memory model fitted to your own answers (${f.n.toLocaleString()} reviews, ${new Date(f.at).toLocaleDateString([], {day:'numeric',month:'short'})}). It predicted answers it hadn’t seen ${Math.max(0,Math.round((1-f.after/f.before)*100))}% better than the standard one.`:`Timed by the standard memory model. After 150 reviews given days apart (${Math.min(nrev,150)} so far), including at least 20 you missed${META.fitTry&&META.fitTry.why==='few'&&nrev>=150?' (not yet)':''}, the app fits it to your own memory.`} Each word has three memories: its meaning, understanding it in a sentence, and producing it. Each comes back on its own schedule, aiming for ${Math.round(S.ret*100)}% right.</p></div>`;
   const hard=active().filter(w=>w.c.ph!=='new'&&(w.c.lapses>0||w.c.D>6)).sort((a,b)=>(b.c.lapses-a.c.lapses)||(b.c.D-a.c.D)).slice(0,6);
   if(hard.length)h+=`<div class="card" style="display:grid;gap:8px"><h3 class="t">Tricky words</h3><p class="mute small" style="margin:0">The ones you've missed most. A focused round on these helps a lot.</p><div class="list">${hard.map(w=>`<div class="res"><div><div style="font-weight:500">${esc(w.en)}</div><div class="mute small">${w.c.lapses?'Forgotten '+w.c.lapses+(w.c.lapses===1?' time':' times'):'Often missed or slow'}</div></div><span class="he">${esc(disp(w))}</span></div>`).join('')}</div><button class="btn" data-a="hardgo" data-ids="${esc(hard.map(w=>w.id).join(','))}">Practise these</button></div>`;
   $('#v-progress').innerHTML=h;
@@ -2268,7 +2419,7 @@ function download(text,name,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
-function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
+function backupText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w,true);return JSON.stringify({app:'hebrew-trainer',v:2,exported:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 async function saveBackup(){
   const name='hebrew-trainer-backup-'+dayKey(now())+'.json',text=backupText();
   try{
@@ -2298,7 +2449,7 @@ function restoreFrom(m){
     if(!b||typeof b!=='object')continue;
     const l=byId(id);
     const was=l?(l.at||0):0,empty=!l||blank(l);
-    if(!empty&&was>=num(b.at,0))continue;
+    if(!empty&&was>=num(b.at,0)){mergeLog(l,b);continue}
     delete DEL[id];
     // Over a word that was reset here (blank, but changed later than the backup), the backup counts as just after the reset.
     const w=applyBody(id,b);if(w){if(empty&&was>=w.at)w.at=was+1;w.migrated=null;put(w.id);n++}
@@ -2336,8 +2487,8 @@ $('#v-setup').addEventListener('click',e=>{
   const b=e.target.closest('#s-reset');if(!b)return;
   if(!resetArm){b.textContent='Tap again to erase all progress';resetArm=setTimeout(()=>{resetArm=null;b.textContent='Start over'},4000);return}
   clearTimeout(resetArm);resetArm=null;
-  for(const w of W)if(w.c.ph!=='new'||w.hidden||w.uses||w.at){w.c=NEWCARD();w.m=MNEW();w._ck=undefined;w.hidden=false;w.uses=0;saveWord(w)}
-  DAYS={};META={missions:[],mday:'',intro:{}};saveDays();saveMeta();render();toast('Progress erased. Your own words are still here.');
+  for(const w of W)if(w.c.ph!=='new'||w.hidden||w.uses||w.at){resetWord(w);w.hidden=false;w.uses=0;saveWord(w)}
+  DAYS={};META={missions:[],mday:'',intro:{},fit:META.fit,fitTry:META.fitTry};saveDays();saveMeta();render();toast('Progress erased. Your own words are still here.');
 });
 
 /* ---------- routing + render ---------- */
@@ -2370,7 +2521,9 @@ function toast(msg,undo){
 function start(data){
   loadLocal();linkTop();
   refreshMissions();
-  idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{});
+  // The IndexedDB copy also holds your answer records. Once they're in, fitting runs if it's due.
+  idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
+  setTimeout(loadSents,400);
   if(data&&typeof data.draft==='string'&&data.draft){$('#paste').value=data.draft;paintPreview()}
   paintClock();route();showStore();
   setInterval(paintClock,15000);
@@ -2390,7 +2543,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={CORE,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }

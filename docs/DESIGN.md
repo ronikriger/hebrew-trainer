@@ -17,7 +17,13 @@ You remember a word because you have **retrieved** it many times, at growing gap
 1. **Learning steps (day one).** A new word returns after **1 min → 10 min → 1 h → 4 h**. Four quick wins on day one, mostly from the lock screen or a notification.
 2. **Long-term spacing: FSRS-4.5.** After the steps, every word gets a *stability* (how many days until recall drops to 90%) and a *difficulty*. The next review is set for the day recall is predicted to fall to **90%**: "just before you'd forget". Intervals grow (1 d, 3 d, 8 d, 3 weeks, 2 months...) and shrink again for words you miss.
 3. **Lapses.** A missed review word drops into relearning steps (**10 min → 1 h**) and its stability is cut by the FSRS forgetting formula.
-4. **Extra practice is always safe.** You can quiz as much as you like. Reviewing a word early is graded with its real predicted recall, so it adds a little stability without wrecking the schedule. Extra practice picks the words with the lowest predicted recall first.
+4. **A night away ends the steps.** A right answer 8 hours or more after the last one moves a word in its steps straight to long-term review: it has already lasted longer than the steps were testing for.
+5. **Three memories per word.** Its meaning (pick the meaning, hear it, pick the Hebrew), understanding it in a sentence (read it in a sentence, fill the gap) and producing it (build it, type it, say it) each have their own FSRS card. The meaning starts with the steps above; the other two start once the meaning is in review, with shorter steps (**10 min → 1 h**), and a right first answer moves them straight to review. They affect each other:
+   - right in a sentence, or producing it: you knew the meaning too, which counts as a Good review of the meaning;
+   - the meaning forgotten: the other two lose strength by the forgetting formula and come back from tomorrow.
+   A word is due when any of its ways is due, and it's asked once a day at most (outside its steps), in the way closest to being forgotten. Until it's mastered, a way that hasn't yet been shown on a day of its own is asked first.
+6. **Fitted to your own memory.** Every answer goes into the word's record (time, way, grade). Once there are 150 reviews given half a day or more apart, including at least 20 misses, the app fits FSRS's 17 weights, plus the starting strengths of the sentence and producing ways, to the record, in the background, at most once a day. The fit is pulled toward the standard weights, and it's checked by 3-way cross-validation: the new weights are used only if they predict answers they didn't learn from at least 0.5% better. Progress shows how often the schedule expected you to remember against how often you did.
+7. **Extra practice is always safe.** You can quiz as much as you like. Reviewing a word early is graded with its real predicted recall, so it adds a little stability without wrecking the schedule. Extra practice picks the words with the lowest predicted recall first.
 
 ### Grading from behaviour, not from buttons
 In the app you never rate yourself. The answer decides the grade:
@@ -30,6 +36,8 @@ In the app you never rate yourself. The answer decides the grade:
 | Right and fast on a production question (build or type the Hebrew) | Easy |
 
 Only the widgets and notifications ask "Knew it / Didn't", because there's no room for more there.
+
+**Typing is judged like a teacher would.** Niqqud, final letters, spaces and punctuation are ignored. Spelling with or without a ו or י for a vowel (כתיב מלא and חסר) is right, with a note. One wrong, missing or extra letter, or two swapped, in a word of 3 letters or more is a slip: Hard, shown with what you wrote against the word, and it comes back in the same round. Typing a different word from the list is a mix-up: wrong, and that word is put next to this one in later questions. One wrong or swapped tile in "build it" is a slip too.
 
 ## 3. Question ladder
 
@@ -145,3 +153,10 @@ HebrewTrainer/
 - **No account of ours, no AI at runtime:** running cost $0 beyond the Apple developer account. Backups: a file you save (the iPhone app also reads the web app's), copy and paste of compressed progress in either direction, and iCloud device backup.
 - **Speech:** `AVSpeechSynthesizer` with the built-in Hebrew voice.
 - **iOS 17+**, needed for interactive widgets and App Intents.
+
+## 10. Learning engine additions
+
+- **New words follow your workload.** Your daily number is the most. It drops when reviews due exceed what you usually answer in a day (the median of your last 14 practice days, after 3), and when you've got fewer than 75% of young words right over the last week (fewer than 60%: none until that improves). Today says why.
+- **Word families.** 1,706 of the 4,000 have a root (from Wiktionary, checked by hand). Of the next 30 new words, those whose family you already know come first. Meeting one starts with a guess at its meaning from the family, then the word; its page lists the family.
+- **Sentences you can read.** 16,387 example sentences (Tatoeba) are matched to the words in them. A sentence question uses the one with the fewest words you don't know yet, so it tests this word and not the others, and avoids the one it used last time.
+- **The core is one file** (`web/src/core.js`, tested by `web/test/core.test.js`) shared by the app and the background fitting.

@@ -172,8 +172,9 @@ They cover the memory model, the mastery rule, sorting, the question builder (sp
 - Base forms: [Universal Dependencies Hebrew treebanks](https://universaldependencies.org/), CC BY-SA 4.0.
 - Meanings: [Wiktionary](https://en.wiktionary.org/) via [Kaikki](https://kaikki.org/), CC BY-SA 4.0.
 - Example sentences: [Tatoeba](https://tatoeba.org/), CC BY 2.0 FR.
+- Roots (word families): [Wiktionary](https://en.wiktionary.org/) via [Kaikki](https://kaikki.org/), CC BY-SA 4.0, checked by hand.
 
-`web/src/top4000.json` is shared under CC BY-SA 4.0.
+`web/src/top4000.json` is shared under CC BY-SA 4.0, and `web/src/sents.json` under CC BY 2.0 FR.
 
 ## Status
 

@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test the learning engine
+        run: node --test web/test/core.test.js
       - name: Build the page
         run: python3 scripts/build_web.py
       - name: Publish to the gh-pages branch
@@ -28,7 +30,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir site
-          cp -R web/index.html web/words.js web/manifest.webmanifest web/sw.js web/icons site/
+          cp -R web/index.html web/words.js web/sents.js web/manifest.webmanifest web/sw.js web/icons site/
           touch site/.nojekyll
           cd site
           git init -q -b gh-pages

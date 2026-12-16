@@ -57,15 +57,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // The word list: its URL carries a content hash, so a cached copy is always the right one.
-  // Keep only the newest copy.
-  if (sameOrigin && url.pathname.endsWith('/words.js')) {
+  // The word list and the example sentences: their URLs carry a content hash, so a cached copy is always the
+  // right one. Keep only the newest copy of each.
+  const file = url.pathname.split('/').pop();
+  if (sameOrigin && (file === 'words.js' || file === 'sents.js')) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then(async (c) => {
-            for (const k of await c.keys()) if (new URL(k.url).pathname.endsWith('/words.js') && k.url !== req.url) await c.delete(k);
+            for (const k of await c.keys()) if (new URL(k.url).pathname.endsWith('/' + file) && k.url !== req.url) await c.delete(k);
             await c.put(req, copy);
           });
         }
