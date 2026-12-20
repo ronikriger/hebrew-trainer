@@ -151,8 +151,15 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // fonts and everything else outside: straight to the browser
 
   if (req.mode === 'navigate') {
-    // Only the app itself; any other page here loads normally.
     const scope = new URL(self.registration.scope).pathname;
+    // Home Screen icons added while the old reset page was open start at icons/reset.html. Answered here, so
+    // they open the app offline too: a tiny page that goes straight to the app (nothing is cleared).
+    if (url.pathname === scope + 'icons/reset.html') {
+      const app = new URL('./#today', self.registration.scope).href;
+      event.respondWith(new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hebrew trainer</title><meta http-equiv="refresh" content="0;url=${app}"><script>location.replace(${JSON.stringify(app)})</script><a href="${app}">Open the Hebrew trainer</a>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+      return;
+    }
+    // Only the app itself; any other page here loads normally.
     if (url.pathname !== scope && url.pathname !== scope + 'index.html') return;
     let servedSaved = false;
     const net = fresh(req.url);

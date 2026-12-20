@@ -32,6 +32,7 @@ Personal Hebrew vocabulary trainer. Three engines share one set of learning rule
 - Data and fonts are saved **after** activation (`saveAll`, also on the app's `precache` message) in priority order: words.js + fonts, examples.js, sents.js. Only complete 200 responses; failures are silent. Content-hashed URLs mean a UI-only deploy re-downloads none of them. This is what makes Airplane Mode work after one visit.
 - Guard `skipWaiting()` / `clients.claim()` and any forced reload against deadlocks and loops: at most one clean reload per update, never while the user is mid-session, activation must finish quickly.
 - How open pages update: after taking over, the worker asks each page its build (`hello` → `{v:2, build}`). Same build: left alone. Older build: sent `{type:'updated', v:2}`, and the page reloads once only if untouched within 15 s of opening or returning, else on the next return. No answer (pages built before 16 Dec 2026): reopened once with `client.navigate`. Pages ignore `updated` without `v`. Returning to the app posts `check` so a resumed Home Screen app finds updates.
+- Keep `web/icons/reset.html` (a plain redirect to `../#today`) and the worker's offline answer for it: the user's Home Screen icon was added while the old reset page was open, so it starts there.
 - Clean up old caches only in `activate`, and never delete the saved word list while a newer one is not stored.
 - Settings shows the git commit hash and build timestamp (`BUILD`, stamped by `scripts/build_web.py`).
 
