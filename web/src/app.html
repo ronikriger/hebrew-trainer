@@ -14,11 +14,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="claude:search" content="A Hebrew vocabulary trainer built around an iPhone lock-screen mock-up with a word widget and pop-quiz notifications. Take 30-second quizzes that mix question types (meaning, listening, fill the gap, build the word from letters, typing), with spaced repetition that brings each word back just before you'd forget it. Daily missions ask you to use words in real life, and you can paste your own word lists. Similar to Anki or Duolingo-style flashcards.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- The fonts load without holding up the first screen: until they arrive, the system fonts stand in. -->
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* The fonts are part of this site (web/fonts, SIL Open Font License): nothing waits on another server, and the
+   offline helper saves them. font-display:swap: the system fonts show until they arrive. */
+@font-face{font-family:'Frank Ruhl Libre';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/frank-ruhl-libre-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Frank Ruhl Libre';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/frank-ruhl-libre-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#08161d);--ink:light-dark(#12222b,#e8eef1);--mute:light-dark(#566770,#9fb2ba);
 --line:light-dark(#dfe6e9,#1d3440);--card:light-dark(#f1f5f7,#0f242e);--card2:light-dark(#e6eef1,#16303c);
@@ -600,7 +602,7 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 {
 /*PACKS*/
 // Example sentences for the 4,000 words, loaded once the app has opened (web/sents.js).
-const SENTS_URL=/*SENTS*/;
+const SENTS_URL=/*SENTS*/,EX_URL=/*EXAMPLES*/;
 // v1 built-in words, only to carry over progress saved by the first version.
 const V1=["תּוֹר","מִי אַחֲרוֹן?","רֶגַע","סַבְלָנוּת","פָּקִיד","טוֹפֶס","מִסְפָּר","תְּעוּדַת זֶהוּת","קוּפַּת חוֹלִים","חֶשְׁבּוֹן","מְחִיר","זוֹל","יָקָר","מַכּוֹלֶת","אוֹטוֹבּוּס","תַּחֲנָה","רַכֶּבֶת","רְחוֹב","דִּירָה","מַפְתֵּחַ","אַרְנָק","מַזְגָן","מִשְׂרָד","עֲבוֹדָה","כֶּסֶף","מִשְׁפָּחָה","אֲרוּחָה","מָחָר","אֶתְמוֹל","עַכְשָׁיו","לְאַט","בְּסֵדֶר","אֵין בְּעָיָה","אַחְלָה","חַיָּל","מְפַקֵּד","בָּסִיס","שְׁמִירָה","מַדִּים","טִירוֹנוּת","יְצִיאָה"];
 const V1EXTRA={b21:["אַרְנָק","arnak","wallet"],b25:["כֶּסֶף","kesef","money"],b26:["מִשְׁפָּחָה","mishpacha","family"],b27:["אֲרוּחָה","arucha","meal"]};
@@ -692,7 +694,17 @@ function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn
 const unv=w=>w.plain||strip(w.he).trim();
 const wkey=w=>keyOf(unv(w));
 const packOn=w=>!w.pack||w.rank>0||S.packs.includes(w.pack);
-const active=()=>W.filter(w=>!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new'));
+/* Lists over all 4,000+ words, worked out once and reused until something changes: GEN goes up with every save
+   (saveLocal), every word read from a saved copy (applyBody) and every merge, and W.length covers added and
+   removed words. Lists that depend on the time also carry `until`, the moment their membership would change (the
+   next word falling due, say), and last at most to the end of the current minute. Callers get a copy. */
+let GEN=0;const MEMO=new Map();
+function memo(name,t,f){
+  const k=GEN+'|'+W.length,e=MEMO.get(name);
+  if(e&&e.k===k&&(t===null||(t>=e.t&&t<e.until&&Math.floor(t/6e4)===Math.floor(e.t/6e4))))return e.v;
+  const r=f();MEMO.set(name,{k,t,v:r.v,until:r.until??Infinity});return r.v;
+}
+const active=()=>memo('active',null,()=>({v:W.filter(w=>!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new'))})).slice();
 let IDX=new Map(),IDXW=null,IDXN=-1;
 function byId(id){if(IDXW!==W||IDXN!==W.length){IDX=new Map(W.map(w=>[w.id,w]));IDXW=W;IDXN=W.length}return IDX.get(id)}
 
@@ -717,6 +729,7 @@ function linkTop(){
     const t=top.get(wkey(w));if(!t||t.alias||t.c.ph!=='new'||t.at)continue;
     w.rank=t.rank;w.pos=w.pos||t.pos;w.root=t.root;if(!w.exs.length)w.exs=t.exs;t.alias=w.id;
   }
+  GEN++;
 }
 function maturity(w){if(w.c.ph==='new')return'new';if(w.c.ph!=='review')return'learning';return w.c.S>=21?'known':'young'}
 const showNiq=w=>w.c.ph!=='review'||w.c.S<S.fade;
@@ -795,7 +808,8 @@ function mline(w){
   return`${w.m.lost?'Slipped · ':''}Right in ${p.n} of 3 ways${miss.length?' · next: '+SLOW_NAME[miss[0]]:p.week?'':' · needs a week'}${w.m.u?' · own sentence done':' · no sentence yet'}`;
 }
 const mdots=w=>{const m=isM(w),p=proof(w),n=m?3:p.n,u=m||!!w.m.u,wk=m||p.week,t=`Right in ${n} of 3 ways · a week later ${wk?'done':'not yet'} · own sentence ${u?'done':'not yet'}`;return`<span class="mdots" role="img" title="${t}" aria-label="${t}">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}<i class="u ${u?'on':''}"></i></span>`};
-function goalStats(){
+function goalStats(){const d=dayNum(now()),g=memo('goal',d,()=>({v:goalStatsNow(),until:d+1}));return{...g,almost:g.almost.slice()}}
+function goalStatsNow(){
   const g={top:0,m:0,k:0,l:0,unsorted:0,learn:0,own:0,ownM:0,almost:[]};
   for(const w of W){
     if(w.alias||(w.hidden&&w.c.ph==='new'))continue;
@@ -854,6 +868,7 @@ function cardFrom(b){
 }
 function applyBody(id,b){
   if(!b||typeof b!=='object')return null;
+  GEN++;
   if(b.v!==2) return migrateV1(id,b);
   let w=byId(id);
   if(!w){
@@ -981,10 +996,10 @@ async function idbRead(){
 function idbSoon(){if(!IDB.t)IDB.t=setTimeout(()=>{IDB.t=null;idbWrite(snapshot(true))},2500)}
 function idbNow(){if(IDB.t){clearTimeout(IDB.t);IDB.t=null;return idbWrite(snapshot(true))}return Promise.resolve(true)}
 // After another copy (IndexedDB, the gist, a backup) changed words here: refresh everything that depends on them.
-function afterMerge(){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
+function afterMerge(){GEN++;linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
 // Saved before the app does anything else: several changes from one tap are written together, at once.
 function saveLocal(){
-  dirtyAt=now();
+  dirtyAt=now();GEN++;
   if(!localT){localT=1;queueMicrotask(()=>{if(localT)writeLocal()})}
   scheduleSync();
 }
@@ -1104,8 +1119,9 @@ function remoteLacks(m){
 function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w,true);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 // Merge another device's copy into this one. Returns how many words changed here.
 function mergeIn(m){
+  mergeIn.body=0;
   if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object')return 0;
-  let n=0;
+  let n=0,logs=0;
   // Settings: the newer change wins. A device where they were never changed takes the other's.
   const rs=num(m.sAt,num(m.mAt,0));
   if(rs>setAt&&m.S&&typeof m.S==='object'){S=sanS(m.S);setAt=rs;n++}
@@ -1117,10 +1133,12 @@ function mergeIn(m){
   }
   for(const [id,b] of Object.entries(m.W)){
     if(!b||typeof b!=='object'||(DEL[id]&&DEL[id]>=num(b.at,0)))continue;
-    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0)){if(mergeLog(local,b))n++;continue}
+    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0)){if(mergeLog(local,b))logs++;continue}
     const w=applyBody(id,b);if(w){w.migrated=null;n++}
   }
-  return n;
+  // body: changes other than answer records (those are kept only in IndexedDB and synced copies).
+  mergeIn.body=n;if(n)GEN++;
+  return n+logs;
 }
 // Answers recorded on another device, or in the other saved copy, join this word's record.
 function mergeLog(w,b){
@@ -1213,7 +1231,8 @@ async function connect(){
 /* ---------- queues ---------- */
 const isStep=w=>w.c.ph==='learning'||w.c.ph==='relearning';
 function dueWords(t=now()){
-  return active().filter(w=>w.c.ph!=='new'&&w.c.due<=t).sort((a,b)=>(isStep(b)-isStep(a))||(recall(a,t)-recall(b,t)));
+  return memo('due',t,()=>{let until=Infinity;const v=active().filter(w=>{if(w.c.ph==='new')return false;if(w.c.due<=t)return true;if(w.c.due<until)until=w.c.due;return false});
+    const rc=new Map(v.map(w=>[w,recall(w,t)]));v.sort((a,b)=>(isStep(b)-isStep(a))||(rc.get(a)-rc.get(b)));return{v,until}}).slice();
 }
 const introToday=()=>META.intro[dayKey(now())]||0;
 // New words today: your setting at most, fewer while reviews are piling up or recent words keep slipping (core.js).
@@ -1237,7 +1256,8 @@ const pvSeen=w=>!!(w&&PV[w.id]);
 function pvMark(w){if(!w||PV[w.id])return;PV[w.id]=now();try{for(const id of Object.keys(PV)){const x=byId(id);if(!x||x.c.ph!=='new')delete PV[id]}localStorage.setItem(PVK,JSON.stringify(PV))}catch(e){}}
 const packIndex=w=>{if(w.own)return -1;const i=PACKS.findIndex(p=>p.id===w.pack);return i*1000+(+w.id.split('.')[1]||0)};
 // New words: yours first, then the 4,000 in frequency order, with one situation phrase mixed in after every 4.
-function newWords(){
+const newWords=()=>memo('new',null,()=>({v:newWordsNow()})).slice();
+function newWordsNow(){
   const own=[],ranked=[],extra=[];
   for(const w of active()){
     if(w.c.ph!=='new')continue;
@@ -1252,8 +1272,9 @@ function newWords(){
   return out;
 }
 function weakest(t=now(),skipRecent=true){
-  const rc=new Map();for(const w of active())if(w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN))rc.set(w,recall(w,t));
-  return[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b));
+  return memo('weak'+skipRecent,t,()=>{let until=Infinity;const rc=new Map();
+    for(const w of active()){if(w.c.ph==='new')continue;if(!skipRecent||t-w.c.last>10*MIN)rc.set(w,recall(w,t));else until=Math.min(until,w.c.last+10*MIN+1)}
+    return{v:[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b)),until}}).slice();
 }
 /* ---------- word families: words that share a root ---------- */
 let FAM=null;
@@ -1378,12 +1399,29 @@ function decoys(w,n,r){
   return pool.concat(all).slice(0,n);
 }
 // Example sentences for the 4,000 (sents.js): loaded after the app opens, kept offline like the word list.
-let SN=null,SNI=null;
+let SN=null,SNI=null,EXON=false;
+// Runs f when the browser has a free moment, and within `max` ms at the latest (Safari has no requestIdleCallback).
+function whenIdle(f,max){let done=false;const go=()=>{if(!done){done=true;f()}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:max});setTimeout(go,max)}
+function addScript(url,ok,end){const sc=document.createElement('script');sc.src=url;sc.async=true;sc.onload=()=>{end();try{ok()}catch(e){}};sc.onerror=end;document.head.appendChild(sc)}
+// The examples of the 4,000 words (examples.js) arrive just after the first screen. Until then, or offline before
+// they were ever saved, a word simply shows fewer examples; they're added as soon as the file loads.
+function loadExamples(){
+  if(EXON||typeof EX_URL!=='string'||loadExamples.busy)return;loadExamples.busy=true;
+  addScript(EX_URL,()=>{const x=self.EXS;if(!Array.isArray(x))return;EXON=true;
+    for(const w of W){if(w.rank&&!(w.exs&&w.exs.length)){const e=x[w.rank-1];if(Array.isArray(e)&&e.length)w.exs=e}w._cx=undefined}
+    dataArrived()},()=>{loadExamples.busy=false});
+}
+// The real sentences (sents.js, the largest file): fetched when the app is idle, or as soon as something needs them.
 function loadSents(){
   if(SN||typeof SENTS_URL!=='string'||loadSents.busy)return;loadSents.busy=true;
-  const sc=document.createElement('script');sc.src=SENTS_URL;sc.async=true;
-  sc.onload=()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined}loadSents.busy=false};
-  sc.onerror=()=>{loadSents.busy=false};document.head.appendChild(sc);
+  addScript(SENTS_URL,()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined;dataArrived()}},()=>{loadSents.busy=false});
+}
+// More examples arrived: the Preview card or the open word page that has none yet shows them.
+function dataArrived(){
+  try{
+    if(SS&&SS.mode==='preview'&&SS.phase==='ask'&&!document.querySelector('#pvcard .pvex')){const d=SS.dir;SS.dir=0;paintPv();SS.dir=d}
+    else if(!dr.hidden&&dr.dataset.id&&!dr.querySelector('input,textarea')&&!dr.querySelector('.ex')){const w=byId(dr.dataset.id);if(w&&examples(w,1).length){const y=dr.scrollTop;openWord(w.id);dr.scrollTop=y}}
+  }catch(e){}
 }
 let RANKW=null;
 function byRank(r){if(!RANKW||RANKW.n!==W.length){const a=[];for(const w of W)if(w.rank&&!w.alias)a[w.rank]=w;RANKW={n:W.length,a}}return RANKW.a[r]}
@@ -1396,7 +1434,8 @@ function unknownIn(sid,w){
 }
 // Sentences that can hide this word: your own ones, the word's examples, then more real sentences with it.
 function ctxOptions(w){
-  const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0);
+  if(!SN)loadSents();
+  const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0)+(EXON?1:0);
   if(w._cx&&w._cx.k===key)return w._cx.v;
   const out=[],add=(s,en,mine,form,sid)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form,sid:sid??(SNI?SNI.get(s):undefined)})};
   for(const m of w.mine)add(m,'',true);
@@ -1594,6 +1633,7 @@ function missionText(m,w){
 function refreshMissions(){
   const day=dayKey(now());
   if(META.mday===day&&META.missions.length)return;
+  const before=JSON.stringify([META.missions,META.mday]);
   const r=rng(seedOf(day));
   // Words you've started but don't own yet: learning and young ones, least used first.
   const t=now(),rc=new Map();for(const w of active())if(w.c.ph!=='new'&&!w.m.knew)rc.set(w,recall(w,t));
@@ -1602,7 +1642,8 @@ function refreshMissions(){
   const kinds=['say',r()<.5?'write':'sentence',r()<.6?'spot':'teach'];
   META.missions=cand.slice(0,3).map((w,i)=>({id:day+'-'+i,w:w.id,k:kinds[i],sit:kinds[i]==='say'?(SITS.find(s=>inSit(w,s.id)&&w.tags.length)||{}).id||null:null,done:false}));
   META.mday=META.missions.length?day:'';
-  saveMeta();
+  // Saved only when they changed: with no words to pick from this ran (and saved everything) every minute.
+  if(JSON.stringify([META.missions,META.mday])!==before)saveMeta();
 }
 function completeMission(id,sentence){
   const m=META.missions.find(x=>x.id===id);if(!m||m.done)return;
@@ -2004,7 +2045,8 @@ const sortable=()=>W.filter(canSort).sort((a,b)=>a.rank-b.rank);
 const BAND=100;
 const bandOf=w=>Math.floor((w.rank-1)/BAND);
 const bandName=b=>`${(b*BAND+1).toLocaleString()}–${((b+1)*BAND).toLocaleString()}`;
-function bandStats(){
+const bandStats=()=>memo('bands',null,()=>({v:bandStatsNow()})).map(x=>({...x}));
+function bandStatsNow(){
   const out=[];
   for(const w of W){
     if(!w.rank||w.alias)continue;
@@ -3061,8 +3103,13 @@ function start(data){
   requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
   refreshMissions();
   // The IndexedDB copy also holds your answer records. Once they're in, fitting runs if it's due.
-  idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
-  setTimeout(loadSents,400);
+  // Answer records live only there, so taking them in changes nothing on screen or in the local store: the
+  // app rewrites and redraws only when that copy is newer for a word, a setting or a day.
+  idbRead().then(snap=>{
+    if(snap&&snap.W){mergeIn({app:'hebrew-trainer',...snap});if(mergeIn.body)afterMerge();else if(num(snap.dirty,0)<dirtyAt)idbSoon()}
+    else if(!snap&&backend==='local')idbSoon();
+  }).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
+  whenIdle(loadExamples,700);whenIdle(loadSents,2500);
   if(data&&typeof data.draft==='string'&&data.draft){$('#paste').value=data.draft;paintPreview()}
   paintClock();route();showStore();
   setInterval(paintClock,15000);
@@ -3073,6 +3120,10 @@ function start(data){
   syncNow('start');
   // Offline support when it runs as its own site (GitHub Pages, Home Screen).
   if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  // Once the app is up, the offline helper saves whatever it doesn't have yet (word list and fonts, then examples,
+  // then sentences), in the background: the first visit then opens in Airplane Mode too.
+  if('serviceWorker' in navigator&&!inFrame){const pre=()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage({type:'precache'})};
+    whenIdle(pre,4000);navigator.serviceWorker.addEventListener('controllerchange',()=>whenIdle(pre,4000))}
   // Opening asks GitHub first and falls back to the saved copy after 3 s (sw.js). If the saved copy opened and a
   // newer version arrives, it switches once: right away if you haven't touched anything yet, otherwise the next
   // time you come back to the app, never in the middle of a quiz. Your progress is already saved by then.
@@ -3091,7 +3142,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={CORE,openPreview,pvAct,pvSeen,todayNew,PV:()=>PV,plan,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={CORE,MEMO,goalStats,weakest,active,newWords,openPreview,pvAct,pvSeen,todayNew,PV:()=>PV,plan,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }

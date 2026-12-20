@@ -14,11 +14,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="claude:search" content="A Hebrew vocabulary trainer built around an iPhone lock-screen mock-up with a word widget and pop-quiz notifications. Take 30-second quizzes that mix question types (meaning, listening, fill the gap, build the word from letters, typing), with spaced repetition that brings each word back just before you'd forget it. Daily missions ask you to use words in real life, and you can paste your own word lists. Similar to Anki or Duolingo-style flashcards.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- The fonts load without holding up the first screen: until they arrive, the system fonts stand in. -->
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* The fonts are part of this site (web/fonts, SIL Open Font License): nothing waits on another server, and the
+   offline helper saves them. font-display:swap: the system fonts show until they arrive. */
+@font-face{font-family:'Frank Ruhl Libre';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/frank-ruhl-libre-hebrew.woff2?v=882f7b8cae) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Frank Ruhl Libre';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/frank-ruhl-libre-latin.woff2?v=45643b397c) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-hebrew.woff2?v=e59af50ac9) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-latin.woff2?v=99ec7ccb40) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#08161d);--ink:light-dark(#12222b,#e8eef1);--mute:light-dark(#566770,#9fb2ba);
 --line:light-dark(#dfe6e9,#1d3440);--card:light-dark(#f1f5f7,#0f242e);--card2:light-dark(#e6eef1,#16303c);
@@ -989,12 +991,12 @@ const CORE = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = CORE;
 </script>
-<script src="words.js?v=4230eded07"></script>
+<script src="words.js?v=170bc91fa0"></script>
 <script>
 {
 const PACKS=[{"id":"line","t":"In line & offices","h":"סִדּוּרִים","tags":["line","office"],"w":[["תּוֹר","","tor","line (queue); appointment","יש תור ארוך בקופת חולים","There's a long line at the clinic","m., pl. תורים"],["מִי אַחֲרוֹן?","","mi acharon?","who's last in line?","סליחה, מי אחרון?","Excuse me, who's last?",""],["רֶגַע","","rega","a moment; wait a sec","רגע, אני כבר בא","One sec, I'm coming",""],["לְחַכּוֹת","","lechakot","to wait","כמה זמן צריך לחכות?","How long do we need to wait?","root ח-כ-ה, pi'el"],["סַבְלָנוּת","","savlanut","patience","צריך הרבה סבלנות","You need a lot of patience","f."],["פָּקִיד","","pakid","clerk","הפקיד ביקש עוד מסמך","The clerk asked for another document","m., f. פקידה"],["טוֹפֶס","","tofes","form (paperwork)","צריך למלא טופס","You need to fill out a form","m., pl. טפסים"],["לְמַלֵּא","","lemale","to fill (out)","אפשר למלא את זה באינטרנט?","Can I fill this out online?","root מ-ל-א, pi'el"],["מִסְפָּר","","mispar","number","מה המספר שלך?","What's your number?","m."],["תְּעוּדַת זֶהוּת","","te'udat zehut","ID card","אפשר לראות תעודת זהות?","Can I see an ID card?","f."],["חֲתִימָה","","chatima","signature","חסרה פה חתימה","A signature is missing here","f."],["אִשּׁוּר","","ishur","approval; confirmation letter","אני צריך אישור מהבנק","I need a confirmation from the bank","m."],["מִסְמָךְ","","mismach","document","חסר לי מסמך אחד","I'm missing one document","m., pl. מסמכים"],["לִקְבּוֹעַ תּוֹר","","likbo'a tor","to make an appointment","אני רוצה לקבוע תור לרופא","I want to make an appointment with the doctor",""],["סְנִיף","","snif","branch (of a bank, store)","איפה הסניף הכי קרוב?","Where's the nearest branch?",""],["מִשְׂרַד הַפְּנִים","","misrad hapnim","Ministry of Interior","יש לי תור במשרד הפנים","I have an appointment at the Interior Ministry",""]]},{"id":"everyday","t":"Everyday","h":"יוֹם יוֹם","tags":["everyday"],"w":[["בְּסֵדֶר","","beseder","okay; fine","הכול בסדר","Everything's fine",""],["אֵין בְּעָיָה","","ein be'aya","no problem","אין בעיה, אני אעזור","No problem, I'll help",""],["עַכְשָׁיו","","achshav","now","אני לא יכול עכשיו","I can't right now",""],["אַחַר כָּךְ","","achar kach","later; afterwards","נדבר אחר כך","We'll talk later",""],["מָחָר","","machar","tomorrow","נתראה מחר","See you tomorrow",""],["אֶתְמוֹל","","etmol","yesterday","אתמול היה יום ארוך","Yesterday was a long day",""],["בַּבּוֹקֶר","","baboker","in the morning","אני קם מוקדם בבוקר","I get up early in the morning",""],["שָׁבוּעַ","","shavua","week","שבוע טוב!","Have a good week!","m., pl. שבועות"],["לְאַט","","le'at","slowly","אפשר לדבר לאט?","Can you speak slowly?",""],["מַהֵר","","maher","quickly","בוא מהר!","Come quickly!",""],["כְּדַאי","","kedai","worth it; it's a good idea","כדאי להזמין מראש","It's worth booking ahead",""],["מַמָּשׁ","","mamash","really; actually","זה ממש טעים","This is really tasty",""],["בָּטוּחַ","","batu'ach","sure; safe","אתה בטוח?","Are you sure?",""],["לְהַסְפִּיק","","lehaspik","to manage (in time); to make it","לא הספקתי לאכול","I didn't manage to eat","root ס-פ-ק, hif'il"]]},{"id":"shop","t":"Shopping & food","h":"קְנִיּוֹת","tags":["shop"],"w":[["מַכּוֹלֶת","","makolet","corner grocery","אני קופץ למכולת","I'm popping over to the makolet","f."],["מְחִיר","","mechir","price","מה המחיר?","What's the price?","m., pl. מחירים"],["זוֹל","","zol","cheap","זה יותר זול באינטרנט","It's cheaper online",""],["יָקָר","","yakar","expensive","וואו, זה יקר","Wow, that's expensive",""],["מִבְצָע","","mivtsa","sale; deal","יש מבצע על הקפה","There's a deal on the coffee","m., pl. מבצעים"],["הֲנָחָה","","hanacha","discount","יש הנחה לחיילים?","Is there a discount for soldiers?","f."],["קַבָּלָה","","kabala","receipt","אפשר קבלה?","Can I have a receipt?","f."],["שַׂקִּית","","sakit","bag (plastic)","צריך שקית?","Do you need a bag?","f."],["קוּפָּה","","kupa","checkout; cash register","תשלמו בקופה","Pay at the checkout","f."],["חֶשְׁבּוֹן","","cheshbon","bill; account","אפשר חשבון, בבקשה?","Can we have the bill, please?","m."],["מִשְׁלוֹחַ","","mishlo'ach","delivery","כמה עולה משלוח?","How much is delivery?","m."],["לְשַׁלֵּם","","leshalem","to pay","אפשר לשלם במזומן?","Can I pay in cash?","root ש-ל-ם, pi'el"],["אַשְׁרַאי","","ashrai","credit (card)","אתה מקבל אשראי?","Do you take credit cards?",""],["עוֹלֶה","","ole","costs (m.)","כמה זה עולה?","How much does it cost?","f. עולה, pl. עולים"]]},{"id":"transport","t":"Getting around","h":"בַּדֶּרֶךְ","tags":["transport"],"w":[["אוֹטוֹבּוּס","","otobus","bus","האוטובוס מאחר","The bus is late",""],["תַּחֲנָה","","tachana","station; stop","באיזו תחנה לרדת?","Which stop do I get off at?","f., pl. תחנות"],["רַכֶּבֶת","","rakevet","train","הרכבת לתל אביב מלאה","The train to Tel Aviv is full","f."],["מוֹנִית","","monit","taxi","נזמין מונית?","Shall we order a taxi?","f."],["נֶהָג","","nehag","driver","הנהג לא עצר","The driver didn't stop","m., f. נהגת"],["רַב־קַו","","rav-kav","Rav-Kav (transit card)","צריך להטעין את הרב־קו","I need to top up the Rav-Kav",""],["פְּקָק","","pkak","traffic jam","יש פקק באיילון","There's a jam on the Ayalon",""],["לִנְסוֹעַ","","linso'a","to travel; to ride","אני צריך לנסוע לירושלים","I need to go to Jerusalem","root נ-ס-ע, pa'al"],["לָרֶדֶת","","laredet","to get off; to go down","אני רוצה לרדת בתחנה הבאה","I want to get off at the next stop","root י-ר-ד, pa'al"],["רְחוֹב","","rechov","street","באיזה רחוב אתה גר?","Which street do you live on?","m., pl. רחובות"],["יָמִינָה","","yamina","to the right","בצומת פונים ימינה","At the junction, turn right",""],["שְׂמֹאלָה","","smola","to the left","עכשיו שמאלה","Now left",""]]},{"id":"home","t":"Home","h":"בַּבַּיִת","tags":["home"],"w":[["דִּירָה","","dira","apartment","מחפשים דירה בחיפה","We're looking for an apartment in Haifa","f."],["שְׂכַר דִּירָה","","schar dira","rent","כמה אתה משלם שכר דירה?","How much rent do you pay?",""],["בַּעַל הַבַּיִת","","ba'al habayit","landlord","בעל הבית לא עונה","The landlord isn't answering",""],["שָׁכֵן","","shachen","neighbor","השכן שלי מאוד נחמד","My neighbor is very nice","m., f. שכנה"],["מַפְתֵּחַ","","mafte'ach","key","שכחתי את המפתח","I forgot the key","m., pl. מפתחות"],["מַזְגָן","","mazgan","air conditioner","המזגן לא עובד","The AC isn't working","m."],["חַשְׁמַל","","chashmal","electricity","אין חשמל בבניין","There's no power in the building","m."],["מְקָרֵר","","mekarer","fridge","אין כלום במקרר","There's nothing in the fridge","m."],["כְּבִיסָה","","kvisa","laundry","אני צריך לעשות כביסה","I need to do laundry","f."],["אַרְנוֹנָה","","arnona","municipal tax","שילמת ארנונה החודש?","Did you pay the arnona this month?","f."],["שׁוּתָּף","","shutaf","roommate; partner","השותף שלי עובד בלילה","My roommate works nights","m., f. שותפה"]]},{"id":"health","t":"Health","h":"בְּרִיאוּת","tags":["health"],"w":[["רוֹפֵא","","rofe","doctor","קבעתי תור לרופא","I made an appointment with the doctor","m., f. רופאה"],["קוּפַּת חוֹלִים","","kupat cholim","health fund; clinic","איזו קופת חולים יש לך?","Which health fund are you with?","f."],["תְּרוּפָה","","trufa","medicine","צריך לקחת את התרופה פעמיים ביום","You need to take the medicine twice a day","f., pl. תרופות"],["מִרְשָׁם","","mirsham","prescription","הרופא נתן לי מרשם","The doctor gave me a prescription","m."],["בֵּית מִרְקַחַת","","beit mirkachat","pharmacy","יש בית מרקחת פתוח עכשיו?","Is there a pharmacy open now?",""],["כּוֹאֵב לִי","","ko'ev li","it hurts (me)","כואב לי הראש","I have a headache",""],["חוֹם","","chom","fever; heat","יש לי חום מאתמול","I've had a fever since yesterday","m."],["חוֹלֶה","","chole","sick (m.)","אני חולה היום","I'm sick today","f. חולה, pl. חולים"],["גִּימֶל","","gimel","sick day (slang)","הרופא נתן לי גימל","The doctor gave me a sick day","slang, pl. גימלים"]]},{"id":"work","t":"Work","h":"בָּעֲבוֹדָה","tags":["work"],"w":[["עֲבוֹדָה","","avoda","work; job","איך בעבודה?","How's work?","f."],["מִשְׂרָד","","misrad","office","אני במשרד עד שש","I'm at the office until six","m., pl. משרדים"],["יְשִׁיבָה","","yeshiva","meeting","יש לי ישיבה בעשר","I have a meeting at ten","f."],["מְנַהֵל","","menahel","manager","המנהל שלי בחופש","My manager is on vacation","m., f. מנהלת"],["מַשְׂכּוֹרֶת","","maskoret","salary","המשכורת נכנסה","The salary came in","f."],["רֵאָיוֹן עֲבוֹדָה","","re'ayon avoda","job interview","יש לי ראיון עבודה מחר","I have a job interview tomorrow",""],["מִשְׁמֶרֶת","","mishmeret","shift","אני במשמרת לילה","I'm on the night shift","f., pl. משמרות"],["לְהַגִּישׁ","","lehagish","to submit; to serve","צריך להגיש את זה עד מחר","This needs to be submitted by tomorrow","root נ-ג-ש, hif'il"],["חוּפְשָׁה","","chufsha","vacation; time off","אני יוצא לחופשה בשבוע הבא","I'm going on vacation next week","f."]]},{"id":"army","t":"Army","h":"צָבָא","tags":["army"],"w":[["צָבָא","","tsava","army","אני מתגייס לצבא בקרוב","I'm enlisting in the army soon","m."],["לְהִתְגַּיֵּס","להתגייס","lehitgayes","to enlist","אני רוצה להתגייס לקרבי","I want to enlist in a combat unit","root ג-י-ס, hitpa'el"],["צַו רִאשׁוֹן","","tsav rishon","first draft notice","קיבלתי צו ראשון","I got my first draft notice",""],["טִירוֹנוּת","","tironut","basic training","הטירונות נגמרת בעוד שבוע","Basic training ends in a week","f."],["חַיָּל","חייל","chayal","soldier","החייל עומד בשמירה","The soldier is on guard","m., f. חיילת"],["חַיָּל בּוֹדֵד","חייל בודד","chayal boded","lone soldier","הוא חייל בודד מצרפת","He's a lone soldier from France",""],["מְפַקֵּד","","mefaked","commander","המפקד שלי קשוח","My commander is tough","m., f. מפקדת"],["בָּסִיס","","basis","base","אני חוזר לבסיס ביום ראשון","I'm going back to base on Sunday","m."],["שְׁמִירָה","","shmira","guard duty","יש לי שמירה בלילה","I have guard duty tonight","f."],["מַדִּים","","madim","uniform","איפה המדים שלי?","Where's my uniform?","m. pl."],["נֶשֶׁק","","neshek","weapon","הנשק תמיד איתך","Your weapon is always with you","m."],["יְצִיאָה","","yetzi'a","leave (going home); exit","יש לנו יציאה בחמישי","We have leave on Thursday","f."],["רְגִילָה","","regila","regular leave (army)","אני ברגילה עד ראשון","I'm on leave until Sunday","f."],["הַשְׁכָּמָה","","hashkama","wake-up call","ההשכמה בחמש","Wake-up is at five","f."],["מִסְדָּר","","misdar","inspection; formation","יש מסדר בשמונה","There's an inspection at eight","m."],["תּוֹרָנוּת","","toranut","duty (chore rotation)","יש לי תורנות מטבח","I have kitchen duty","f."],["כּוֹנְנוּת","","konenut","standby; on call","אני בכוננות כל השבוע","I'm on standby all week","f."],["קַצִּין","","katsin","officer","הקצין קרא לי","The officer called me","m., f. קצינה"],["שִׁחְרוּר","","shichrur","discharge (from service)","עוד חצי שנה לשחרור","Half a year left until discharge","m."],["מְשִׂימָה","","mesima","mission; task","יש לנו משימה חדשה","We have a new mission","f."],["כִּבּוּי אוֹרוֹת","כיבוי אורות","kibui orot","lights out","כיבוי אורות בעשר","Lights out at ten",""]]},{"id":"slang","t":"Slang & phrases","h":"סְלֶנְג","tags":["social"],"w":[["אַחְלָה","","achla","great (slang)","אחלה רעיון!","Great idea!",""],["סַבַּבָּה","","sababa","cool; fine","סבבה, נתראה שם","Cool, see you there",""],["יַאלְלָה","יאללה","yalla","come on; let's go","יאללה, זזים","Come on, let's go",""],["בְּכֵיף","","bekef","gladly; with pleasure","בכיף, אין בעיה","Gladly, no problem",""],["כָּל הַכָּבוֹד","","kol hakavod","well done","כל הכבוד, עברת את המבחן!","Well done, you passed the test!",""],["תִּתְחַדֵּשׁ","","titchadesh","enjoy your new (thing)","איזה נעליים יפות, תתחדש!","Nice shoes, enjoy them!","to a woman: תתחדשי"],["אֵין מַצָּב","","ein matsav","no way","אין מצב שהוא יבוא","No way he's coming",""],["חֲבָל עַל הַזְּמַן","","chaval al hazman","amazing (lit. waste of time)","ההופעה הייתה חבל על הזמן","The show was amazing",""],["לְאַט לְאַט","","le'at le'at","little by little","לאט לאט זה יבוא","Little by little it'll come",""],["בְּהַצְלָחָה","","behatslacha","good luck","בהצלחה מחר!","Good luck tomorrow!",""],["שֶׁיִּהְיֶה","","sheyihye","have a good... (wish)","שיהיה יום טוב!","Have a good day!",""],["תַּכְלֶס","","tachles","bottom line; basically","תכלס, הוא צודק","Bottom line, he's right",""]]}];
 // Example sentences for the 4,000 words, loaded once the app has opened (web/sents.js).
-const SENTS_URL='sents.js?v=17b9a1207e';
+const SENTS_URL='sents.js?v=17b9a1207e',EX_URL='examples.js?v=8fdddd47f1';
 // v1 built-in words, only to carry over progress saved by the first version.
 const V1=["תּוֹר","מִי אַחֲרוֹן?","רֶגַע","סַבְלָנוּת","פָּקִיד","טוֹפֶס","מִסְפָּר","תְּעוּדַת זֶהוּת","קוּפַּת חוֹלִים","חֶשְׁבּוֹן","מְחִיר","זוֹל","יָקָר","מַכּוֹלֶת","אוֹטוֹבּוּס","תַּחֲנָה","רַכֶּבֶת","רְחוֹב","דִּירָה","מַפְתֵּחַ","אַרְנָק","מַזְגָן","מִשְׂרָד","עֲבוֹדָה","כֶּסֶף","מִשְׁפָּחָה","אֲרוּחָה","מָחָר","אֶתְמוֹל","עַכְשָׁיו","לְאַט","בְּסֵדֶר","אֵין בְּעָיָה","אַחְלָה","חַיָּל","מְפַקֵּד","בָּסִיס","שְׁמִירָה","מַדִּים","טִירוֹנוּת","יְצִיאָה"];
 const V1EXTRA={b21:["אַרְנָק","arnak","wallet"],b25:["כֶּסֶף","kesef","money"],b26:["מִשְׁפָּחָה","mishpacha","family"],b27:["אֲרוּחָה","arucha","meal"]};
@@ -1086,7 +1088,17 @@ function mk(o){return Object.assign({id:'',he:'',plain:'',tr:'',en:'',ex:'',exEn
 const unv=w=>w.plain||strip(w.he).trim();
 const wkey=w=>keyOf(unv(w));
 const packOn=w=>!w.pack||w.rank>0||S.packs.includes(w.pack);
-const active=()=>W.filter(w=>!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new'));
+/* Lists over all 4,000+ words, worked out once and reused until something changes: GEN goes up with every save
+   (saveLocal), every word read from a saved copy (applyBody) and every merge, and W.length covers added and
+   removed words. Lists that depend on the time also carry `until`, the moment their membership would change (the
+   next word falling due, say), and last at most to the end of the current minute. Callers get a copy. */
+let GEN=0;const MEMO=new Map();
+function memo(name,t,f){
+  const k=GEN+'|'+W.length,e=MEMO.get(name);
+  if(e&&e.k===k&&(t===null||(t>=e.t&&t<e.until&&Math.floor(t/6e4)===Math.floor(e.t/6e4))))return e.v;
+  const r=f();MEMO.set(name,{k,t,v:r.v,until:r.until??Infinity});return r.v;
+}
+const active=()=>memo('active',null,()=>({v:W.filter(w=>!w.hidden&&!w.alias&&(packOn(w)||w.c.ph!=='new'))})).slice();
 let IDX=new Map(),IDXW=null,IDXN=-1;
 function byId(id){if(IDXW!==W||IDXN!==W.length){IDX=new Map(W.map(w=>[w.id,w]));IDXW=W;IDXN=W.length}return IDX.get(id)}
 
@@ -1111,6 +1123,7 @@ function linkTop(){
     const t=top.get(wkey(w));if(!t||t.alias||t.c.ph!=='new'||t.at)continue;
     w.rank=t.rank;w.pos=w.pos||t.pos;w.root=t.root;if(!w.exs.length)w.exs=t.exs;t.alias=w.id;
   }
+  GEN++;
 }
 function maturity(w){if(w.c.ph==='new')return'new';if(w.c.ph!=='review')return'learning';return w.c.S>=21?'known':'young'}
 const showNiq=w=>w.c.ph!=='review'||w.c.S<S.fade;
@@ -1189,7 +1202,8 @@ function mline(w){
   return`${w.m.lost?'Slipped · ':''}Right in ${p.n} of 3 ways${miss.length?' · next: '+SLOW_NAME[miss[0]]:p.week?'':' · needs a week'}${w.m.u?' · own sentence done':' · no sentence yet'}`;
 }
 const mdots=w=>{const m=isM(w),p=proof(w),n=m?3:p.n,u=m||!!w.m.u,wk=m||p.week,t=`Right in ${n} of 3 ways · a week later ${wk?'done':'not yet'} · own sentence ${u?'done':'not yet'}`;return`<span class="mdots" role="img" title="${t}" aria-label="${t}">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}<i class="u ${u?'on':''}"></i></span>`};
-function goalStats(){
+function goalStats(){const d=dayNum(now()),g=memo('goal',d,()=>({v:goalStatsNow(),until:d+1}));return{...g,almost:g.almost.slice()}}
+function goalStatsNow(){
   const g={top:0,m:0,k:0,l:0,unsorted:0,learn:0,own:0,ownM:0,almost:[]};
   for(const w of W){
     if(w.alias||(w.hidden&&w.c.ph==='new'))continue;
@@ -1248,6 +1262,7 @@ function cardFrom(b){
 }
 function applyBody(id,b){
   if(!b||typeof b!=='object')return null;
+  GEN++;
   if(b.v!==2) return migrateV1(id,b);
   let w=byId(id);
   if(!w){
@@ -1375,10 +1390,10 @@ async function idbRead(){
 function idbSoon(){if(!IDB.t)IDB.t=setTimeout(()=>{IDB.t=null;idbWrite(snapshot(true))},2500)}
 function idbNow(){if(IDB.t){clearTimeout(IDB.t);IDB.t=null;return idbWrite(snapshot(true))}return Promise.resolve(true)}
 // After another copy (IndexedDB, the gist, a backup) changed words here: refresh everything that depends on them.
-function afterMerge(){linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
+function afterMerge(){GEN++;linkTop();for(const w of W)w._ck=undefined;writeLocal();refreshMissions();if(!SS&&dr.hidden)render()}
 // Saved before the app does anything else: several changes from one tap are written together, at once.
 function saveLocal(){
-  dirtyAt=now();
+  dirtyAt=now();GEN++;
   if(!localT){localT=1;queueMicrotask(()=>{if(localT)writeLocal()})}
   scheduleSync();
 }
@@ -1498,8 +1513,9 @@ function remoteLacks(m){
 function syncText(){const m={};for(const w of W)if(w.own||w.at)m[w.id]=wbody(w,true);return JSON.stringify({app:'hebrew-trainer',v:2,saved:new Date().toISOString(),S,META,DAYS,W:m,mAt:metaAt,sAt:setAt,DEL})}
 // Merge another device's copy into this one. Returns how many words changed here.
 function mergeIn(m){
+  mergeIn.body=0;
   if(!m||m.app!=='hebrew-trainer'||!m.W||typeof m.W!=='object')return 0;
-  let n=0;
+  let n=0,logs=0;
   // Settings: the newer change wins. A device where they were never changed takes the other's.
   const rs=num(m.sAt,num(m.mAt,0));
   if(rs>setAt&&m.S&&typeof m.S==='object'){S=sanS(m.S);setAt=rs;n++}
@@ -1511,10 +1527,12 @@ function mergeIn(m){
   }
   for(const [id,b] of Object.entries(m.W)){
     if(!b||typeof b!=='object'||(DEL[id]&&DEL[id]>=num(b.at,0)))continue;
-    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0)){if(mergeLog(local,b))n++;continue}
+    const local=byId(id);if(local&&(local.at||0)>=num(b.at,0)){if(mergeLog(local,b))logs++;continue}
     const w=applyBody(id,b);if(w){w.migrated=null;n++}
   }
-  return n;
+  // body: changes other than answer records (those are kept only in IndexedDB and synced copies).
+  mergeIn.body=n;if(n)GEN++;
+  return n+logs;
 }
 // Answers recorded on another device, or in the other saved copy, join this word's record.
 function mergeLog(w,b){
@@ -1607,7 +1625,8 @@ async function connect(){
 /* ---------- queues ---------- */
 const isStep=w=>w.c.ph==='learning'||w.c.ph==='relearning';
 function dueWords(t=now()){
-  return active().filter(w=>w.c.ph!=='new'&&w.c.due<=t).sort((a,b)=>(isStep(b)-isStep(a))||(recall(a,t)-recall(b,t)));
+  return memo('due',t,()=>{let until=Infinity;const v=active().filter(w=>{if(w.c.ph==='new')return false;if(w.c.due<=t)return true;if(w.c.due<until)until=w.c.due;return false});
+    const rc=new Map(v.map(w=>[w,recall(w,t)]));v.sort((a,b)=>(isStep(b)-isStep(a))||(rc.get(a)-rc.get(b)));return{v,until}}).slice();
 }
 const introToday=()=>META.intro[dayKey(now())]||0;
 // New words today: your setting at most, fewer while reviews are piling up or recent words keep slipping (core.js).
@@ -1631,7 +1650,8 @@ const pvSeen=w=>!!(w&&PV[w.id]);
 function pvMark(w){if(!w||PV[w.id])return;PV[w.id]=now();try{for(const id of Object.keys(PV)){const x=byId(id);if(!x||x.c.ph!=='new')delete PV[id]}localStorage.setItem(PVK,JSON.stringify(PV))}catch(e){}}
 const packIndex=w=>{if(w.own)return -1;const i=PACKS.findIndex(p=>p.id===w.pack);return i*1000+(+w.id.split('.')[1]||0)};
 // New words: yours first, then the 4,000 in frequency order, with one situation phrase mixed in after every 4.
-function newWords(){
+const newWords=()=>memo('new',null,()=>({v:newWordsNow()})).slice();
+function newWordsNow(){
   const own=[],ranked=[],extra=[];
   for(const w of active()){
     if(w.c.ph!=='new')continue;
@@ -1646,8 +1666,9 @@ function newWords(){
   return out;
 }
 function weakest(t=now(),skipRecent=true){
-  const rc=new Map();for(const w of active())if(w.c.ph!=='new'&&(!skipRecent||t-w.c.last>10*MIN))rc.set(w,recall(w,t));
-  return[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b));
+  return memo('weak'+skipRecent,t,()=>{let until=Infinity;const rc=new Map();
+    for(const w of active()){if(w.c.ph==='new')continue;if(!skipRecent||t-w.c.last>10*MIN)rc.set(w,recall(w,t));else until=Math.min(until,w.c.last+10*MIN+1)}
+    return{v:[...rc.keys()].sort((a,b)=>rc.get(a)-rc.get(b)),until}}).slice();
 }
 /* ---------- word families: words that share a root ---------- */
 let FAM=null;
@@ -1772,12 +1793,29 @@ function decoys(w,n,r){
   return pool.concat(all).slice(0,n);
 }
 // Example sentences for the 4,000 (sents.js): loaded after the app opens, kept offline like the word list.
-let SN=null,SNI=null;
+let SN=null,SNI=null,EXON=false;
+// Runs f when the browser has a free moment, and within `max` ms at the latest (Safari has no requestIdleCallback).
+function whenIdle(f,max){let done=false;const go=()=>{if(!done){done=true;f()}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:max});setTimeout(go,max)}
+function addScript(url,ok,end){const sc=document.createElement('script');sc.src=url;sc.async=true;sc.onload=()=>{end();try{ok()}catch(e){}};sc.onerror=end;document.head.appendChild(sc)}
+// The examples of the 4,000 words (examples.js) arrive just after the first screen. Until then, or offline before
+// they were ever saved, a word simply shows fewer examples; they're added as soon as the file loads.
+function loadExamples(){
+  if(EXON||typeof EX_URL!=='string'||loadExamples.busy)return;loadExamples.busy=true;
+  addScript(EX_URL,()=>{const x=self.EXS;if(!Array.isArray(x))return;EXON=true;
+    for(const w of W){if(w.rank&&!(w.exs&&w.exs.length)){const e=x[w.rank-1];if(Array.isArray(e)&&e.length)w.exs=e}w._cx=undefined}
+    dataArrived()},()=>{loadExamples.busy=false});
+}
+// The real sentences (sents.js, the largest file): fetched when the app is idle, or as soon as something needs them.
 function loadSents(){
   if(SN||typeof SENTS_URL!=='string'||loadSents.busy)return;loadSents.busy=true;
-  const sc=document.createElement('script');sc.src=SENTS_URL;sc.async=true;
-  sc.onload=()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined}loadSents.busy=false};
-  sc.onerror=()=>{loadSents.busy=false};document.head.appendChild(sc);
+  addScript(SENTS_URL,()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined;dataArrived()}},()=>{loadSents.busy=false});
+}
+// More examples arrived: the Preview card or the open word page that has none yet shows them.
+function dataArrived(){
+  try{
+    if(SS&&SS.mode==='preview'&&SS.phase==='ask'&&!document.querySelector('#pvcard .pvex')){const d=SS.dir;SS.dir=0;paintPv();SS.dir=d}
+    else if(!dr.hidden&&dr.dataset.id&&!dr.querySelector('input,textarea')&&!dr.querySelector('.ex')){const w=byId(dr.dataset.id);if(w&&examples(w,1).length){const y=dr.scrollTop;openWord(w.id);dr.scrollTop=y}}
+  }catch(e){}
 }
 let RANKW=null;
 function byRank(r){if(!RANKW||RANKW.n!==W.length){const a=[];for(const w of W)if(w.rank&&!w.alias)a[w.rank]=w;RANKW={n:W.length,a}}return RANKW.a[r]}
@@ -1790,7 +1828,8 @@ function unknownIn(sid,w){
 }
 // Sentences that can hide this word: your own ones, the word's examples, then more real sentences with it.
 function ctxOptions(w){
-  const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0);
+  if(!SN)loadSents();
+  const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0)+(EXON?1:0);
   if(w._cx&&w._cx.k===key)return w._cx.v;
   const out=[],add=(s,en,mine,form,sid)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form,sid:sid??(SNI?SNI.get(s):undefined)})};
   for(const m of w.mine)add(m,'',true);
@@ -1988,6 +2027,7 @@ function missionText(m,w){
 function refreshMissions(){
   const day=dayKey(now());
   if(META.mday===day&&META.missions.length)return;
+  const before=JSON.stringify([META.missions,META.mday]);
   const r=rng(seedOf(day));
   // Words you've started but don't own yet: learning and young ones, least used first.
   const t=now(),rc=new Map();for(const w of active())if(w.c.ph!=='new'&&!w.m.knew)rc.set(w,recall(w,t));
@@ -1996,7 +2036,8 @@ function refreshMissions(){
   const kinds=['say',r()<.5?'write':'sentence',r()<.6?'spot':'teach'];
   META.missions=cand.slice(0,3).map((w,i)=>({id:day+'-'+i,w:w.id,k:kinds[i],sit:kinds[i]==='say'?(SITS.find(s=>inSit(w,s.id)&&w.tags.length)||{}).id||null:null,done:false}));
   META.mday=META.missions.length?day:'';
-  saveMeta();
+  // Saved only when they changed: with no words to pick from this ran (and saved everything) every minute.
+  if(JSON.stringify([META.missions,META.mday])!==before)saveMeta();
 }
 function completeMission(id,sentence){
   const m=META.missions.find(x=>x.id===id);if(!m||m.done)return;
@@ -2398,7 +2439,8 @@ const sortable=()=>W.filter(canSort).sort((a,b)=>a.rank-b.rank);
 const BAND=100;
 const bandOf=w=>Math.floor((w.rank-1)/BAND);
 const bandName=b=>`${(b*BAND+1).toLocaleString()}–${((b+1)*BAND).toLocaleString()}`;
-function bandStats(){
+const bandStats=()=>memo('bands',null,()=>({v:bandStatsNow()})).map(x=>({...x}));
+function bandStatsNow(){
   const out=[];
   for(const w of W){
     if(!w.rank||w.alias)continue;
@@ -3444,7 +3486,7 @@ function toast(msg,undo){
 
 let updateReady=false,touched=false,openedAt=now(),lastCheck=0;
 // Which build this is: set by scripts/build_web.py, shown in Settings.
-const BUILD="4c43bbf \u00b7 16 Dec 2026 20:33 UTC";
+const BUILD="fd93fa6 \u00b7 20 Dec 2026 17:10 UTC";
 addEventListener('pointerdown',()=>{touched=true},true);
 addEventListener('keydown',()=>{touched=true},true);
 // Asks the offline helper to look for a newer version (and for a newer helper), at most once a minute.
@@ -3455,8 +3497,13 @@ function start(data){
   requestAnimationFrame(()=>{const b=document.getElementById('boot');if(b)b.remove()});
   refreshMissions();
   // The IndexedDB copy also holds your answer records. Once they're in, fitting runs if it's due.
-  idbRead().then(snap=>{if(snap&&snap.W&&mergeIn({app:'hebrew-trainer',...snap}))afterMerge();else if(!snap&&backend==='local')idbSoon()}).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
-  setTimeout(loadSents,400);
+  // Answer records live only there, so taking them in changes nothing on screen or in the local store: the
+  // app rewrites and redraws only when that copy is newer for a word, a setting or a day.
+  idbRead().then(snap=>{
+    if(snap&&snap.W){mergeIn({app:'hebrew-trainer',...snap});if(mergeIn.body)afterMerge();else if(num(snap.dirty,0)<dirtyAt)idbSoon()}
+    else if(!snap&&backend==='local')idbSoon();
+  }).catch(()=>{}).then(()=>setTimeout(()=>maybeFit(),8000));
+  whenIdle(loadExamples,700);whenIdle(loadSents,2500);
   if(data&&typeof data.draft==='string'&&data.draft){$('#paste').value=data.draft;paintPreview()}
   paintClock();route();showStore();
   setInterval(paintClock,15000);
@@ -3467,6 +3514,10 @@ function start(data){
   syncNow('start');
   // Offline support when it runs as its own site (GitHub Pages, Home Screen).
   if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  // Once the app is up, the offline helper saves whatever it doesn't have yet (word list and fonts, then examples,
+  // then sentences), in the background: the first visit then opens in Airplane Mode too.
+  if('serviceWorker' in navigator&&!inFrame){const pre=()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage({type:'precache'})};
+    whenIdle(pre,4000);navigator.serviceWorker.addEventListener('controllerchange',()=>whenIdle(pre,4000))}
   // Opening asks GitHub first and falls back to the saved copy after 3 s (sw.js). If the saved copy opened and a
   // newer version arrives, it switches once: right away if you haven't touched anything yet, otherwise the next
   // time you come back to the app, never in the middle of a quiz. Your progress is already saved by then.
@@ -3485,7 +3536,7 @@ $('#pastebtn').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('#paste').value=t;paintPreview()}else toast('The clipboard is empty. Copy Claude’s table first.')}
   catch(e){toast('Pasting was blocked. Tap and hold in the box, then choose Paste.')}
 });
-if(/[?&]test\b/.test(location.search))window.__ht={CORE,openPreview,pvAct,pvSeen,todayNew,PV:()=>PV,plan,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
+if(/[?&]test\b/.test(location.search))window.__ht={CORE,MEMO,goalStats,weakest,active,newWords,openPreview,pvAct,pvSeen,todayNew,PV:()=>PV,plan,sortAct,bandStats,bandLeft,UI:()=>UI,answer,nextQ,keepGoing,summary,dueWords,mergeLog,paintToday,paintProgress,openWord,targetWay,judge,newPlan,bestCtx,examples,famKnown,family,unknownIn,maybeFit,calib,setModel,answerRecords,resetWord,loadSents,sn:()=>SN,MODEL:()=>MODEL,SYNCT,pack,unpack,restoreText,remoteLacks,idbRead,idbNow,snapshot,wbody,syncNow,mergeIn,syncText,connectGh,gh:()=>gh,writeLocal,W:()=>W,S:()=>S,SS:()=>SS,META:()=>META,DAYS:()=>DAYS,makeQ,paintQ,openSession,openSort,byId,parse,saidIt,icsText,backupText,cloze,ctxOptions,markKnew,ck,checkSet,proof,readyM,noteConf,mstate,isM,record,dayNum,kindsFor,newWords,goalStats,sortable,distract,addItems,render};
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
 else start(window.claude&&window.claude.hot?window.claude.hot.data:{});
 }

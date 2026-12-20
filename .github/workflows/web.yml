@@ -30,7 +30,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir site
-          cp -R web/index.html web/words.js web/sents.js web/manifest.webmanifest web/sw.js web/icons site/
+          cp -R web/index.html web/words.js web/examples.js web/sents.js web/manifest.webmanifest web/sw.js web/icons web/fonts site/
           touch site/.nojekyll
           cd site
           git init -q -b gh-pages
