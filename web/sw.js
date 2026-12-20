@@ -151,7 +151,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // fonts and everything else outside: straight to the browser
 
   if (req.mode === 'navigate') {
-    // Only the app itself; any other page here (like icons/reset.html) loads normally.
+    // Only the app itself; any other page here loads normally.
     const scope = new URL(self.registration.scope).pathname;
     if (url.pathname !== scope && url.pathname !== scope + 'index.html') return;
     let servedSaved = false;
