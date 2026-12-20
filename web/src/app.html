@@ -2916,7 +2916,8 @@ function paintSetup(){
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="s-copy">Copy progress</button><button class="btn ghost" id="s-paste">Paste progress</button></div>
   <div id="s-pastebox" hidden style="display:grid;gap:8px"><textarea id="s-pastetxt" rows="3" placeholder="Paste the copied progress here" aria-label="Copied progress"></textarea><button class="btn" id="s-pastego">Restore</button></div>
   <div><button class="btn ghost" id="s-reset" style="color:var(--red)">Start over</button></div>
-  <p class="mute small" style="margin:0">App version ${esc(BUILD)}${updateReady?' · a newer version is ready and opens when you come back to the app':''}</p></div>
+  <p class="mute small" style="margin:0">App version ${esc(BUILD)}${updateReady?' · a newer version is ready and opens when you come back to the app':''}</p>
+  <p class="mute small" id="offready" style="margin:4px 0 0">Offline ready: checking…</p></div>
   <div class="card" style="display:grid;gap:6px"><h3 class="t">Where the words come from</h3><p class="mute small" style="margin:0">The 4,000 most common words are ranked by how often they're used in Hebrew film and TV subtitles (OpenSubtitles, via the FrequencyWords list, CC BY-SA 4.0), grouped by dictionary form with the Universal Dependencies Hebrew treebanks, with meanings from Wiktionary (CC BY-SA). Example sentences come from Tatoeba (CC BY 2.0 FR).</p></div>`;
 }
 function syncCard(){
@@ -3080,7 +3081,7 @@ function render(){
   if(v==='today')paintToday();
   if(v==='words')paintWords();
   if(v==='progress')paintProgress();
-  if(v==='setup')paintSetup();
+  if(v==='setup'){paintSetup();offReady()}
   if(!SS){if(!wid.shown&&!wid.res)wid.id=null;paintWidget();if(!pop.res&&pop.id&&!byId(pop.id))pop.id=null;paintNotif()}
 }
 let toastT=null;
@@ -3090,6 +3091,23 @@ function toast(msg,undo){
   clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?6000:3200);
 }
 
+// Settings: whether this copy of the app can open offline, and what's missing if not (for finding offline
+// problems on a phone: a Home Screen app keeps its own storage, separate from Safari's).
+async function offReady(){
+  const el=document.getElementById('offready');if(!el)return;
+  try{
+    const mode=navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Home Screen app':'browser tab';
+    if(!('serviceWorker' in navigator)||!window.caches){el.textContent=`Offline ready: no · ${mode} · this browser can't save the app for offline use`;return}
+    const reg=await navigator.serviceWorker.getRegistration();
+    const state=!reg?'not installed':reg.active?'active':reg.waiting?'waiting':reg.installing?'installing':'not installed';
+    const ctl=!!navigator.serviceWorker.controller;
+    const keys=(await (await caches.open('hebrew-trainer-v4')).keys()).map(k=>new URL(k.url).pathname.split('/').pop());
+    const has=n=>keys.includes(n),fonts=keys.filter(k=>k.endsWith('.woff2')).length,page=has('index.html'),words=has('words.js');
+    let kept='';try{if(navigator.storage&&navigator.storage.persisted)kept=(await navigator.storage.persisted())?' · storage kept':' · storage not pinned'}catch(e){}
+    const y=b=>b?'✓':'✗';
+    el.textContent=`Offline ready: ${ctl&&page&&words?'yes':'NO'} · ${mode} · offline helper ${ctl?'running':'not running'} (${state}) · page ${y(page)} · words ${y(words)} · fonts ${fonts}/4 · examples ${y(has('examples.js'))} · sentences ${y(has('sents.js'))}${kept}`;
+  }catch(e){el.textContent='Offline ready: couldn\'t check ('+((e&&e.message)||e)+')'}
+}
 let updateReady=false,touched=false,openedAt=now(),lastCheck=0;
 // Which build this is: set by scripts/build_web.py, shown in Settings.
 const BUILD=/*BUILD*/'dev';
