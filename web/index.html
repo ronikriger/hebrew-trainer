@@ -315,15 +315,16 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;text-align:end;font-weight:500}
  .top,.foot,.phonecap{display:none}
  .vt{display:block}
  .app{padding:0 16px calc(92px + env(safe-area-inset-bottom,0px));gap:16px}
- body:not([data-view=today]) .phonewrap{display:none}
- .phonewrap{margin:0 -16px}
- .phone{width:100%;margin:0;padding:0;border-radius:0 0 28px 28px;background:none;box-shadow:none;aspect-ratio:auto;min-height:0}
- .screen{border-radius:0 0 28px 28px;min-height:0;padding:12px 16px 18px;background:linear-gradient(180deg,#0e2c45 0%,#34507c 60%,#8f6170 100%)}
+ body:not([data-view=today]) .phonewrap,main.app>.phonewrap{display:none}
+ .phonewrap{margin:0}
+ .phone{width:100%;margin:0;padding:0;border-radius:20px;background:none;box-shadow:none;aspect-ratio:auto;min-height:0}
+ .screen{border-radius:20px;min-height:0;padding:10px 12px 12px;background:linear-gradient(160deg,#0e2c45 0%,#34507c 70%,#6d5a7c 100%)}
+ .screen:has(#notif .notif) #widget{display:none!important}
  .clock{display:none}
- .lockdate{font-size:0;margin-bottom:10px;opacity:.85}
- .lockdate::before{content:"Quick check: answer right here";font-size:13px}
+ .lockdate{font-size:0;margin-bottom:6px;opacity:.85}
+ .lockdate::before{content:"Quick check";font-size:13px;font-weight:600}
  .wid{max-width:none}
- .notif{max-width:none;margin-top:12px}
+ .notif{max-width:none;margin-top:0}
  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:0;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:12}
  .tabs a{flex-direction:column;gap:2px;font-size:11px;font-weight:600;padding:4px 2px;min-height:52px;border-radius:12px;color:var(--mute)}
  .tabs a svg{display:block;width:26px;height:26px}
@@ -365,8 +366,10 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 .sortv{max-width:520px;margin:0 auto;display:grid;gap:14px}
 .shead{display:grid;gap:6px}
 .shead .row{gap:8px}
-.bandbtn{border:0;background:none;padding:4px 0;min-height:44px;text-align:start;display:grid;font-weight:700;font-size:18px;color:var(--ink)}
-.bandbtn small{font-weight:500;color:var(--mute);font-size:13px;display:flex;align-items:center;gap:4px}
+.bandbtn{border:0;background:none;padding:4px 0;min-height:44px;text-align:start;display:flex;align-items:center;gap:4px;font-weight:700;font-size:18px;color:var(--ink);min-width:0;white-space:nowrap}
+.bandbtn>svg{width:16px;height:16px;flex:none;color:var(--mute)}
+.shead .seg button{min-width:44px;padding:0 10px}.shead .seg svg{width:18px;height:18px;display:block;margin:auto}
+.bandbtn small{font-weight:500;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .bandbtn small svg{width:14px;height:14px}
 .seg{display:inline-flex;background:var(--card);border-radius:12px;padding:3px;gap:2px;flex:none}
 .seg button{border:0;background:none;border-radius:9px;padding:6px 10px;min-height:38px;font-weight:600;font-size:14px;color:var(--mute)}
@@ -416,7 +419,10 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 .slast>svg{flex:none}.slast.k>svg{color:var(--ok)}.slast.l>svg{color:light-dark(#b85f22,#f0a96d)}
 .slast .he{font-size:20px;font-weight:700}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(min-width:560px){.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:300px){.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gtile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.gtile.peek small{color:var(--ink);font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.gtile:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
 .gtile{position:relative;border:2px solid transparent;border-radius:16px;background:var(--card);min-height:76px;padding:12px 6px 8px;display:grid;place-items:center;align-content:center;gap:2px}
 .gtile .he{font-size:25px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 .gtile.long .he{font-size:19px}
@@ -465,6 +471,8 @@ body.quiz #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 .pvex{margin-top:8px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;gap:4px;max-width:100%}
 .pvex .he{font-size:20px;line-height:1.6}
 .pvex .small{opacity:.85}
+.pvmore{color:inherit;opacity:.9;justify-self:center;margin-top:4px}
+.pvmorelist{display:grid;gap:6px;max-height:38vh;overflow:auto}
 .pvdots{display:flex;justify-content:center;gap:6px}
 .pvdots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s}
 .pvdots i.seen{background:var(--mute)}.pvdots i.on{background:var(--btn);width:20px}
@@ -1012,6 +1020,8 @@ const SITS=[
  {id:'social',t:'With friends',tags:['social','everyday'],ic:'people',say:'Drop “{w}” into a conversation with a friend.'}
 ];
 const ICONS={
+ cards:'<rect x="6" y="4" width="12" height="16" rx="2.5"/><path d="M3 7v10M21 7v10"/>',
+ grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  bus:'<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/><circle cx="8.5" cy="14.5" r=".8"/><circle cx="15.5" cy="14.5" r=".8"/>',
  cart:'<path d="M3 4h2l2.5 11h11L21 7H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
@@ -1808,12 +1818,13 @@ function loadExamples(){
 // The real sentences (sents.js, the largest file): fetched when the app is idle, or as soon as something needs them.
 function loadSents(){
   if(SN||typeof SENTS_URL!=='string'||loadSents.busy)return;loadSents.busy=true;
-  addScript(SENTS_URL,()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined;dataArrived()}},()=>{loadSents.busy=false});
+  addScript(SENTS_URL,()=>{const x=self.SENTS;if(x&&Array.isArray(x.s)&&Array.isArray(x.t)&&x.w){SN=x;SNI=new Map(x.s.map((p,i)=>[p[0],i]));for(const w of W)w._cx=undefined;dataArrived()}},()=>{loadSents.busy=false;setTimeout(()=>{if(SN)return;loadSents.failed=Date.now();
+    if(SS&&SS.mode==='preview'&&SS.phase==='ask'&&SS.more===SS.list[SS.i]){const d=SS.dir;SS.dir=0;paintPv();SS.dir=d}},0)});
 }
 // More examples arrived: the Preview card or the open word page that has none yet shows them.
 function dataArrived(){
   try{
-    if(SS&&SS.mode==='preview'&&SS.phase==='ask'&&!document.querySelector('#pvcard .pvex')){const d=SS.dir;SS.dir=0;paintPv();SS.dir=d}
+    if(SS&&SS.mode==='preview'&&SS.phase==='ask'&&(!document.querySelector('#pvcard .pvex')||SS.more===SS.list[SS.i])){const d=SS.dir;SS.dir=0;paintPv();SS.dir=d}
     else if(!dr.hidden&&dr.dataset.id&&!dr.querySelector('input,textarea')&&!dr.querySelector('.ex')){const w=byId(dr.dataset.id);if(w&&examples(w,1).length){const y=dr.scrollTop;openWord(w.id);dr.scrollTop=y}}
   }catch(e){}
 }
@@ -1828,7 +1839,7 @@ function unknownIn(sid,w){
 }
 // Sentences that can hide this word: your own ones, the word's examples, then more real sentences with it.
 function ctxOptions(w){
-  if(!SN)loadSents();
+  if(!SN&&!(Date.now()-(loadSents.failed||0)<60000))loadSents();
   const key=w.mine.length+'|'+w.ex+'|'+(SN?1:0)+(EXON?1:0);
   if(w._cx&&w._cx.k===key)return w._cx.v;
   const out=[],add=(s,en,mine,form,sid)=>{if(!s||out.some(o=>o.s===s))return;const cl=cloze(s,form||unv(w));if(cl)out.push({s,en,mine,cl,form:!!form,sid:sid??(SNI?SNI.get(s):undefined)})};
@@ -2244,14 +2255,14 @@ function paintQ(){
     if(fk.length&&!q.guess)h+=`<div class="famhint">${ic('bulb')}<div><b>Family you know</b> <span class="he">${esc(rootLetters(w.root))}</span><div class="small">${fk.map(x=>`<span class="he">${esc(unv(x))}</span> ${esc(x.en)}`).join(' · ')}</div></div></div>`;
     const ex=firstEx(w);
     if(ex)h+=`<div class="ex"><div class="he">${esc(ex[0])}</div>${ex[1]?`<div class="mute small">${esc(ex[1])}</div>`:''}</div>`;
-    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment, and again on later days. It's mastered once you know its meaning, understand it in a sentence and can produce it, on different days over a week, and use it in a sentence of your own.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
+    h+=`<p class="mute small" style="text-align:center;margin:0">You'll be asked it in a moment, and again on later days.</p><button class="btn wide" data-a="meetok">Got it</button><button class="link" data-a="known">I already know this word</button>`;
   }else if(q.kind==='speak'){
-    const mic=!q.micOff;
+    const off=!q.micOff&&SR&&!navigator.onLine,mic=!q.micOff&&!off;
     h+=`<div class="prompt-en">${esc(w.en)}</div><p class="mute" style="text-align:center;margin:-10px 0 0">Say the Hebrew word out loud.</p>`;
     if(done)h+=`<div class="reveal"><div class="he">${esc(w.he)}</div>${w.tr?`<div class="tr-sub">${esc(w.tr)}</div>`:''}</div>`;
     else if(!q.revealed){
       if(mic)h+=`<button class="mic ${q.listening?'on':''}" data-a="mic" aria-label="${q.listening?'Stop listening':'Tap, then say the word'}">${ic('mic')}</button><p class="mute small" style="text-align:center;margin:0" aria-live="polite">${q.listening?'Listening…':q.heard?'Not quite. Try again, or check yourself.':'Tap the microphone, then say it.'}</p>`;
-      else h+=`<div class="bigspk" aria-hidden="true">${ic('say')}</div>`;
+      else h+=`<div class="bigspk" aria-hidden="true">${ic('say')}</div>${off?'<p class="mute small" style="text-align:center;margin:0">The microphone needs internet · say it, then check yourself.</p>':''}`;
       if(q.heard)h+=`<div class="heard"><div class="mute small">I heard</div><div class="he">${esc(q.heard)}</div></div>`;
       if(q.micErr)h+=`<p class="small" style="text-align:center;margin:0;color:var(--red)">${esc(q.micErr)}</p>`;
       h+=`<button class="btn ${mic?'ghost':''} wide" data-a="reveal">${mic?'Check myself instead':'I said it. Show me the answer'}</button>`;
@@ -2320,7 +2331,7 @@ function paintFb(ok,g,info){
   const w=SS.cur.w;
   const q=SS.cur,said=q.kind==='speak'&&q.auto;
   const j=q.j||{};
-  const head=info.mastered?'Mastered!':j.slip?'Almost! One letter off. It counts as shaky, and comes back soon':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":info.wiped?'Not quite. '+WIPED[info.wiped]:'Not quite'):q.kind==='sentence'?'Saved. Used in your own sentence':info.gained?`Right! ${GAINED[info.gained]}: ${ck(w)} of 3 ways`:said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
+  const head=info.mastered?'Mastered!':j.slip?'Almost! One letter off. It counts as shaky, and comes back soon':info.slipped==='knew'?'You marked it as known, but missed it. Back to learning':info.slipped==='mastered'?'Slipped. Get it right on another day to keep it mastered':!ok?(info.wasNew?"Not yet. Normal for a new word":'Not quite'):q.kind==='sentence'?'Saved. Used in your own sentence':info.gained?`Right! ${GAINED[info.gained]}: ${ck(w)} of 3 ways`:said?'Said it right!':g===2?'Right, but slow. A little extra practice':g===4?'Fast and right!':'Right!';
   const pid=ok?null:j.other?j.other:q.opts&&typeof q.ans==='string'?q.ans:q.kind==='trueFalse'&&q.ans===true?q.stmtId:null,pw=pid&&pid!==w.id?byId(pid):null;
   const yours=q.kind==='type'?q.typed:q.kind==='build'&&Array.isArray(q.ans)?q.ans.join(''):'';
   const spell=j.slip?`<div class="small">You wrote <span class="he" style="font-size:18px">${esc(yours)}</span> · it's <span class="he" style="font-size:18px;color:var(--ok)">${esc(unv(w))}</span></div>`:j.variant?`<div class="mute small">Right. Here it's spelled <span class="he" style="font-size:17px">${esc(unv(w))}</span>; both spellings are used.</div>`:'';
@@ -2328,7 +2339,7 @@ function paintFb(ok,g,info){
   const exa=!ok&&firstEx(w);
   const slips=!ok&&!w.hook&&(w.c.lapses>=2||SS.results.filter(r=>r.w.id===w.id&&!r.ok).length>=2);
   const hk=!ok?(w.hook?hookHtml(w):slips?`<div class="hook">${ic('bulb')}<div class="grow" style="display:grid;gap:8px"><span>This one keeps slipping. A memory hook helps it stick: a sound-alike or a funny picture.</span><input type="text" id="hookin" maxlength="200" placeholder="${esc((w.tr||unv(w))+' sounds like…')}" aria-label="Memory hook"><div class="row" style="flex-wrap:wrap;gap:4px"><button class="btn ghost" data-a="hooksave">Save hook</button><button class="link" data-a="hookclaude">Ask Claude for one</button></div></div></div>`:''):'';
-  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div><div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>${spell}${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
+  fbw.innerHTML=`<div class="fb ${ok?'':'no'} pop" role="status"><div class="hd">${ic(ok?'check':'x')}<span class="grow">${head}</span><span class="small mute" style="font-weight:400">Back ${esc(rel(w.c.due))}</span></div><div class="w"><div><div style="font-weight:700;font-size:19px">${esc(w.en)}</div>${w.tr?`<div class="mute small"><i>${esc(w.tr)}</i></div>`:''}</div><span class="he">${esc(w.he)}</span>${spkBtn(unv(w))}</div>${ok?`<div class="mline">${mdots(w)}<span>${esc(mline(w))}</span></div>`:''}${spell}${mix}${hk}${exa?`<div class="he" style="font-size:18px;text-align:right">${esc(exa[0])}</div>${exa[1]&&exa[1]!=='Your sentence'?`<div class="mute small">${esc(exa[1])}</div>`:''}`:''}<button class="btn wide" data-a="next">${ok?'Next':'Got it'}</button></div>`;
 }
 function summary(){
   const s=SS;s.phase='sum';fbw.innerHTML='';clearTimeout(s.auto);$('#combo').hidden=true;
@@ -2340,7 +2351,7 @@ function summary(){
   if((res.length>=5&&rate>=.9)||res.some(r=>r.mastered))confetti(120);
   ovb.innerHTML=`<div class="sum pop"><h2>${title}</h2>${res.length?`<p class="mute" style="text-align:center;margin:-8px 0 0">${ok} of ${res.length} right${s.best>=3?` · best run ${s.best} in a row`:''}</p>`:''}
   <div class="tiles"><div class="tile">${ic('flame')}<b>${streak()}</b><span>day streak</span></div><div class="tile"><b>${res.filter(r=>r.wasNew).length}</b><span>new words</span></div><div class="tile"><b>${res.filter(r=>r.mastered).length}</b><span>mastered now</span></div></div>
-  ${last.size?`<div class="list">${[...last.values()].map(r=>`<div class="res">${ic(r.ok?'check':'x')}<div><div style="font-weight:500">${esc(r.w.en)}</div><div class="mute small">${esc(mline(r.w))} · back ${esc(rel(r.due))}</div></div><span class="he">${esc(r.w.he)}</span></div>`).join('')}</div>`:''}
+  ${last.size?`<div class="list">${[...last.values()].map(r=>`<div class="res">${ic(r.ok?'check':'x')}<div><div style="font-weight:500">${esc(r.w.en)}</div><div class="mute small">Back ${esc(rel(r.due))}</div></div><span class="he">${esc(r.w.he)}</span></div>`).join('')}</div>`:''}
   <p class="mute small" style="text-align:center;margin:0">Mastered so far: ${goalStats().done.toLocaleString()}. Tomorrow: about ${tomorrow} words to review.</p>
   ${s.timed?`<button class="btn red wide" data-a="more">Another ${S.secs} seconds</button>`:''}
   ${missed.length?`<button class="btn ghost wide" data-a="missed" data-ids="${esc(missed.join(','))}">Practise the ${missed.length} missed ${missed.length===1?'word':'words'} again</button>`:''}
@@ -2389,6 +2400,7 @@ function paintPv(){
    ${w.tr?`<div class="pvtr">${esc(w.tr)}</div>`:''}
    <div class="pven">${esc(w.en)}</div>
    ${ex?`<div class="pvex"><div class="he" lang="he">${esc(ex[0])}</div>${ex[1]?`<div class="small">${esc(ex[1])}</div>`:''}</div>`:''}
+   ${pvMore(w,s)}
   </div>
   <div class="pvdots" aria-hidden="true">${s.list.map((_,j)=>`<i class="${j===s.i?'on':j<s.i?'seen':''}"></i>`).join('')}</div>
   <div class="pvnav"><button class="btn ghost" data-a="pvback" ${s.i?'':'disabled'} aria-label="Previous word">${ic('prev')}</button><button class="btn" data-a="pvnext">${last?'Done':'Next'} ${ic('next')}</button></div>
@@ -2398,6 +2410,13 @@ function paintPv(){
   c.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.2)pvAct(dx<0?'pvnext':'pvback')});
   c.addEventListener('pointercancel',()=>{x0=null});
   if(UI.say&&s.dir)speak(unv(w));
+}
+// "More examples": up to three more sentences. Before sents.js is here it loads it; offline before it was ever saved, it says so.
+function pvMore(w,s){
+  const xs=examples(w,4).slice(1);
+  if(s.more!==w.id)return xs.length||!SN?`<button class="link pvmore" data-a="pvmore">More examples</button>`:'';
+  if(xs.length)return`<div class="pvmorelist">${xs.map(x=>`<div class="pvex"><div class="he" lang="he">${esc(x[0])}</div>${x[1]&&x[1]!=='Your sentence'?`<div class="small">${esc(x[1])}</div>`:''}</div>`).join('')}</div>`;
+  return`<p class="mute small" style="margin:0">${SN?'No more examples for this word yet.':loadSents.failed?'More examples need one online visit.':'Loading more examples…'}</p>`;
 }
 function pvDone(){
   const s=SS;s.phase='sum';
@@ -2412,6 +2431,7 @@ function pvAct(a){
   if(a==='pvnext'){if(s.phase==='sum')return;s.dir=1;s.i++;paintPv()}
   else if(a==='pvback'){if(s.phase!=='sum'&&s.i>0){s.dir=-1;s.i--;paintPv()}}
   else if(a==='nik'){UI.nik=UI.nik===false;saveUI();s.dir=0;paintPv()}
+  else if(a==='pvmore'){const w=byId(s.list[s.i]);if(!w)return;s.more=w.id;if(!SN){loadSents.failed=false;loadSents()}s.dir=0;paintPv()}
   else if(a==='pvsay'){const w=byId(s.list[s.i]);if(w)speak(unv(w))}
   else if(a==='pvrecall'){closeSession();openSession('recall')}
 }
@@ -2528,6 +2548,7 @@ function sortCommit(w,known,how,pg){
   if(s.hist.length>240)s.hist.shift();
   s.n++;if(known){s.known++;s.combo++;s.best=Math.max(s.best,s.combo)}else s.combo=0;
   s.recent.push(known?1:0);if(s.recent.length>40)s.recent.shift();
+  if(!UI.sortSeen){UI.sortSeen=1;saveUI()}
   paintCombo();
 }
 // After a decision: a finished band gets its moment, and after 40 words that are nearly all new, a word on stopping.
@@ -2582,6 +2603,29 @@ function gridToggle(id){
   if(b){b.classList.toggle('on',s.sel.has(id));b.setAttribute('aria-pressed',s.sel.has(id))}
   const sub=$('#gsub');if(sub)sub.textContent=gridSub();
 }
+// Holding a tile (or Shift+click, or P on desktop) shows its meaning for a moment without choosing it.
+function gridPeek(id){
+  const b=ovb.querySelector(`.gtile[data-id="${CSS.escape(id)}"]`),w=byId(id);if(!b||!w)return;
+  const sm=b.querySelector('small');if(!sm)return;
+  clearTimeout(b._peek);b.classList.add('peek');sm.textContent=w.en;
+  b._peek=setTimeout(()=>{b.classList.remove('peek');sm.textContent='#'+w.rank},1800);
+}
+function gridMove(k){
+  const ts=[...ovb.querySelectorAll('.sgrid .gtile')];if(!ts.length)return;
+  const cols=getComputedStyle(ts[0].parentNode).gridTemplateColumns.split(' ').length||4;
+  let i=ts.indexOf(document.activeElement);
+  if(i<0)i=0;else i+=k==='ArrowRight'?1:k==='ArrowLeft'?-1:k==='ArrowDown'?cols:-cols;
+  ts[Math.max(0,Math.min(ts.length-1,i))].focus();
+}
+let gPress=null;
+ov.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.gtile');if(!t||!SS||SS.mode!=='sort')return;
+  if(gPress)clearTimeout(gPress.t);
+  const id=t.dataset.id;gPress={id,x:e.clientX,y:e.clientY,long:false,t:setTimeout(()=>{if(gPress&&gPress.id===id){gPress.long=true;gridPeek(id);buzz(8)}},420)};
+});
+ov.addEventListener('pointermove',e=>{if(gPress&&!gPress.long&&Math.hypot(e.clientX-gPress.x,e.clientY-gPress.y)>10){clearTimeout(gPress.t);gPress=null}});
+ov.addEventListener('pointercancel',()=>{if(gPress){clearTimeout(gPress.t);gPress=null}});
+ov.addEventListener('contextmenu',e=>{if(e.target.closest('.gtile'))e.preventDefault()});
 const gridSub=()=>{const s=SS,k=s.sel.size,n=s.page.length;return`${k} known · ${n-k} to learn`};
 function gridNext(all){
   const s=SS;if(!s.page||s.checks||s.busy)return;
@@ -2674,10 +2718,10 @@ function paintSort(){
   const grid=UI.sortView==='grid',fw=grid?(s.checks?byId(s.checks.list[s.checks.i].id):s.page&&byId(s.page[0])):s.cur&&s.cur.w;
   if(!fw){sortDone();return}
   const b=bandOf(fw),bx=bs[b]||{total:1,left:0},asking=!!(s.checks||(s.cur&&s.cur.check)),allLeft=bs.reduce((a,x)=>a+x.left,0);
-  let h=`<div class="sortv"><div class="shead"><div class="row"><button class="bandbtn grow" data-a="smap" ${asking?'disabled':''} aria-label="Words ${bandName(b)}, ${bx.left} left. Jump to another band"><span>Words ${bandName(b)}</span><small>${bx.left} left here · ${allLeft.toLocaleString()} in all ${asking?'':ic('down')}</small></button>`;
+  let h=`<div class="sortv"><div class="shead"><div class="row"><button class="bandbtn grow" data-a="smap" ${asking?'disabled':''} aria-label="Words ${bandName(b)}, ${bx.left} left. Jump to another band"><span>Words ${bandName(b)}</span>${asking?'':ic('down')}<small>· ${bx.left} left</small></button>`;
   h+=`<button class="tog" data-a="nik" aria-pressed="${UI.nik!==false}" aria-label="Vowels (nikud)" title="Vowels (nikud) · N"><span class="he" aria-hidden="true">אָ</span></button>`;
   if(heVoice&&!grid)h+=`<button class="tog" data-a="ssay" aria-pressed="${!!UI.say}" aria-label="Say each word out loud">${ic('spk')}</button>`;
-  h+=`<div class="seg" role="group" aria-label="How to sort" ${asking?'hidden':''}><button data-a="sview" data-v="cards" aria-pressed="${!grid}">Cards</button><button data-a="sview" data-v="grid" aria-pressed="${grid}">Grid</button></div></div><div class="bbar" role="img" aria-label="${bx.total-bx.left} of ${bx.total} sorted in this band"><i style="width:${(bx.total-bx.left)/Math.max(1,bx.total)*100}%"></i></div></div>`;
+  h+=`<div class="seg" role="group" aria-label="How to sort" ${asking?'hidden':''}><button data-a="sview" data-v="cards" aria-pressed="${!grid}" aria-label="Cards" title="Cards">${ic('cards')}</button><button data-a="sview" data-v="grid" aria-pressed="${grid}" aria-label="Grid: ${PAGE} at a time" title="Grid">${ic('grid')}</button></div></div><div class="bbar" role="img" aria-label="${bx.total-bx.left} of ${bx.total} sorted in this band"><i style="width:${(bx.total-bx.left)/Math.max(1,bx.total)*100}%"></i></div></div>`;
   if(s.stopHint&&!asking){const k=s.recent.reduce((a,x)=>a+x,0);h+=`<div class="card" style="display:grid;gap:10px"><b>You knew ${k} of your last ${s.recent.length}</b><span class="mute small">Past here most words are new to you, and your lessons teach them in order anyway. If one comes up that you know, tap “I already know this word”. Sorting more is optional.</span><div class="row" style="flex-wrap:wrap"><button class="btn" data-a="sstop">Stop sorting</button><button class="link" data-a="skeep">Keep going</button></div></div>`}
   if(grid){
     if(s.checks){
@@ -2686,7 +2730,7 @@ function paintSort(){
     }else{
       const pg=s.page,lp=s.lastPage;
       if(lp){const nw=lp.learn.map(byId).filter(Boolean);h+=`<div class="recap pop"><div class="row"><span class="grow small"><b>Last page:</b> ${lp.known.length} known · ${lp.learn.length} to learn</span><button class="link" data-a="sundo">Undo</button></div>${nw.length?`<div class="rrow" aria-label="New words from the last page">${nw.map(w=>`<span class="rchip"><span class="he">${esc(unv(w))}</span><span class="mute">${esc(w.en)}</span></span>`).join('')}</div>`:''}</div>`}
-      else h+=`<p class="mute small" style="text-align:center;margin:0">Tap the words you know. The rest go to your lessons.</p>`;
+      else if(!UI.sortSeen)h+=`<p class="mute small" style="text-align:center;margin:0">Tap the words you know; hold one to see its meaning. The rest go to your lessons.</p>`;
       h+=`<div class="sgrid">${pg.map(id=>{const w=byId(id),on=s.sel.has(id);return`<button class="gtile ${on?'on':''} ${Array.from(w.he).length>9?'long':''}" data-a="gtile" data-id="${esc(id)}" aria-pressed="${on}"><span class="ck">${ic('check')}</span><span class="he nikbox">${esc(nikHe(w))}</span><small>#${w.rank}</small></button>`}).join('')}</div>`;
       h+=`<div class="gfoot"><button class="btn ghost" data-a="gall">Know all ${pg.length}</button><button class="btn" data-a="gnext"><span>Next ${pg.length}</span><small id="gsub">${gridSub()}</small></button></div>`;
     }
@@ -2698,7 +2742,7 @@ function paintSort(){
     <div class="sbtns"><div class="sb"><button class="sround learn" data-a="sno" aria-label="Learn it: I don't know this word">${ic('x')}</button>Learn it</div><button class="sround undo" data-a="sundo" aria-label="Undo" ${s.hist.length?'':'disabled'}>${ic('undo')}</button><div class="sb"><button class="sround know" data-a="syes" aria-label="Know it">${ic('check')}</button>Know it</div></div>`;
   }
   if(s.n){const mins=(now()-s.t0)/MIN;h+=`<div class="sstats"><span><b>${s.n}</b> sorted</span><span><b>${s.known}</b> known</span>${mins>=1&&s.n>=10?`<span><b>${Math.round(s.n/mins)}</b> a minute</span>`:''}${s.best>=5?`<span>best run <b>${s.best}</b></span>`:''}</div>`}
-  else if(!grid)h+=`<p class="mute small" style="text-align:center;margin:0">Known words count as mastered; some get a quick check first. It saves as you go.</p>`;
+  else if(!grid&&!UI.sortSeen)h+=`<p class="mute small" style="text-align:center;margin:0">Known words count as mastered; some get a quick check first. It saves as you go.</p>`;
   ovb.innerHTML=h+'</div>';
   if(!grid&&s.cur&&!s.cur.check){bindSwipe();if(UI.say&&heVoice&&s.spoken!==s.cur.w.id){s.spoken=s.cur.w.id;speak(unv(s.cur.w))}}
 }
@@ -2743,7 +2787,9 @@ ov.addEventListener('click',e=>{
   if(a==='extra'){closeSession();openSession('extra');return}
   if(a==='toadd'){closeSession();location.hash='add';return}
   if(s.mode==='preview'){pvAct(a);return}
-  if(s.mode==='sort'){sortAct(a,b);return}
+  if(s.mode==='sort'){
+    if(a==='gtile'){const g=gPress;if(g)clearTimeout(g.t);gPress=null;if(e.shiftKey||(g&&g.long&&g.id===b.dataset.id)){if(e.shiftKey)gridPeek(b.dataset.id);return}}
+    sortAct(a,b);return}
   if(!q||s.phase!=='ask')return;
   if(a==='sentdone'){const v=(($('#sentin')||{}).value||'').trim();if(!HEB.test(v)||v.split(/\s+/).length<2){toast('Write a short sentence in Hebrew: at least two words.');return}q.text=v.slice(0,300);q.written=true;paintQ();return}
   if(a==='sentskip'||a==='sentunsure'){q.w.m.sd=dayNum(now());nextQ();return}
@@ -2810,7 +2856,14 @@ document.addEventListener('keydown',e=>{
     if(check){if(/^[1-4]$/.test(k)){const o=check.opts[+k-1];if(o)act(s.checks?'gcheck':'scheck',{id:o.id})}return}
     if(k==='z'||k==='Z'){act('sundo');return}
     if(k==='n'||k==='N'){act('nik');return}
-    if(UI.sortView==='grid'){if(k==='Enter')act('gnext');else if(k==='a'||k==='A')act('gall');return}
+    if(UI.sortView==='grid'){
+      // Arrows move between tiles, Space chooses the one in focus, P peeks at its meaning.
+      const f=document.activeElement,on=f&&f.classList&&f.classList.contains('gtile');
+      if(k==='Enter')act('gnext');else if(k==='a'||k==='A')act('gall');
+      else if(k.startsWith('Arrow')){e.preventDefault();gridMove(k)}
+      else if(k===' '){e.preventDefault();if(on)gridToggle(f.dataset.id);else gridMove('ArrowRight')}
+      else if((k==='p'||k==='P')&&on)gridPeek(f.dataset.id);
+      return}
     if(k==='ArrowRight'||k==='2'||k==='k'||k==='K')act('syes');
     else if(k==='ArrowLeft'||k==='1'||k==='j'||k==='J')act('sno');
     else if(k==='ArrowDown'||k===' '||k==='t'||k==='T')act('stest');
@@ -2867,10 +2920,11 @@ function paintToday(){
     :readyN?`<button class="btn red wide${dk}" data-a="recall">${ic('play')} Recall · ${recN} ${recN===1?'word':'words'}</button>`
     :`<button class="btn wide${dk}" style="background:rgba(255,255,255,.2)" data-a="extra" ${nextW?'':'disabled'}>${ic('bolt')} Extra practice: weakest words</button>`)
     +(more.length?`<div class="more">${more.join('')}</div>`:'');
+  parkQuick();
   let h=`<div class="greet"><div><div class="he">${g[0]}</div><div class="mute small">${g[1]} · ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</div></div><span class="streak ${today?'on':''}" aria-label="${st}-day streak">${ic('flame')}${st}</span></div>`;
   h+=`<div class="hero"><div class="row"><div style="position:relative;width:84px;height:84px;flex:none">${ring(today,today+waiting)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b style="font-size:22px">${today}</b><br><span style="font-size:12px;opacity:.8">today</span></div></div></div><div><h2>${waiting?waiting+' waiting':'All caught up'}</h2><div style="opacity:.85">${waiting?[due?due+' to review':'',nl?nl+' new':''].filter(Boolean).join(' · '):nextW?'Next word comes back '+esc(rel(nextW.c.due))+'.':'Sort or add words to get started.'}</div></div></div>
   ${heroMain}
-  ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>`;
+  ${gs.top?`<div class="goalbar"><div class="row"><span class="grow">Mastered</span><b>${gs.done.toLocaleString()} of ${gs.top.toLocaleString()}</b></div><div class="gbar" role="img" aria-label="${Math.floor(pct)}% of the most common words mastered"><i style="width:${pct}%"></i></div></div>`:''}</div>${sortFirst?'':'<div id="qslot"></div>'}`;
   if(gs.unsorted&&(sortFirst||!hideNudge('sort'))){
     const bs=bandStats(),cb=Math.max(0,bs.findIndex(x=>x.left>0)),started=gs.k||gs.learn;
     h=(sortFirst?'':h)+`<div class="card" style="display:grid;gap:12px"><div><h3 class="t">Sort the 4,000 <span>${gs.unsorted.toLocaleString()} left</span></h3><p class="mute small" style="margin:6px 0 0">Swipe through the list and keep the words you already know: they count as mastered at once, and lessons skip them.${gs.k?` ${gs.k.toLocaleString()} known so far.`:''}</p></div>${bandMap(bs,cb,null,true)}<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn grow${sortFirst?' dock':''}" data-a="sort">${ic('play')} ${started?'Keep sorting':'Start sorting'} · words ${bandName(cb)}</button>${started?'<button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sort">Done sorting</button>':''}</div>${sortFirst?'<p class="mute small" style="margin:0">Start here: a few minutes of sorting means your lessons skip the words you already know.</p>':''}</div>`+(sortFirst?h:'');
@@ -2882,22 +2936,21 @@ function paintToday(){
   const dn=dayNum(now()),needS=active().filter(w=>mstate(w)==='learning'&&!w.m.u&&ck(w)>=2);
   if(needS.length)h+=`<div class="card row"><div class="grow"><b>${needS.length} ${needS.length===1?'word is':'words are'} ready for your own sentence</b><div class="mute small">${needS.length===1?'It has':'They have'} shown 2 or more ways already. Writing a sentence of your own is the step that makes a word yours.</div></div><button class="btn" data-a="sentences" data-ids="${esc(needS.slice(0,10).map(w=>w.id).join(','))}">Write</button></div>`;
   if(!Object.keys(DAYS).length)h+=`<div class="card welcome" style="display:grid;gap:10px"><h3 class="t">How it works</h3><ol><li><b>Sort the 4,000 most common words.</b> One tap each for the ones you already know: they count as mastered.</li><li><b>Learn the rest in order</b>, ${S.newPerDay} new a day, in short rounds: meaning, sound, spelling, speaking, sentences.</li><li><b>A word is mastered</b> when you show you understand it three ways (its meaning, inside a sentence, and producing it yourself), each on a different day, still right a week later, and you use it in a sentence of your own.</li><li><b>Each of the three has its own memory</b> and comes back just before you'd forget it. The timing adjusts to your own memory once you've answered enough.</li><li><b>One letter off counts as shaky, not wrong</b>, and spelling with or without ו and י is right. New words that share a root with words you know come first, and you guess them from their family before you see them.</li></ol><p class="mute small" style="margin:0">Words from your Claude practice go in <a href="#add" style="color:var(--ok)">Add</a>, and they come first.</p></div>`;
-  h+=installCard();
-  if(!inFrame&&backend==='local'&&!(gh&&gh.token)&&(gs.k||Object.keys(DAYS).length)&&!hideNudge('sync'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('share')}</span><div class="grow"><b>Same progress on your phone and computer</b><div class="mute small">Right now your progress lives only on this device. Turn on sync once on each device, and it follows you everywhere.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Turn on sync</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sync">Not now</button></div></div></div>`;
-  else if(gh&&gh.token&&syncErr&&syncErr!=='offline')h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('x')}</span><div class="grow"><b>Sync needs you</b><div class="mute small">${esc(SYNCMSG[syncErr]||SYNCMSG.http)}</div><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Open Settings</a></div></div>`;
-  if(!S.remindAdded&&Object.keys(DAYS).length&&!hideNudge('remind'))h+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('cal')}</span><div class="grow"><b>Make it a habit</b><div class="mute small">Words stick when you see them several times a day. Let your calendar nudge you for a 30-second quiz.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="toremind" style="text-decoration:none;display:inline-flex;align-items:center">Set reminders</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="remind">Not now</button></div></div></div>`;
+  let setup=installCard();
+  if(!setup&&!inFrame&&backend==='local'&&!(gh&&gh.token)&&(gs.k||Object.keys(DAYS).length)&&!hideNudge('sync'))setup=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('share')}</span><div class="grow"><b>Same progress on your phone and computer</b><div class="mute small">Right now your progress lives only on this device. Turn on sync once on each device, and it follows you everywhere.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Turn on sync</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="sync">Not now</button></div></div></div>`;
+  else if(gh&&gh.token&&syncErr&&syncErr!=='offline')setup+=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('x')}</span><div class="grow"><b>Sync needs you</b><div class="mute small">${esc(SYNCMSG[syncErr]||SYNCMSG.http)}</div><a class="link" href="#setup" data-a="tosync" style="text-decoration:none;display:inline-flex;align-items:center">Open Settings</a></div></div>`;
+  if(!setup&&!S.remindAdded&&Object.keys(DAYS).length&&!hideNudge('remind'))setup=`<div class="card row" style="align-items:flex-start"><span class="icb">${ic('cal')}</span><div class="grow"><b>Make it a habit</b><div class="mute small">Words stick when you see them several times a day. Let your calendar nudge you for a 30-second quiz.</div><div class="row" style="gap:4px;flex-wrap:wrap"><a class="link" href="#setup" data-a="toremind" style="text-decoration:none;display:inline-flex;align-items:center">Set reminders</a><button class="link" style="color:var(--mute)" data-a="nonudge" data-k="remind">Not now</button></div></div></div>`;
+  h+=setup;
   // Missions
   const ms=META.missions.filter(m=>byId(m.w));
   if(ms.length){
-    h+=`<h3 class="t">Use it today <span>${ms.filter(m=>m.done).length} of ${ms.length} done</span></h3><p class="mute small" style="margin:-10px 0 0">A word you use in real life sticks far better than one you only tap. A done mission counts as using it in a sentence.</p>`;
+    h+=`<h3 class="t">Use it today <span>${ms.filter(m=>m.done).length} of ${ms.length} done</span></h3><p class="mute small" style="margin:-10px 0 0">Use a word for real; a done mission counts as your sentence.</p>`;
     for(const m of ms){
       const w=byId(m.w),k=MK[m.k];
       h+=`<div class="mission ${m.done?'done':''}"><span class="ic">${ic(k[1])}</span><div class="grow"><div class="kind">${k[0]}</div><div class="txt">${esc(missionText(m,w))}</div><div class="mute small">${esc(w.en)}${w.tr?' · '+esc(w.tr):''}</div>
       ${sentenceFor===m.id?`<div class="sentence"><textarea class="he" rows="2" id="sent" placeholder="כתבו כאן…" aria-label="Your sentence"></textarea><div class="row" style="flex-wrap:wrap"><button class="btn" data-a="msave" data-id="${esc(m.id)}">Done</button><button class="btn ghost" data-a="mcopy" data-id="${esc(m.id)}">Copy to check with Claude</button><button class="link" data-a="mcancel">Cancel</button></div><div class="mute small">Your sentence becomes this word's first example, so you practise with it.</div></div>`:''}</div>
       <button class="check" data-a="mtoggle" data-id="${esc(m.id)}" aria-label="${m.done?'Done':'Mark done'}" aria-pressed="${m.done}">${m.done?ic('check'):''}</button></div>`;
     }
-  }else{
-    h+=`<div class="card"><h3 class="t">Use it today</h3><p class="mute" style="margin:6px 0 0">Answer a few quizzes first. Then you get three small missions a day to use your words for real: say one in line, text one to a friend, spot one on a sign.</p></div>`;
   }
   // Situations and the forecast: folded, so Today leads with the one thing to do next.
   h+=`<details class="fold"><summary>${ic('spot')} Practice by place · coming up</summary><div class="foldin">`;
@@ -2906,8 +2959,13 @@ function paintToday(){
   const fc=forecast(7),mx=Math.max(1,...fc);
   h+=`<div class="card"><h3 class="t">Coming up <span>next 7 days</span></h3><div class="bars" style="margin-top:12px" role="img" aria-label="Reviews coming up: ${fc.map((n,i)=>(i?'day '+i:'today')+' '+n).join(', ')}">${fc.map((n,i)=>`<div><span>${n}</span><i style="height:${Math.max(3,70*n/mx)}px"></i><span>${i?new Date(now()+i*DAY).toLocaleDateString([], {weekday:'short'}):'Today'}</span></div>`).join('')}</div><p class="mute small" style="margin:8px 0 0">Words come back just before you'd forget them, so most days stay light.</p></div>`;
   h+=`</div></details>`;
-  $('#v-today').innerHTML=h;
+  $('#v-today').innerHTML=h;placeQuick();
 }
+// The Quick check (word widget + pop quiz) lives beside the app on wide screens and inside Today on phones.
+const phoneMQ=matchMedia('(max-width:700px)');
+function parkQuick(){const pw=$('.phonewrap'),home=$('main.app');if(pw&&home&&pw.parentNode!==home)home.prepend(pw)}
+function placeQuick(){const pw=$('.phonewrap'),slot=$('#qslot');if(pw&&slot&&phoneMQ.matches&&pw.parentNode!==slot)slot.appendChild(pw);else if(!phoneMQ.matches||!slot)parkQuick()}
+phoneMQ.addEventListener('change',placeQuick);
 function hideNudge(k){try{return localStorage.getItem(LK+'.hide.'+k)==='1'}catch(e){return false}}
 // The Home Screen icon starts with its own empty copy: say where earlier progress is, and take it in one tap.
 function fromSafariCard(){
@@ -3239,9 +3297,21 @@ function paintProgress(){
   const segs=[['knew',gs.k,'Knew it'],['mastered',gs.m,'Mastered'],['learning',gs.l,'Learning'],['new',notStarted,'Not started']];
   h+=`<div class="card"><h3 class="t">The ${gs.top.toLocaleString()} words <span>${gs.unsorted.toLocaleString()} not sorted yet</span></h3><div class="stage" style="margin-top:12px" role="img" aria-label="${segs.map(x=>x[2]+' '+x[1]).join(', ')}">${segs.filter(x=>x[1]).map(([k,n,l])=>`<i style="width:${n/Math.max(1,gs.top)*100}%;background:${MCOL[k]}" title="${l} ${n}"></i>`).join('')}</div><div class="legend">${segs.map(([k,n,l])=>`<span><i style="background:${MCOL[k]}"></i>${l} ${n.toLocaleString()}</span>`).join('')}</div>
   ${lw.length?`<div class="mrows"><div><span>Right in 1 way</span><b>${byN[1]}</b></div><div><span>Right in 2 ways</span><b>${byN[2]}</b></div><div><span>All 3 ways, needs a week or a sentence</span><b>${needS}</b></div><div><span>Met, not right yet</span><b>${byN[0]}</b></div></div>`:''}
-  <p class="mute small" style="margin:10px 0 0">Mastered means you showed its meaning, understood it in a sentence and produced it yourself, each on a different day, were still right a week later, and used it in a sentence of your own; or you already knew it. Miss a mastered word later and it slips until you get it right on another day.</p>
+  <p class="mute small" style="margin:10px 0 0">Mastered: right three ways on different days, still right a week later, and used in your own sentence; or you already knew it.</p>
   ${kHist.some(x=>x)?`<svg class="known-chart" id="kchart" role="img" aria-label="Mastered words over the last 30 days, from ${kHist[0]} to ${kHist[29]}"></svg>`:''}</div>`;
-  if(gs.top){const bs=bandStats();h+=`<div class="card" style="display:grid;gap:12px"><h3 class="t">By how common <span>100 words a square</span></h3>${bandMap(bs,-1,gs.unsorted?'pband':null)}${bandLegend}<p class="mute small" style="margin:0">The most common words come first; the fill shows how many of each 100 you know or mastered.${gs.unsorted?' Tap a square to sort from there.':''}</p></div>`}
+  if(gs.top){const bs=bandStats();h+=`<div class="card" style="display:grid;gap:12px"><h3 class="t">By how common <span>100 words a square</span></h3>${bandMap(bs,-1,gs.unsorted?'pband':null)}${bandLegend}${gs.unsorted?'<p class="mute small" style="margin:0">Tap a square to sort from there.</p>':''}</div>`}
+  const fc=forecast(14),fmx=Math.max(1,...fc);
+  h+=`<div class="card"><h3 class="t">Coming up <span>${fc.reduce((a,b)=>a+b,0)} in 2 weeks</span></h3><div class="bars" style="margin-top:12px;height:120px">${fc.map((n,i)=>`<div><span>${n||''}</span><i style="height:${Math.max(3,80*n/fmx)}px"></i><span>${new Date(now()+i*DAY).toLocaleDateString([], {weekday:'narrow'})}</span></div>`).join('')}</div></div>`;
+  const hard=active().filter(w=>w.c.ph!=='new'&&(w.c.lapses>0||w.c.D>6)).sort((a,b)=>(b.c.lapses-a.c.lapses)||(b.c.D-a.c.D)).slice(0,6);
+  if(hard.length)h+=`<div class="card" style="display:grid;gap:8px"><h3 class="t">Tricky words</h3><p class="mute small" style="margin:0">The ones you've missed most. A focused round on these helps a lot.</p><div class="list">${hard.map(w=>`<div class="res"><div><div style="font-weight:500">${esc(w.en)}</div><div class="mute small">${w.c.lapses?'Forgotten '+w.c.lapses+(w.c.lapses===1?' time':' times'):'Often missed or slow'}</div></div><span class="he">${esc(disp(w))}</span></div>`).join('')}</div><button class="btn" data-a="hardgo" data-ids="${esc(hard.map(w=>w.id).join(','))}">Practise these</button></div>`;
+  // Practice days, where you practise and your memory: built only when opened, so Progress stays light.
+  h+=`<details class="fold" id="pmore" ${UI.pmore?'open':''}><summary>${ic('clock')} More stats</summary><div class="foldin" id="pmorein">${UI.pmore?moreStats():''}</div></details>`;
+  $('#v-progress').innerHTML=h;
+  const hm=$('#heat');if(hm)hm.scrollLeft=hm.scrollWidth;
+  drawKnown(kHist);
+}
+function moreStats(){
+  let h='';
   // Heatmap: 17 weeks, a column per week (Sunday on top), today in the last column.
   const weeks=Math.max(12,Math.min(52,Math.floor(((progW||700)-40)/17))),t0=startOfDay(now()),pad=new Date(t0).getDay(),N=weeks*7,cells=[];
   for(let i=0;i<N;i++){const t=t0+(i-(N-1)+(6-pad))*DAY;cells.push([t,t>t0?-1:(DAYS[dayKey(t)]||{n:0}).n])}
@@ -3249,18 +3319,12 @@ function paintProgress(){
   const lvl=n=>n<=0?'var(--h0)':['var(--s1)','var(--s1)','var(--s2)','var(--s3)'][Math.min(3,Math.ceil(n/mx*3))];
   const activeDays=cells.filter(x=>x[1]>0).length;
   h+=`<div class="card"><h3 class="t">Practice days <span>${activeDays} of the last ${N-(6-pad)}</span></h3><div class="heat" id="heat" style="margin-top:12px">${cells.map(([t,n])=>`<i style="background:${n<0?'transparent':lvl(n)}" title="${new Date(t).toLocaleDateString()}: ${Math.max(n,0)} answers"></i>`).join('')}</div><div class="legend small mute"><span>Less</span>${['var(--h0)','var(--s1)','var(--s2)','var(--s3)'].map(c=>`<i style="background:${c}"></i>`).join('')}<span>More</span></div></div>`;
-  const fc=forecast(14),fmx=Math.max(1,...fc);
-  h+=`<div class="card"><h3 class="t">Coming up <span>${fc.reduce((a,b)=>a+b,0)} in 2 weeks</span></h3><div class="bars" style="margin-top:12px;height:120px">${fc.map((n,i)=>`<div><span>${n||''}</span><i style="height:${Math.max(3,80*n/fmx)}px"></i><span>${new Date(now()+i*DAY).toLocaleDateString([], {weekday:'narrow'})}</span></div>`).join('')}</div></div>`;
   const src={};for(let i=0;i<30;i++){const d=DAYS[dayKey(now()-i*DAY)];if(d)for(const [k,v] of Object.entries(d.src))src[k]=(src[k]||0)+v}
   const sl=Object.entries(src).sort((a,b)=>b[1]-a[1]),stot=Math.max(1,sl.reduce((a,x)=>a+x[1],0));
   if(sl.length)h+=`<div class="card" style="display:grid;gap:12px"><h3 class="t">Where you practise <span>30 days</span></h3>${sl.map(([k,n])=>`<div class="hbar"><div class="row"><span class="grow">${SRC[k]||k}</span><span class="mute">${n}</span></div><div class="tr"><i style="width:${Math.max(2,n/stot*100)}%"></i></div></div>`).join('')}<p class="mute small" style="margin:0">The more places a word shows up, the better it sticks.</p></div>`;
   const cb=calib(30),f=META.fit,nrev=CORE.countReviews(answerRecords());
   h+=`<div class="card" style="display:grid;gap:10px"><h3 class="t">Your memory <span>${cb.n} reviews in 30 days</span></h3>${cb.n>=20?`<div class="mrows"><div><span>The schedule expected you to remember</span><b>${Math.round(cb.predicted*100)}%</b></div><div><span>You remembered</span><b>${Math.round(cb.actual*100)}%</b></div></div>`:''}<p class="mute small" style="margin:0">${f?`Timed by a memory model fitted to your own answers (${f.n.toLocaleString()} reviews, ${new Date(f.at).toLocaleDateString([], {day:'numeric',month:'short'})}). It predicted answers it hadn’t seen ${Math.max(0,Math.round((1-f.after/f.before)*100))}% better than the standard one.`:`Timed by the standard memory model. After 150 reviews given days apart (${Math.min(nrev,150)} so far), including at least 20 you missed${META.fitTry&&META.fitTry.why==='few'&&nrev>=150?' (not yet)':''}, the app fits it to your own memory.`} Each word has three memories: its meaning, understanding it in a sentence, and producing it. Each comes back on its own schedule, aiming for ${Math.round(S.ret*100)}% right.</p></div>`;
-  const hard=active().filter(w=>w.c.ph!=='new'&&(w.c.lapses>0||w.c.D>6)).sort((a,b)=>(b.c.lapses-a.c.lapses)||(b.c.D-a.c.D)).slice(0,6);
-  if(hard.length)h+=`<div class="card" style="display:grid;gap:8px"><h3 class="t">Tricky words</h3><p class="mute small" style="margin:0">The ones you've missed most. A focused round on these helps a lot.</p><div class="list">${hard.map(w=>`<div class="res"><div><div style="font-weight:500">${esc(w.en)}</div><div class="mute small">${w.c.lapses?'Forgotten '+w.c.lapses+(w.c.lapses===1?' time':' times'):'Often missed or slow'}</div></div><span class="he">${esc(disp(w))}</span></div>`).join('')}</div><button class="btn" data-a="hardgo" data-ids="${esc(hard.map(w=>w.id).join(','))}">Practise these</button></div>`;
-  $('#v-progress').innerHTML=h;
-  const hm=$('#heat');if(hm)hm.scrollLeft=hm.scrollWidth;
-  drawKnown(kHist);
+  return h;
 }
 function drawKnown(hist){
   const svg=$('#kchart');if(!svg)return;
@@ -3274,6 +3338,11 @@ function drawKnown(hist){
     +`<circle cx="${x(hist.length-1)}" cy="${y(hist[hist.length-1])}" r="4" fill="var(--s3)"/><text x="${p.l}" y="${h-4}" font-size="12" fill="var(--mute)">30 days ago</text><text x="${w-p.r}" y="${h-4}" font-size="12" fill="var(--mute)" text-anchor="end">All mastered words, yours included: ${hist[hist.length-1]}</text>`;
 }
 let progW=0;const progRO=new ResizeObserver(()=>{const w=$('#v-progress').clientWidth;if(w&&w!==progW&&!$('#v-progress').hidden){progW=w;paintProgress()}});progRO.observe($('#v-progress'));
+$('#v-progress').addEventListener('toggle',e=>{
+  const d=e.target;if(d.id!=='pmore')return;
+  if(!!UI.pmore!==d.open){UI.pmore=d.open;saveUI()}
+  const box=$('#pmorein');if(d.open&&box&&!box.firstChild){box.innerHTML=moreStats();const hm=$('#heat');if(hm)hm.scrollLeft=hm.scrollWidth}
+},true);
 $('#v-progress').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   if(b.dataset.a==='hardgo')openSession('words',b.dataset.ids.split(','));
@@ -3288,17 +3357,16 @@ function paintSetup(){
   <label class="f">Quick session length ${sel('s-secs',[20,30,45,60,90,120].map(n=>[n,n+' seconds']),S.secs)}</label>
   <label class="f">Remember target ${sel('s-ret',[[0.85,'85%: fewer reviews'],[0.9,'90%: balanced'],[0.95,'95%: more reviews']],S.ret)}</label>
   <label class="f">Rest day (keeps your streak) ${sel('s-rest',[['','None'],...[0,1,2,3,4,5,6].map(d=>[d,new Date(2024,0,7+d).toLocaleDateString([], {weekday:'long'})])],S.rest===null?'':S.rest)}</label>
-  <p class="mute small" style="margin:0">Each new word adds about 5 short reviews over the next weeks. More than 15 a day piles up reviews fast.</p>
-  <button class="btn ghost" id="s-sort">Sort the 4,000: mark the words you know</button></div>
+  <p class="mute small" style="margin:0">Each new word adds about 5 short reviews. Over 15 a day piles up.</p></div>
   <div class="card" style="display:grid;gap:14px"><h3 class="t">Questions</h3>
   <label class="f">Niqqud fades after ${sel('s-fade',[[100000,'Never'],[3,'3 days of memory'],[7,'1 week of memory'],[21,'3 weeks of memory']],S.fade)}</label>
   <label class="row"><input type="checkbox" id="s-typing" ${S.typing?'checked':''} style="width:22px;height:22px"> Typing questions (on-screen Hebrew keyboard)</label>
-  <label class="row"><input type="checkbox" id="s-listen" ${S.listen?'checked':''} style="width:22px;height:22px" ${heVoice?'':'disabled'}> Listening questions${heVoice?'':' (no Hebrew voice in this browser)'}</label>
+  ${heVoice?`<label class="row"><input type="checkbox" id="s-listen" ${S.listen?'checked':''} style="width:22px;height:22px"> Listening questions</label>`:`<div class="row mute small" style="align-items:flex-start">${ic('spk')}<span>Listening questions need a Hebrew voice on this device. On iPhone: Settings › Accessibility › Spoken Content › Voices › Hebrew.</span></div>`}
   <label class="row"><input type="checkbox" id="s-speak" ${S.speak?'checked':''} style="width:22px;height:22px"> Speaking questions: say the word out loud${SR?'':' (you check yourself here)'}</label>
   <p class="mute small" style="margin:0">Israelis write without niqqud. It shows while a word is new, then fades so you learn to read the real thing.</p></div>
   <div class="card" style="display:grid;gap:10px"><h3 class="t">Situation phrases</h3><p class="mute small" style="margin:0">Everyday phrases for places, mixed in with the 4,000: one after every four new words. Your own words always come first.</p>
   ${PACKS.map(p=>`<label class="row"><input type="checkbox" data-pack="${p.id}" ${S.packs.includes(p.id)?'checked':''} style="width:22px;height:22px"><span class="grow">${esc(p.t)} <span class="mute small">· ${p.w.length} words</span></span><span class="he mute">${esc(p.h)}</span></label>`).join('')}</div>
-  <div class="card" style="display:grid;gap:12px" id="remindcard"><h3 class="t">Reminders</h3><p class="mute small" style="margin:0">Short quizzes spread over the day beat one long session. Pick your moments and your phone's calendar will nudge you, every day.</p>
+  <div class="card" style="display:grid;gap:12px" id="remindcard"><h3 class="t">Reminders</h3><p class="mute small" style="margin:0">Short quizzes through the day beat one long one. Pick times and your calendar nudges you.</p>
   <div class="times">${REMIND.map(([t,l])=>`<label><input type="checkbox" data-time="${t}" ${S.remind.includes(t)?'checked':''}>${l} <span class="mute small">${fmtTime(t)}</span></label>`).join('')}</div>
   <div class="row" style="flex-wrap:wrap"><button class="btn" id="s-ics" ${S.remind.length?'':'disabled'}>${ic('cal')} Add to my calendar</button>${S.remindAdded?'<span class="mute small">Added before. Adding again creates a second set.</span>':''}</div>
   <p class="mute small" style="margin:0">${inFrame?'Tip: open the app from your Home Screen so the reminder links straight to it.':'Each reminder links back here.'} To stop them, delete the events in your calendar.</p></div>
@@ -3504,7 +3572,7 @@ async function offReady(){
 }
 let updateReady=false,touched=false,openedAt=now(),lastCheck=0;
 // Which build this is: set by scripts/build_web.py, shown in Settings.
-const BUILD="c5ac8bc \u00b7 20 Dec 2026 17:28 UTC";
+const BUILD="4e3f0a5 \u00b7 20 Dec 2026 17:54 UTC";
 addEventListener('pointerdown',()=>{touched=true},true);
 addEventListener('keydown',()=>{touched=true},true);
 // Asks the offline helper to look for a newer version (and for a newer helper), at most once a minute.
